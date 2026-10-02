@@ -28,12 +28,8 @@ final class ProductionBackend: AppleBackend, @unchecked Sendable {
     }
 
     private func eventKit(operation: String, arguments: [String: JSONValue], timeout: TimeInterval) throws -> JSONValue {
-        let started = Date()
         do {
-            // FIXME [P1]: awaitMain waits indefinitely. The timeout is checked
-            // only after an error, so a stalled EventKit callback hangs CLI/MCP.
-            // Enforce a deadline and preserve unknown-outcome semantics for writes.
-            return try awaitMain {
+            return try awaitMain(timeout) {
                 var fields = JSONCodec.foundation(JSONValue.object(arguments)) as? [String: Any] ?? [:]
                 fields["operation"] = operation
                 let payload = try await Backend().execute(Request(data: fields))
@@ -46,10 +42,9 @@ final class ProductionBackend: AppleBackend, @unchecked Sendable {
             throw error
         } catch let error as BridgeError {
             return ToolError(code: error.code, message: error.message).result()
+        } catch is MainActorTimeout {
+            return try timeoutResult(operation)
         } catch {
-            if Date().timeIntervalSince(started) >= timeout {
-                return try timeoutResult(operation)
-            }
             return ToolError(code: "eventkit_error", message: error.localizedDescription).result()
         }
     }
@@ -58,10 +53,7 @@ final class ProductionBackend: AppleBackend, @unchecked Sendable {
     /// callback cannot stop the other domain. Saved TCC status is polled here.
     private func requestAccess(domain: String, timeout: TimeInterval) throws -> JSONValue {
         let process = Process()
-        // FIXME [P1]: argv[0] can be just "macpc" when launched through PATH.
-        // This resolves against the working directory and fails to start the
-        // permission child. Resolve the running executable's actual absolute URL.
-        process.executableURL = URL(fileURLWithPath: CommandLine.arguments[0])
+        process.executableURL = try currentExecutableURL()
         process.arguments = ["__eventkit"]
         let input = Pipe()
         let output = Pipe()
@@ -162,22 +154,6 @@ private func operationHasReadAccess(_ operation: String) -> Bool {
     return readOnly
 }
 
-func awaitMain<T: Sendable>(_ work: @escaping @MainActor () async throws -> T) throws -> T {
-    let box = MainResult<T>()
-    let semaphore = DispatchSemaphore(value: 0)
-    Task { @MainActor in
-        do { box.result = .success(try await work()) }
-        catch { box.result = .failure(error) }
-        semaphore.signal()
-    }
-    semaphore.wait()
-    return try box.result!.get()
-}
-
-private final class MainResult<T>: @unchecked Sendable {
-    var result: Result<T, Error>?
-}
-
 struct OSAscriptRunner: NotesScriptRunning {
     let source: String
 
@@ -242,42 +218,6 @@ struct OSAscriptRunner: NotesScriptRunning {
             throw NotesScriptFailure(kind: .failedToStart)
         }
         return script
-    }
-}
-
-private final class PipeCapture: @unchecked Sendable {
-    private let lock = NSLock()
-    private var storage = Data()
-    private let handle: FileHandle
-
-    init(_ handle: FileHandle) {
-        self.handle = handle
-        handle.readabilityHandler = { [weak self] handle in
-            let chunk = handle.availableData
-            guard let self else { return }
-            self.lock.lock()
-            self.storage.append(chunk)
-            self.lock.unlock()
-            if chunk.isEmpty { handle.readabilityHandler = nil }
-        }
-    }
-
-    func finish() {
-        // FIXME [P2]: The readability handler also reads this pipe, then locks
-        // only when appending. An earlier callback can append after this drain
-        // or after data is read, corrupting a successful Notes JSON response.
-        // Use one ordered reader and wait for its EOF/completion before returning.
-        let rest = handle.readDataToEndOfFile()
-        lock.lock()
-        storage.append(rest)
-        lock.unlock()
-        handle.readabilityHandler = nil
-    }
-
-    var data: Data {
-        lock.lock()
-        defer { lock.unlock() }
-        return storage
     }
 }
 

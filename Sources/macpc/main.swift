@@ -1,0 +1,200 @@
+import Foundation
+import Darwin
+import AppleBridge
+import MacpcCore
+
+@main
+struct MacpcMain {
+    static func main() async {
+        let arguments = Array(CommandLine.arguments.dropFirst())
+        if arguments.contains("--self-test") || arguments.first == "__eventkit" {
+            exit(await runEventKitBridge())
+        }
+        let code = await Task.detached(priority: .userInitiated) {
+            MacpcCLI().run()
+        }.value
+        exit(code)
+    }
+}
+
+struct MacpcCLI {
+    func run() -> Int32 {
+        var arguments = Array(CommandLine.arguments.dropFirst())
+        var mode: String?
+        if arguments.first == "--mode" {
+            guard arguments.count >= 2 else { return usage() }
+            mode = arguments[1]
+            arguments.removeFirst(2)
+        }
+        guard let command = arguments.first else { return usage() }
+        arguments.removeFirst()
+        do {
+            switch command {
+            case "serve":
+                guard arguments.isEmpty else { return usage() }
+                let runtime = try Runtime(mode: mode, stateDirectory: nil, backend: ProductionBackend())
+                return serve(MCPServer(runtime: runtime))
+            case "doctor":
+                guard arguments.isEmpty else { return usage() }
+                return emit(try runtime(mode).call(name: "macpc_health", arguments: [:]))
+            case "tools":
+                guard arguments.isEmpty else { return usage() }
+                return emit(.object(["ok": .bool(true), "tools": .array(publicTools())]))
+            case "generate-docs":
+                guard arguments.isEmpty else { return usage() }
+                try generateDocs()
+                return 0
+            case "request-access":
+                let domain = try accessDomain(arguments)
+                return emit(try runtime(mode).call(name: "macpc_request_access", arguments: ["domain": .string(domain)]))
+            case "call":
+                guard let tool = arguments.first else { return usage() }
+                let payload = try callPayload(Array(arguments.dropFirst()))
+                return emit(try runtime(mode).call(name: tool, arguments: payload))
+            default:
+                return usage()
+            }
+        } catch let error as ToolError {
+            return emit(error.result())
+        } catch {
+            return emit(ToolError(code: "invalid_input", message: "Cannot read a valid UTF-8 JSON argument object.").result())
+        }
+    }
+
+    private func runtime(_ mode: String?) throws -> Runtime {
+        try Runtime(mode: mode, stateDirectory: nil, backend: ProductionBackend())
+    }
+
+    private func accessDomain(_ arguments: [String]) throws -> String {
+        if arguments.isEmpty { return "all" }
+        guard arguments.count == 2, arguments[0] == "--domain", ["calendar", "reminders", "all"].contains(arguments[1]) else {
+            throw ToolError(code: "invalid_input", message: "--domain must be calendar, reminders, or all.")
+        }
+        return arguments[1]
+    }
+
+    private func callPayload(_ arguments: [String]) throws -> [String: JSONValue] {
+        if arguments.isEmpty { return [:] }
+        guard arguments.count == 2, arguments[0] == "--json" || arguments[0] == "--file" else {
+            throw ToolError(code: "invalid_input", message: "Pass arguments with --json or --file.")
+        }
+        let data: Data
+        if arguments[0] == "--json" {
+            guard let encoded = arguments[1].data(using: .utf8) else {
+                throw ToolError(code: "invalid_input", message: "Cannot read a valid UTF-8 JSON argument object.")
+            }
+            data = encoded
+        } else if arguments[1] == "-" {
+            data = FileHandle.standardInput.readDataToEndOfFile()
+        } else {
+            data = try Data(contentsOf: URL(fileURLWithPath: arguments[1]))
+        }
+        guard let value = JSONCodec.parse(data) else {
+            throw ToolError(code: "invalid_input", message: "Cannot read a valid UTF-8 JSON argument object.")
+        }
+        guard case .object(let object) = value else {
+            throw ToolError(code: "invalid_input", message: "Cannot read a valid UTF-8 JSON argument object.")
+        }
+        return object
+    }
+
+    private func emit(_ value: JSONValue) -> Int32 {
+        FileHandle.standardOutput.write(Data((JSONCodec.text(value, pretty: true) + "\n").utf8))
+        let ok: Bool
+        if case .object(let object) = value, case .bool(let flag) = object["ok"] { ok = flag } else { ok = false }
+        return ok ? 0 : 1
+    }
+
+    private func usage() -> Int32 {
+        let message = """
+        usage: macpc [--mode read-only|read-write|full] <command>
+
+          doctor
+          tools
+          call <tool> [--json '{...}' | --file <path> | --file -]
+          request-access [--domain calendar|reminders|all]
+          serve
+        """
+        FileHandle.standardError.write(Data((message + "\n").utf8))
+        return 2
+    }
+
+    private func serve(_ server: MCPServer) -> Int32 {
+        let limit = 4 * 1024 * 1024
+        while let line = readLine(limit: limit) {
+            let response: JSONValue?
+            if line.count > limit {
+                response = rpcError(nil, code: -32600, message: "Request exceeds 4 MiB.")
+                // FIXME [P2]: If the newline was byte limit + 1, readLine already
+                // consumed it. This unconditional drain discards the next request.
+                // Drain only when the oversized line has not reached its newline.
+                drainRestOfLine()
+            } else if let request = JSONCodec.parse(line) {
+                response = server.handle(request)
+            } else {
+                response = rpcError(nil, code: -32700, message: "Invalid JSON.")
+            }
+            if let response {
+                FileHandle.standardOutput.write(Data((JSONCodec.text(response, pretty: false) + "\n").utf8))
+                fflush(stdout)
+            }
+        }
+        return 0
+    }
+
+    private func readLine(limit: Int) -> Data? {
+        var data = Data()
+        while data.count <= limit {
+            let byte = FileHandle.standardInput.readData(ofLength: 1)
+            if byte.isEmpty { return data.isEmpty ? nil : data }
+            data.append(byte)
+            if byte[0] == 10 { return data }
+        }
+        return data
+    }
+
+    private func drainRestOfLine() {
+        while true {
+            let byte = FileHandle.standardInput.readData(ofLength: 1)
+            if byte.isEmpty || byte[0] == 10 { return }
+        }
+    }
+
+    private func rpcError(_ id: JSONValue?, code: Int, message: String) -> JSONValue {
+        .object([
+            "jsonrpc": .string("2.0"),
+            "id": id ?? .null,
+            "error": .object(["code": .int(Int64(code)), "message": .string(message)])
+        ])
+    }
+
+    private func generateDocs() throws {
+        let root = URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
+        let tools = publicTools()
+        let catalog = JSONCodec.text(.object(["tools": .array(tools)]), pretty: true) + "\n"
+        try catalog.write(to: root.appendingPathComponent("examples/tools.json"), atomically: true, encoding: .utf8)
+        var lines = [
+            "# Tool reference",
+            "",
+            "Generated by `macpc generate-docs` from the directory that contains docs/ and examples/. The live catalog is also available through `tools/list` or `/Users/willy/.local/bin/macpc tools`.",
+            "",
+            "Mutation fields: `dry_run` checks schema and mode without app access; `request_id` saves successful results for identical retries. Known preflight failures may retry identically after their cause is fixed. Deletes require full mode. An unknown outcome retains a pending reservation and must be reconciled by reading the target app.",
+            "",
+            "Native results are `{ok:true,...}`; Notes results use `{ok:true,data:...}`. Errors use `{ok:false,error:{code,message}}`. MCP wraps the same envelope in text and, for 2025-06-18 or later handshakes, structuredContent.",
+            ""
+        ]
+        for tool in tools {
+            guard case .object(let object) = tool, case .string(let name) = object["name"], case .string(let description) = object["description"], let schema = object["inputSchema"] else { continue }
+            lines.append("## \(name)")
+            lines.append("")
+            lines.append(description)
+            lines.append("")
+            lines.append("```json")
+            lines.append(JSONCodec.text(schema, pretty: true))
+            lines.append("```")
+            lines.append("")
+        }
+        try lines.joined(separator: "\n").write(to: root.appendingPathComponent("docs/TOOLS.md"), atomically: true, encoding: .utf8)
+        FileHandle.standardOutput.write(Data("Generated \(tools.count) tool schemas.\n".utf8))
+    }
+}

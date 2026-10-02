@@ -1,0 +1,6 @@
+interface:
+  display_name: "Apple iCloud Workflow"
+  short_description: "Plan, capture tasks, and edit Apple apps on your Mac"
+  default_prompt: "Use $apple-icloud to organize my Apple Calendar, Reminders, and Notes on my connected Mac."
+policy:
+  allow_implicit_invocation: true

@@ -1,0 +1,40 @@
+# Development and validation
+
+## Layout
+
+- `Sources/MacpcCore`: tool catalog, validation, journal, and MCP.
+- `Sources/NotesBridge`: Notes argument safety and the embedded AppleScript source.
+- `Sources/AppleBridge`: EventKit, called in-process by the macpc executable.
+- `Sources/macpc`: the command-line entry point.
+- `skills/apple-icloud/SKILL.md`: paste-ready agent instructions. There is no skill installer.
+
+The running command is one ad-hoc-signed binary. It does not use Python. Notes runs through `osascript` with the AppleScript embedded in the binary. A Calendar or Reminders permission prompt starts a second copy of this same binary so one stalled system dialog cannot block the other domain.
+
+## Checks
+
+```sh
+cd /Users/willy/Developer/macpc
+./scripts/build.sh
+swift test
+/Users/willy/.local/bin/macpc doctor
+```
+
+`./scripts/build.sh` builds the release binary, ad-hoc signs it for this Mac, runs the native self-test, and installs `~/.local/bin/macpc`. The self-test does not read app data or request permission. `swift test` runs the Swift package tests. `doctor` reports setup and permission status without prompts or app contents.
+
+Building needs macOS 14+ and Swift 6 command-line tools. Running the installed binary does not need the repo.
+
+The server uses a finite JSON Schema subset (type, enum, required, additionalProperties, numeric/string/array bounds, recursive properties/items). Extend validation when adding another schema keyword. Tool inputs are never interpolated into a shell command or into AppleScript source.
+
+Keep operation names and field semantics aligned across the catalog, the EventKit bridge, and the Notes bridge. `docs/TOOLS.md` is generated from the catalog; do not hand-edit it. After catalog changes, regenerate `docs/TOOLS.md` and `examples/tools.json`. `examples/mcp.local.json` points at `/Users/willy/.local/bin/macpc`.
+
+## Retry invariants
+
+The request journal reserves a mutation key before starting the operation. A successful outcome is replayed for the same key and identical arguments. A changed payload is rejected. Recognized preflight failures, such as missing access or a Notes conflict, permit the same payload and key to retry after the cause is fixed. A crash, malformed response, or uncertain save or timeout retains a pending reservation; another call with that key cannot execute a second write.
+
+Reconcile an unknown outcome by inspecting the target app. If the requested change already exists, use it. If it definitively does not exist and another action is warranted, use a new key. Do not delete the journal as a routine retry strategy. Local journal contents may include returned personal data and are private on disk; see [PRIVACY.md](PRIVACY.md).
+
+There is no cross-app transaction. If a note append succeeds and reminder creation fails, report the completed note action and reconcile or retry only the failed reminder action.
+
+## Live acceptance boundary
+
+The delivered code is validated without personal app mutation. Readiness for real use additionally depends on macOS permissions, a writable selected iCloud destination, successful local write and readback, actual host or agent execution, and a second-device check if claiming sync. Notes operations deserve live verification against representative plain and rich notes before broad edits.

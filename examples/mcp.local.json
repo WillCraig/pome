@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "macpc": {
+      "command": "/Users/willy/.local/bin/macpc",
+      "args": [
+        "serve"
+      ],
+      "env": {
+        "MACPC_MODE": "read-write"
+      }
+    }
+  }
+}

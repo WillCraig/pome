@@ -1,0 +1,226 @@
+import Foundation
+
+struct ToolDefinition {
+    var name: String
+    var description: String
+    var schema: JSONValue
+    var access: String
+    var backend: String
+}
+
+func string(_ description: String = "", nullable: Bool = false, enum values: [String]? = nil, minLength: Int? = nil, maxLength: Int? = nil, default defaultValue: String? = nil) -> JSONValue {
+    var fields: [String: JSONValue] = ["type": nullable ? .array([.string("string"), .string("null")]) : .string("string"), "description": .string(description)]
+    if let values { fields["enum"] = .array(values.map(JSONValue.string)) }
+    if let minLength { fields["minLength"] = .int(Int64(minLength)) }
+    if let maxLength { fields["maxLength"] = .int(Int64(maxLength)) }
+    if let defaultValue { fields["default"] = .string(defaultValue) }
+    return .object(fields)
+}
+
+func integer(minimum: Int64 = 0, maximum: Int64? = nil, default defaultValue: Int64? = nil) -> JSONValue {
+    var fields: [String: JSONValue] = ["type": .string("integer"), "minimum": .int(minimum)]
+    if let maximum { fields["maximum"] = .int(maximum) }
+    if let defaultValue { fields["default"] = .int(defaultValue) }
+    return .object(fields)
+}
+
+func obj(_ properties: [String: JSONValue], required: [String] = []) -> JSONValue {
+    .object([
+        "type": .string("object"),
+        "properties": .object(properties),
+        "required": .array(required.map(JSONValue.string)),
+        "additionalProperties": .bool(false)
+    ])
+}
+
+private let boolSchema = JSONValue.object(["type": .string("boolean")])
+private let idSchema = string("Exact identifier returned by a discovery or get tool.", minLength: 1)
+private let titleSchema = string("Nonempty title.", minLength: 1, maxLength: 10000)
+private let dateSchema = string("YYYY-MM-DD for all-day items, otherwise ISO 8601 with an explicit UTC offset or Z.")
+private let timestampSchema = string("ISO 8601 timestamp with seconds and an explicit offset or Z, e.g. 2026-10-03T14:00:00-04:00.")
+private let zoneSchema = string("IANA time zone, e.g. America/New_York. Defaults to the Mac's current zone.")
+private let pageFields: [String: JSONValue] = [
+    "limit": integer(minimum: 1, maximum: 500, default: 100),
+    "offset": integer(minimum: 0, maximum: 1_000_000, default: 0)
+]
+private let alarmsSchema = JSONValue.object([
+    "type": .array([.string("array"), .string("null")]),
+    "maxItems": .int(10),
+    "items": obj(["minutes_before": .object(["type": .string("number"), "minimum": .int(-525600), "maximum": .int(525600)])], required: ["minutes_before"]),
+    "description": .string("Relative alarms: positive before, negative after. null or [] clears on update. Reminders need a due or start date.")
+])
+
+private func selector(_ bound: Int64, _ description: String) -> JSONValue {
+    .object([
+        "type": .string("array"),
+        "minItems": .int(1),
+        "maxItems": .int(bound * 2),
+        "items": integer(minimum: -bound, maximum: bound),
+        "description": .string(description + " Zero and duplicate values are invalid.")
+    ])
+}
+
+private let recurrenceSchema: JSONValue = {
+    var schema = obj([
+        "frequency": string(enum: ["daily", "weekly", "monthly", "yearly"]),
+        "interval": integer(minimum: 1, maximum: 999, default: 1),
+        "count": integer(minimum: 1, maximum: 10000),
+        "until": timestampSchema,
+        "weekdays": .object([
+            "type": .string("array"),
+            "items": integer(minimum: 1, maximum: 7),
+            "minItems": .int(1),
+            "maxItems": .int(7),
+            "description": .string("Sunday=1 through Saturday=7. Unsupported with daily frequency or weekday_ordinals.")
+        ]),
+        "weekday_ordinals": .object([
+            "type": .string("array"),
+            "minItems": .int(1),
+            "maxItems": .int(14),
+            "items": obj(["day": integer(minimum: 1, maximum: 7), "week_number": integer(minimum: -53, maximum: 53)], required: ["day", "week_number"]),
+            "description": .string("Monthly/yearly ordinal weekdays. Sunday=1; -1 means last. Monthly week_number magnitude <=5, yearly <=53; zero invalid. Mutually exclusive with weekdays.")
+        ]),
+        "days_of_month": selector(31, "Monthly only: 1..31 or -1..-31 from month's end."),
+        "months_of_year": .object([
+            "type": .string("array"),
+            "minItems": .int(1),
+            "maxItems": .int(12),
+            "items": integer(minimum: 1, maximum: 12),
+            "description": .string("Yearly only: January=1 through December=12, distinct values.")
+        ]),
+        "weeks_of_year": selector(53, "Yearly only: 1..53 or negative from year's end."),
+        "days_of_year": selector(366, "Yearly only: 1..366 or negative from year's end."),
+        "set_positions": selector(366, "Positions in the expanded recurrence set; requires another weekday/month/day/week selector.")
+    ], required: ["frequency"]).object!
+    schema["type"] = .array([.string("object"), .string("null")])
+    schema["description"] = .string("One recurrence rule; count and until are mutually exclusive. null clears on update.")
+    return .object(schema)
+}()
+
+private let mutationFields: [String: JSONValue] = [
+    "dry_run": .object(["type": .string("boolean"), "default": .bool(false), "description": .string("Validate arguments and policy without accessing or changing app data. This is a request preview, not a live feasibility check.")]),
+    "request_id": string("Optional unique request key. Reuse only for an identical retry; persisted results prevent duplicate changes.", minLength: 1, maxLength: 200)
+]
+
+private var catalog: [String: ToolDefinition] = [:]
+
+private func add(_ name: String, _ description: String, _ properties: [String: JSONValue] = [:], required: [String] = [], access: String = "read", backend: String = "eventkit") {
+    var fields = properties
+    if access == "write" || access == "delete" {
+        for (key, value) in mutationFields { fields[key] = value }
+    }
+    catalog[name] = ToolDefinition(name: name, description: description, schema: obj(fields, required: required), access: access, backend: backend)
+}
+
+func loadCatalog() -> [String: ToolDefinition] {
+    if !catalog.isEmpty { return catalog }
+    add("macpc_health", "Inspect local setup, safety mode, and native permission status without prompting or reading personal data.", backend: "local")
+    add("macpc_request_access", "Explicitly request macOS Calendar/Reminders permission. Requests each domain in its own helper process, skips granted access, and verifies saved status. May display separate system prompts; call only during user-authorized setup.", ["domain": string(enum: ["calendar", "reminders", "all"])], required: ["domain"], access: "permission")
+    add("calendar_sources", "Discover account/source IDs for calendars or reminder lists.", ["domain": string(enum: ["calendar", "reminders", "all"], default: "calendar")])
+    add("calendar_list_calendars", "Discover calendars, their source/account, and write capabilities.")
+    for (prefix, entity, key) in [("calendar", "calendar", "calendar_id"), ("reminders", "list", "list_id")] {
+        add("\(prefix)_create_\(entity)", "Create a \(entity) in an explicit account/source.", ["title": titleSchema, "source_id": idSchema, "color_hex": string("#RRGGBB color.")], required: ["title", "source_id"], access: "write")
+        add("\(prefix)_update_\(entity)", "Rename or recolor a \(entity) by exact ID.", [key: idSchema, "title": titleSchema, "color_hex": string("#RRGGBB color.")], required: [key], access: "write")
+        add("\(prefix)_delete_\(entity)", "Delete a \(entity) and its contents. Requires full mode and explicit user intent.", [key: idSchema], required: [key], access: "delete")
+    }
+    let range: [String: JSONValue] = [
+        "start": timestampSchema,
+        "end": timestampSchema,
+        "calendar_ids": .object(["type": .string("array"), "items": idSchema, "minItems": .int(1), "maxItems": .int(100)])
+    ]
+    add("calendar_list_events", "List/search event occurrences in a bounded window (maximum 366 days). Page through all results before claiming completeness.", merge(range, pageFields, ["query": string()]), required: ["start", "end"])
+    let eventID: [String: JSONValue] = [
+        "event_id": idSchema,
+        "occurrence_start": timestampSchema.replacingDescription("For a recurring series, pass the exact occurrence_start returned by list_events (always a timestamp).")
+    ]
+    add("calendar_get_event", "Read an event; use occurrence_start to select a recurring occurrence.", eventID, required: ["event_id"])
+    let eventFields = merge([
+        "calendar_id": idSchema, "title": titleSchema, "start": dateSchema, "end": dateSchema, "all_day": boolSchema,
+        "time_zone": zoneSchema, "availability": string(enum: ["busy", "free", "tentative", "unavailable"]),
+        "notes": string(nullable: true), "location": string(nullable: true), "url": string(nullable: true),
+        "alarms": alarmsSchema, "recurrence": recurrenceSchema
+    ])
+    add("calendar_create_event", "Create an event. All-day end is exclusive; timed dates require offsets. Does not send invitations.", eventFields, required: ["calendar_id", "title", "start", "end"], access: "write")
+    add("calendar_update_event", "Patch an event. Omitted fields stay unchanged; null clears nullable fields. Recurring changes require a precise occurrence and scope. Invited events cannot be changed through this bridge.", merge(eventID, eventFields, ["span": string(enum: ["this", "future"], default: "this")]), required: ["event_id"], access: "write")
+    add("calendar_delete_event", "Delete an event occurrence, or it and future occurrences when span=future. Requires full mode. Invited events cannot be deleted through this bridge.", merge(eventID, ["span": string(enum: ["this", "future"], default: "this")]), required: ["event_id"], access: "delete")
+    add("calendar_availability", "Merge busy intervals and report free gaps from selected local calendars. Availability ignores free/cancelled events and is not an invitee availability service.", merge(range, ["minimum_minutes": integer(minimum: 1, maximum: 10080, default: 30)]), required: ["start", "end"])
+
+    add("reminders_list_lists", "Discover reminder lists, accounts/sources, and write capabilities.")
+    add("reminders_list_reminders", "Search/filter reminders, optionally including completed tasks. Date bounds compare due dates; undated tasks are excluded only when a date filter is used.", merge(["list_id": idSchema, "include_completed": boolSchema, "query": string(), "due_before": dateSchema, "due_after": dateSchema], pageFields))
+    add("reminders_get_reminder", "Read a reminder by exact ID.", ["reminder_id": idSchema], required: ["reminder_id"])
+    var due = dateSchema.object!
+    due["type"] = .array([.string("string"), .string("null")])
+    let dueSchema = JSONValue.object(due)
+    let reminderFields = merge([
+        "list_id": idSchema, "title": titleSchema, "notes": string(nullable: true),
+        "priority": integer(minimum: 0, maximum: 9, default: 0),
+        "due_date": dueSchema, "due_all_day": boolSchema, "time_zone": zoneSchema, "start_date": dueSchema,
+        "url": string(nullable: true), "alarms": alarmsSchema, "recurrence": recurrenceSchema
+    ])
+    add("reminders_create_reminder", "Create a task in an explicit list. Date-only due dates remain all-day and do not imply an alert. EventKit does not expose Reminders subtasks/tags.", reminderFields, required: ["list_id", "title"], access: "write")
+    add("reminders_update_reminder", "Patch task details, dates, priority, list, completion, alarms, or recurrence. Omitted fields stay unchanged; null clears nullable fields.", merge(["reminder_id": idSchema], reminderFields, ["completed": boolSchema]), required: ["reminder_id"], access: "write")
+    add("reminders_complete_reminder", "Complete or reopen a reminder. Completion of a recurring task may create its next occurrence in Reminders.", ["reminder_id": idSchema, "completed": boolSchema.withDefault(.bool(true))], required: ["reminder_id"], access: "write")
+    add("reminders_delete_reminder", "Delete a reminder by exact ID. Requires full mode.", ["reminder_id": idSchema], required: ["reminder_id"], access: "delete")
+
+    add("notes_list_accounts", "Discover Notes account IDs and names.", backend: "notes")
+    add("notes_list_folders", "List Notes folders, optionally by account or parent.", ["account_id": idSchema, "parent_folder_id": idSchema], backend: "notes")
+    add("notes_create_folder", "Create a Notes folder in an explicit account, optionally nested.", ["account_id": idSchema, "parent_folder_id": idSchema, "name": titleSchema], required: ["account_id", "name"], access: "write", backend: "notes")
+    add("notes_update_folder", "Rename a Notes folder.", ["folder_id": idSchema, "name": titleSchema], required: ["folder_id", "name"], access: "write", backend: "notes")
+    add("notes_delete_folder", "Delete a Notes folder and its contents. Requires full mode and explicit user intent.", ["folder_id": idSchema], required: ["folder_id"], access: "delete", backend: "notes")
+    add("notes_list_notes", "Search/list note metadata. Bodies are included only when requested; search may read plaintext. Locked notes may not expose content.", merge(["account_id": idSchema, "folder_id": idSchema, "query": string(), "include_body": boolSchema], pageFields), backend: "notes")
+    add("notes_get_note", "Fetch a note's available content, dates, folder, lock state, and attachment metadata.", ["note_id": idSchema], required: ["note_id"], backend: "notes")
+    let body: [String: JSONValue] = [
+        "body_html": string("Notes HTML; provide either body_html or body_text."),
+        "body_text": string("Plain text escaped safely into Notes HTML.")
+    ]
+    add("notes_create_note", "Create a note in an explicit folder; content can be plain text or Notes HTML.", merge(["folder_id": idSchema, "title": titleSchema], body), required: ["folder_id", "title"], access: "write", backend: "notes")
+    let expected = string("Exact modified value returned by get_note. Reject if the note changed since that read.")
+    add("notes_update_note", "Rename or replace plain/basic note content, guarded by an optional modified timestamp. Body edits reject attachments, native checklists/tables, and unknown markup. Title-only updates use the name property.", merge(["note_id": idSchema, "title": titleSchema], body, ["expected_modified": expected]), required: ["note_id"], access: "write", backend: "notes")
+    add("notes_append_note", "Append text/basic HTML to a plain/basic note. Body edits reject protected notes, attachments, native checklists/tables, and unknown markup; native rich-content fidelity is not guaranteed.", merge(["note_id": idSchema], body, ["expected_modified": expected]), required: ["note_id"], access: "write", backend: "notes")
+    add("notes_move_note", "Move an existing note to an exact folder ID within its account.", ["note_id": idSchema, "folder_id": idSchema], required: ["note_id", "folder_id"], access: "write", backend: "notes")
+    add("notes_delete_note", "Delete a note by exact ID (Notes may retain it in Recently Deleted). Requires full mode.", ["note_id": idSchema], required: ["note_id"], access: "delete", backend: "notes")
+    add("notes_export_note", "Return note content as HTML or text; no files are written. Attachment binaries and PDF rendering are not supported.", ["note_id": idSchema, "format": string(enum: ["html", "text"])], required: ["note_id", "format"], backend: "notes")
+    return catalog
+}
+
+func toolDefinition(_ name: String) -> ToolDefinition? { loadCatalog()[name] }
+
+public func publicTools() -> [JSONValue] {
+    loadCatalog().keys.sorted().map { name in
+        let tool = catalog[name]!
+        return .object([
+            "name": .string(tool.name),
+            "description": .string(tool.description),
+            "inputSchema": tool.schema,
+            "annotations": .object([
+                "readOnlyHint": .bool(tool.access == "read"),
+                // FIXME [P2]: MCP destructiveHint:false promises additive-only
+                // updates, but note body replacement and field-clearing updates
+                // can remove content. Classify those tools conservatively too.
+                "destructiveHint": .bool(tool.access == "delete"),
+                "idempotentHint": .bool(tool.access == "read"),
+                "openWorldHint": .bool(false)
+            ])
+        ])
+    }
+}
+
+private func merge(_ parts: [String: JSONValue]...) -> [String: JSONValue] {
+    var result: [String: JSONValue] = [:]
+    for part in parts { for (key, value) in part { result[key] = value } }
+    return result
+}
+
+private extension JSONValue {
+    func replacingDescription(_ description: String) -> JSONValue {
+        guard var fields = object else { return self }
+        fields["description"] = .string(description)
+        return .object(fields)
+    }
+
+    func withDefault(_ value: JSONValue) -> JSONValue {
+        guard var fields = object else { return self }
+        fields["default"] = value
+        return .object(fields)
+    }
+}

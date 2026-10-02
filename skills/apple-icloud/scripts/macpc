@@ -1,0 +1,13 @@
+#!/bin/bash
+set -euo pipefail
+
+# FIXME [P2]: build.sh installs under the current user's HOME, while this
+# launcher targets Willy's account. Resolve the installed executable per user
+# and keep SKILL.md's command examples aligned before distributing the skill.
+binary="/Users/willy/.local/bin/macpc"
+if [[ ! -x "$binary" ]]; then
+  printf '%s\n' 'macpc is not installed at /Users/willy/.local/bin/macpc. From the macpc repo, run ./scripts/build.sh.' >&2
+  exit 2
+fi
+
+exec "$binary" "$@"

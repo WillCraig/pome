@@ -3,12 +3,11 @@ name: apple-icloud
 description: Use Apple Calendar, Reminders, and Notes on the connected Mac. Use for personal planning, task capture, note editing, and coordination when this chat can run commands on that Mac.
 ---
 
-<!-- FIXME [P2]: The paths below name Willy's account, but build.sh installs into the current user's home. Resolve that user's installed macpc path before distributing these instructions. -->
-Use `/Users/willy/.local/bin/macpc` as the only interface to Calendar, Reminders, and Notes. Apple's apps and macOS own iCloud sync. This is not the full Apple UI.
+The only interface to Calendar, Reminders, and Notes is the binary build.sh installs at `"$HOME/.local/bin/macpc"`. Resolve it in the shell so `$HOME` is the logged-in account. A command the bot can run first: `test -x "$HOME/.local/bin/macpc"`. Apple's apps and macOS own iCloud sync. This is not the full Apple UI.
 
 ## Where this runs
 
-Grok Bot can do this only when this chat is allowed to run commands on this Mac. A cloud computer cannot see EventKit or Notes. If `/Users/willy/.local/bin/macpc` is missing, or the environment is not this Mac, say so and stop. Do not look for a repository, a relative script, or a second helper. If the Mac is offline, say which step is waiting and continue only with work that needs no fresh Apple data.
+Grok Bot can do this only when this chat is allowed to run commands on this Mac. A cloud computer cannot see EventKit or Notes. If that file is missing, or this chat cannot run commands on this Mac, say so and stop. Do not look for a repository, a relative script, another account's home, or a second helper. If the Mac is offline, say which step is waiting and continue only with work that needs no fresh Apple data.
 
 This skill uses `call`, not MCP. `serve` is a local stdio server for other clients.
 
@@ -17,16 +16,16 @@ This skill uses `call`, not MCP. `serve` is a local stdio server for other clien
 Put `--mode` before the subcommand. The default is `read-only`. `MACPC_MODE` sets the same gate. `read-write` allows ordinary creates, edits, moves, and completion. `full` also allows deletes. Modes limit operations, not which accounts can be read. Host approvals still apply. `dry_run` performs no write and is not proof that Apple will accept the write, but a mutation preview still needs a write-capable mode.
 
 ```sh
-/Users/willy/.local/bin/macpc doctor
-/Users/willy/.local/bin/macpc call calendar_list_calendars --json '{}'
-/Users/willy/.local/bin/macpc --mode read-write call reminders_create_reminder --json '{"list_id":"REPLACE_WITH_LIST_ID","title":"Book bike service","dry_run":true}'
+"$HOME/.local/bin/macpc" doctor
+"$HOME/.local/bin/macpc" call calendar_list_calendars --json '{}'
+"$HOME/.local/bin/macpc" --mode read-write call reminders_create_reminder --json '{"list_id":"REPLACE_WITH_LIST_ID","title":"Book bike service","dry_run":true}'
 ```
 
 `doctor` reports setup and permission status. It does not prompt and does not read app contents. The reminder command is only a preview until `list_id` comes from `reminders_list_lists`.
 
 Pass private or long content with `--file /absolute/path.json` or `--file -` (JSON on stdin). Do not put that content in the command string.
 
-`/Users/willy/.local/bin/macpc tools` prints the catalog for all 36 tools. Use those schemas. Do not guess parameter names from another Apple server. Run `/Users/willy/.local/bin/macpc request-access` only when the user asked to authorize this Mac, with `--domain calendar`, `reminders`, or `all`.
+`"$HOME/.local/bin/macpc" tools` prints the catalog for all 36 tools. Use those schemas. Do not guess parameter names from another Apple server. Run `"$HOME/.local/bin/macpc" request-access` only when the user asked to authorize this Mac, with `--domain calendar`, `reminders`, or `all`.
 
 ## Resolve the request
 

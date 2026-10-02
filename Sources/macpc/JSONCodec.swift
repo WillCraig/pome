@@ -7,38 +7,7 @@ enum JSONCodec {
     enum Failure: Error { case invalid }
 
     static func value(from any: Any) -> JSONValue? {
-        if any is NSNull { return .null }
-        if let number = any as? NSNumber {
-            if CFGetTypeID(number) == CFBooleanGetTypeID() { return .bool(number.boolValue) }
-            // FIXME [P1]: JSON doubles commonly use .float64Type, which this test
-            // misses: 1.5 becomes 1. Unchecked int64Value also wraps UInt64.max to -1.
-            // Preserve numeric types and reject overflow before validating tool arguments or RPC IDs.
-            let type = CFNumberGetType(number)
-            if type == .floatType || type == .doubleType || type == .cgFloatType {
-                let double = number.doubleValue
-                guard double.isFinite else { return nil }
-                return .double(double)
-            }
-            return .int(number.int64Value)
-        }
-        if let string = any as? String { return .string(string) }
-        if let array = any as? [Any] {
-            var values: [JSONValue] = []
-            for item in array {
-                guard let value = value(from: item) else { return nil }
-                values.append(value)
-            }
-            return .array(values)
-        }
-        if let object = any as? [String: Any] {
-            var values: [String: JSONValue] = [:]
-            for (key, item) in object {
-                guard let value = value(from: item) else { return nil }
-                values[key] = value
-            }
-            return .object(values)
-        }
-        return nil
+        jsonValue(from: any)
     }
 
     static func object(_ dictionary: [String: Any]) -> JSONValue? {
@@ -92,8 +61,7 @@ enum JSONCodec {
     }
 
     static func parse(_ data: Data) -> JSONValue? {
-        guard let any = try? JSONSerialization.jsonObject(with: data, options: [.fragmentsAllowed]) else { return nil }
-        return value(from: any)
+        jsonValue(parsing: data)
     }
 
     static func text(_ value: JSONValue, pretty: Bool) -> String {

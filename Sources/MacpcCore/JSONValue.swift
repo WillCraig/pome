@@ -1,4 +1,5 @@
 import Foundation
+import CoreFoundation
 import CryptoKit
 
 public enum JSONValue: Equatable, Sendable {
@@ -18,6 +19,50 @@ public enum JSONValue: Equatable, Sendable {
     public subscript(key: String) -> JSONValue? {
         object?[key]
     }
+}
+
+public func jsonValue(parsing data: Data) -> JSONValue? {
+    guard let any = try? JSONSerialization.jsonObject(with: data, options: [.fragmentsAllowed]) else { return nil }
+    return jsonValue(from: any)
+}
+
+public func jsonValue(from any: Any) -> JSONValue? {
+    if any is NSNull { return .null }
+    if let number = any as? NSNumber {
+        if CFGetTypeID(number) == CFBooleanGetTypeID() { return .bool(number.boolValue) }
+        let encoding = String(cString: number.objCType)
+        if encoding == "d" || encoding == "f" {
+            let double = number.doubleValue
+            guard double.isFinite else { return nil }
+            return .double(double)
+        }
+        if encoding == "Q" || encoding == "L" {
+            let unsigned = number.uint64Value
+            guard unsigned <= UInt64(Int64.max) else { return nil }
+            return .int(Int64(unsigned))
+        }
+        var int: Int64 = 0
+        guard CFNumberGetValue(number, .sInt64Type, &int) else { return nil }
+        return .int(int)
+    }
+    if let string = any as? String { return .string(string) }
+    if let array = any as? [Any] {
+        var values: [JSONValue] = []
+        for item in array {
+            guard let value = jsonValue(from: item) else { return nil }
+            values.append(value)
+        }
+        return .array(values)
+    }
+    if let object = any as? [String: Any] {
+        var values: [String: JSONValue] = [:]
+        for (key, item) in object {
+            guard let value = jsonValue(from: item) else { return nil }
+            values[key] = value
+        }
+        return .object(values)
+    }
+    return nil
 }
 
 public func canonicalJSON(_ value: JSONValue) -> String {

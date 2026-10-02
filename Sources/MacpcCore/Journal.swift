@@ -1,4 +1,5 @@
 import Foundation
+import Darwin
 import SQLite3
 
 final class Journal {
@@ -8,12 +9,7 @@ final class Journal {
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: directory.path)
         let file = directory.appendingPathComponent("requests.sqlite3")
-        // FIXME [P1]: Two first-use processes can both observe an absent file;
-        // the later createFile(contents: nil) then truncates the other's journal.
-        // Create atomically without overwriting pending/completed retry records.
-        if !FileManager.default.fileExists(atPath: file.path) {
-            FileManager.default.createFile(atPath: file.path, contents: nil, attributes: [.posixPermissions: 0o600])
-        }
+        try createNonTruncatingFile(at: file.path)
         try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: file.path)
         path = file.path
         let database = try open()
@@ -102,43 +98,20 @@ final class Journal {
     private func escape(_ value: String) -> String { value.replacingOccurrences(of: "'", with: "''") }
 }
 
+func createNonTruncatingFile(at path: String) throws {
+    let fd = path.withCString { Darwin.open($0, O_CREAT | O_RDWR | O_CLOEXEC, 0o600) }
+    guard fd >= 0 else { throw CocoaError(.fileWriteUnknown) }
+    defer { _ = Darwin.close(fd) }
+    guard Darwin.fchmod(fd, 0o600) == 0 else { throw CocoaError(.fileWriteUnknown) }
+}
+
 enum JSONCodecBridge {
     static func parse(_ text: String) -> JSONValue? {
-        guard let data = text.data(using: .utf8), let any = try? JSONSerialization.jsonObject(with: data, options: [.fragmentsAllowed]) else { return nil }
-        return value(from: any)
+        guard let data = text.data(using: .utf8) else { return nil }
+        return jsonValue(parsing: data)
     }
 
     static func value(from any: Any) -> JSONValue? {
-        if any is NSNull { return .null }
-        if let number = any as? NSNumber {
-            if CFGetTypeID(number) == CFBooleanGetTypeID() { return .bool(number.boolValue) }
-            // FIXME [P2]: Share an exact numeric decoder with the CLI: .float64Type
-            // currently falls through to int64Value, changing stored fractional
-            // results on replay; out-of-range integers must not wrap either.
-            let type = CFNumberGetType(number)
-            if type == .floatType || type == .doubleType || type == .cgFloatType {
-                let double = number.doubleValue
-                return double.isFinite ? .double(double) : nil
-            }
-            return .int(number.int64Value)
-        }
-        if let string = any as? String { return .string(string) }
-        if let array = any as? [Any] {
-            var values: [JSONValue] = []
-            for item in array {
-                guard let value = value(from: item) else { return nil }
-                values.append(value)
-            }
-            return .array(values)
-        }
-        if let object = any as? [String: Any] {
-            var values: [String: JSONValue] = [:]
-            for (key, item) in object {
-                guard let value = value(from: item) else { return nil }
-                values[key] = value
-            }
-            return .object(values)
-        }
-        return nil
+        jsonValue(from: any)
     }
 }

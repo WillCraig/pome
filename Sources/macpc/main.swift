@@ -123,16 +123,16 @@ struct MacpcCLI {
         let limit = 4 * 1024 * 1024
         while let line = readLine(limit: limit) {
             let response: JSONValue?
-            if line.count > limit {
+            switch mcpLineDisposition(line, limit: limit) {
+            case .reject(let drainRemainder):
                 response = rpcError(nil, code: -32600, message: "Request exceeds 4 MiB.")
-                // FIXME [P2]: If the newline was byte limit + 1, readLine already
-                // consumed it. This unconditional drain discards the next request.
-                // Drain only when the oversized line has not reached its newline.
-                drainRestOfLine()
-            } else if let request = JSONCodec.parse(line) {
-                response = server.handle(request)
-            } else {
-                response = rpcError(nil, code: -32700, message: "Invalid JSON.")
+                if drainRemainder { drainRestOfLine() }
+            case .accept:
+                if let request = JSONCodec.parse(line) {
+                    response = server.handle(request)
+                } else {
+                    response = rpcError(nil, code: -32700, message: "Invalid JSON.")
+                }
             }
             if let response {
                 FileHandle.standardOutput.write(Data((JSONCodec.text(response, pretty: false) + "\n").utf8))

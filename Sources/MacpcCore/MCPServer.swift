@@ -56,9 +56,9 @@ public final class MCPServer {
             guard let arguments = arguments.object else {
                 return rpcError(identifier, -32602, "tools/call requires a name string and arguments object.")
             }
-            // FIXME [P3]: Unknown tool names need a JSON-RPC -32602 protocol
-            // error; runtime currently turns them into a result with isError.
-            // Check tool discovery here before dispatching an execution result.
+            if toolDefinition(name) == nil {
+                return rpcError(identifier, -32602, "Unknown tool: \(name).")
+            }
             let outcome = runtime.call(name: name, arguments: arguments)
             var payload: [String: JSONValue] = [
                 "content": .array([.object(["type": .string("text"), "text": .string(canonicalJSON(outcome))])]),

@@ -325,6 +325,17 @@ final class ProtocolTests: XCTestCase {
         XCTAssertEqual(invalid?["isError"], .bool(true))
     }
 
+    func testUnknownToolIsAProtocolError() throws {
+        let server = MCPServer(runtime: try Runtime(mode: "read-only", stateDirectory: nil, backend: StaticBackend()))
+        _ = initialize(server)
+        let response = server.handle(request("tools/call", ["name": .string("not_a_tool"), "arguments": .object([:])]))
+        XCTAssertNil(response?["result"])
+        XCTAssertEqual(response?["error"]?["code"], .int(-32602))
+        XCTAssertNotNil(server.handle(request("tools/call", ["name": .string("x"), "arguments": .array([])]))?["error"])
+        let invalid = server.handle(request("tools/call", ["name": .string("notes_create_note"), "arguments": .object([:])]))?["result"]
+        XCTAssertEqual(invalid?["isError"], .bool(true))
+    }
+
     func testProtocolNegotiationDoesNotClaimModernEra() throws {
         let server = MCPServer(runtime: try Runtime(mode: "read-only", stateDirectory: nil, backend: StaticBackend()))
         XCTAssertEqual(initialize(server, "2026-07-28")["result"]?["protocolVersion"], .string("2025-11-25"))

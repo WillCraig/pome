@@ -194,14 +194,22 @@ public func publicTools() -> [JSONValue] {
             "inputSchema": tool.schema,
             "annotations": .object([
                 "readOnlyHint": .bool(tool.access == "read"),
-                // FIXME [P2]: MCP destructiveHint:false promises additive-only
-                // updates, but note body replacement and field-clearing updates
-                // can remove content. Classify those tools conservatively too.
-                "destructiveHint": .bool(tool.access == "delete"),
+                "destructiveHint": .bool(destructiveHint(tool)),
                 "idempotentHint": .bool(tool.access == "read"),
                 "openWorldHint": .bool(false)
             ])
         ])
+    }
+}
+
+private func destructiveHint(_ tool: ToolDefinition) -> Bool {
+    switch tool.access {
+    case "delete":
+        return true
+    case "write":
+        return !tool.name.contains("_create_") && tool.name != "notes_append_note"
+    default:
+        return false
     }
 }
 

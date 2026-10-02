@@ -1,0 +1,69 @@
+import XCTest
+@testable import MacpcCore
+
+final class CatalogAnnotationTests: XCTestCase {
+    func testDestructiveHintsCoverRemovalNotPureAdds() {
+        let tools = publicTools()
+        XCTAssertEqual(tools.count, 36)
+        var hints: [String: Bool] = [:]
+        for tool in tools {
+            guard case .object(let object) = tool,
+                  case .string(let name) = object["name"],
+                  case .object(let annotations) = object["annotations"],
+                  case .bool(let destructive) = annotations["destructiveHint"] else {
+                XCTFail("Tool is missing a destructiveHint annotation")
+                continue
+            }
+            hints[name] = destructive
+        }
+
+        let destructive = [
+            "calendar_delete_calendar",
+            "calendar_delete_event",
+            "calendar_update_calendar",
+            "calendar_update_event",
+            "notes_delete_folder",
+            "notes_delete_note",
+            "notes_move_note",
+            "notes_update_folder",
+            "notes_update_note",
+            "reminders_complete_reminder",
+            "reminders_delete_list",
+            "reminders_delete_reminder",
+            "reminders_update_list",
+            "reminders_update_reminder"
+        ]
+        let nonDestructive = [
+            "calendar_availability",
+            "calendar_create_calendar",
+            "calendar_create_event",
+            "calendar_get_event",
+            "calendar_list_calendars",
+            "calendar_list_events",
+            "calendar_sources",
+            "macpc_health",
+            "macpc_request_access",
+            "notes_append_note",
+            "notes_create_folder",
+            "notes_create_note",
+            "notes_export_note",
+            "notes_get_note",
+            "notes_list_accounts",
+            "notes_list_folders",
+            "notes_list_notes",
+            "reminders_create_list",
+            "reminders_create_reminder",
+            "reminders_get_reminder",
+            "reminders_list_lists",
+            "reminders_list_reminders"
+        ]
+        XCTAssertEqual(destructive.count + nonDestructive.count, 36)
+        XCTAssertEqual(Set(destructive + nonDestructive), Set(hints.keys))
+        for name in destructive {
+            XCTAssertEqual(hints[name], true, name)
+        }
+        for name in nonDestructive {
+            XCTAssertEqual(hints[name], false, name)
+        }
+    }
+}

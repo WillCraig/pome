@@ -46,7 +46,7 @@ public func currentExecutableURL() throws -> URL {
     var size: UInt32 = 0
     _ = _NSGetExecutablePath(nil, &size)
     guard size > 0 else {
-        throw ToolError(code: "backend_unavailable", message: "Cannot resolve the running macpc executable.")
+        throw ToolError(code: "backend_unavailable", message: "Cannot resolve the running pm executable.")
     }
     var buffer = [CChar](repeating: 0, count: Int(size))
     let status = buffer.withUnsafeMutableBufferPointer { pointer -> Int32 in
@@ -58,11 +58,11 @@ public func currentExecutableURL() throws -> URL {
         return String(validatingUTF8: base)
     }
     guard status == 0, let path, path.hasPrefix("/") else {
-        throw ToolError(code: "backend_unavailable", message: "Cannot resolve the running macpc executable.")
+        throw ToolError(code: "backend_unavailable", message: "Cannot resolve the running pm executable.")
     }
     let url = URL(fileURLWithPath: path).resolvingSymlinksInPath()
     guard url.isFileURL, url.path.hasPrefix("/") else {
-        throw ToolError(code: "backend_unavailable", message: "Cannot resolve the running macpc executable.")
+        throw ToolError(code: "backend_unavailable", message: "Cannot resolve the running pm executable.")
     }
     return url
 }

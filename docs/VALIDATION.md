@@ -1,17 +1,57 @@
 # Validation record — October 2, 2026
 
-The current way to build, check, and call tools is the Swift command:
+Pome 0.2.0 uses the `pm` Swift command to build, check, and call tools. Run from the checkout:
 
 ```sh
-cd /Users/willy/Developer/macpc
 ./scripts/build.sh
 swift test
-/Users/willy/.local/bin/macpc doctor
+"$HOME/.local/bin/pm" doctor
 ```
 
-`./scripts/build.sh` installs `/Users/willy/.local/bin/macpc`. That binary is ad-hoc signed for this Mac. It is not notarized, and copying it to another Mac is outside this setup. There is no skill installer. Paste `skills/apple-icloud/SKILL.md` into Grok Bot when that chat can run commands on this Mac.
+`./scripts/build.sh` installs `"$HOME/.local/bin/pm"` and refreshes the local Codex skill, backing up any previous version outside skill discovery. `./scripts/install-skill.sh` refreshes that skill separately or accepts an absolute `--destination` for another local client. Installation accesses no Apple app contents and leaves existing MCP configuration unchanged. The binary is ad-hoc signed for this Mac. It is not notarized, and copying it to another Mac is outside this setup. Give Grok Bot `skills/pome/SKILL.md` when that chat can run commands on this Mac; see [GROK.md](GROK.md) for saving a private skill.
 
-The table below is the record for the earlier Python CLI and separate EventKit helper, checked on this Mac the same day. It is not a pass record for `swift test` or for the newly installed binary. Permission status for the old helper does not automatically apply after the binary is replaced. Run `doctor` and, if needed, `request-access` for `/Users/willy/.local/bin/macpc`.
+## Pome rename verification — version 0.2.0
+
+The package, `PomeCore` module, `pm` executable, MCP server identity, system tools, environment variables, signing identity, and agent skill were renamed together. The installed command resolves as `pm` on this Mac. The previous executable was retired; the previous bundled skill was archived outside discovery. No compatibility aliases or legacy configuration fallbacks are provided.
+
+| Check | Result |
+| --- | --- |
+| Swift package tests | 63 passed: 48 Core and 15 Notes, including configuration precedence, default Pome state paths, and MCP identity/discovery |
+| Installed native self-test | 56 checks passed without app-content access or permission prompts |
+| Release build and signature | Build passed; installed `pm` matched `bin/pm`; signature verified as `local.pome.cli` |
+| Installed CLI and skill | The bundled skill's `scripts/pm` launcher ran outside the checkout; all 36 canonical schemas returned; old tool names rejected; numeric and NUL validation and mutation previews passed |
+| Installed MCP | Reported `pome` version `0.2.0`; schema discovery, preview, unknown-tool error, and recovery after an oversized 4 MiB line passed |
+| Skill installer | Fresh install, retirement of recognized old instructions, backups, repeated install, unrelated-skill preservation, rollback, concurrency, locks, and launcher argument handling passed in temporary fixtures |
+| Authorization status | Status-only `pm doctor` reported full Calendar and Reminders access and `~/Library/Application Support/pome`; no new consent prompts were requested |
+
+Generated tool references and the client configuration example now use Pome. These checks did not read or change personal app contents, establish Notes Automation access, or exercise live Dots/Grok workflows or another device's iCloud sync.
+
+## Documentation audit
+
+All local Markdown destinations resolved. The installed command's 36 tool schemas and regenerated reference files matched `examples/tools.json` and `docs/TOOLS.md`. The refreshed installed skill matched `skills/pome/`. Calendar invitation edit restrictions, unsupported folder moves, and the distinct Notes payload and MCP input limits were clarified. Earlier names remain only in explicitly historical records and installer cleanup code.
+
+The cited OpenAI and x.ai guides were checked. Grok instructions now distinguish Codex `$pome`, Grok Build `/pome`, and saving a private Bot skill. The MCP JSON example uses an explicit username placeholder. These documentation checks did not exercise live clients or Apple app contents.
+
+## Earlier macpc Swift repair verification — version 0.1.2
+
+Before the Pome rename, the macpc release binary and local Codex apple-icloud skill were rebuilt and installed on this Mac after the review fixes. The previous installed skill was preserved under `~/.codex/skill-backups/macpc`.
+
+| Check | Result |
+| --- | --- |
+| Swift package tests | 58 passed: 43 Core and 15 Notes, including NUL request ID rejection, journal preservation, and shared numeric decoding |
+| Native self-test | 56 checks passed in the installed binary; no personal data access or permission requests |
+| Release installation | Release build passed; installed binary and repository `bin/macpc` matched; ad hoc signature verified with the existing identifier |
+| Installed skill | Structure validator passed; its launcher returned all 36 tool schemas while running outside the checkout |
+| Skill installer | Fresh install, backup, repeated refresh, path validation, custom binary/argument forwarding, missing binary, failed-publication rollback, concurrent-install rejection without nesting, and stale-lock preservation passed in temporary fixtures |
+| Installed CLI | Fractional priority and NUL request IDs rejected; fractional alarm offsets preserved in dry runs; no journal directory created |
+| Installed MCP | Initialization, all 36 tool schemas, mutation preview, unknown-tool protocol error, NUL rejection, and recovery after a 4 MiB oversized line passed |
+| Apple permission status | Status-only `doctor` reported full Calendar and Reminders access before and after installation; Notes Automation was not exercised |
+
+These checks used synthetic arguments, temporary state paths, static AppleScript compilation, and authorization status. They did not read or change personal Calendar, Reminders, or Notes contents. They do not establish live Dots or Grok execution, Notes Automation, or iCloud propagation.
+
+## Earlier Python and helper checks
+
+The table below is the record for the earlier Python CLI and separate EventKit helper, checked on this Mac the same day. Permission status for an older helper does not automatically apply after the binary is replaced. For the current release, run `doctor` and, if needed, `request-access` through `"$HOME/.local/bin/pm"`.
 
 Live app-content operations and end-to-end workflow acceptance remain separate from both the historical checks and a successful build.
 
@@ -24,8 +64,8 @@ Live app-content operations and end-to-end workflow acceptance remain separate f
 | Native signing | Ad hoc signature verified on that helper; privacy usage strings were embedded in `__TEXT,__info_plist` |
 | Catalog/backend contract | 36 tool names verified against that adapter |
 | Actual stdio process | Initialization, tool discovery, mutation preview, parse errors, and CLI exit behavior passed for that server |
-| Skill | Historical structure check passed. The old launcher resolved the checkout. The current skill is the single paste-ready `SKILL.md` and calls `/Users/willy/.local/bin/macpc` |
-| Skill installation | Historical install at `/Users/willy/.codex/skills/apple-icloud`, with the previous copy preserved outside discovery. There is no installer now |
+| Skill | Historical structure check passed. The old launcher resolved the checkout. The later macpc skill was the single paste-ready `SKILL.md` and called `"$HOME/.local/bin/macpc"` |
+| Skill installation | Historical install at `/Users/willy/.codex/skills/apple-icloud`, with the previous copy preserved outside discovery. The later macpc installer refreshed `${CODEX_HOME:-$HOME/.codex}/skills/apple-icloud`; that verification was separate from this Python-era record |
 | Existing Apple MCP registrations | Separate registrations preserved; no client configuration changed |
 
 The independent skill review exercised a realistic multi-app request using synthetic IDs and dry runs. It led to fixes for permission-error retries, unknown write outcomes, Notes rich-content guards, recurrence schema details, and extreme numeric input.

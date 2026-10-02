@@ -1,5 +1,5 @@
 import XCTest
-@testable import MacpcCore
+@testable import PomeCore
 
 final class ProcessSupportTests: XCTestCase {
     func testAwaitMainReturnsValueOffTheMainThread() throws {

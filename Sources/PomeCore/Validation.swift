@@ -68,7 +68,16 @@ func validate(_ value: JSONValue, schema: JSONValue, path: String = "arguments")
     }
 }
 
+func validateRequestID(_ requestID: String) throws {
+    guard !requestID.utf8.contains(0) else {
+        throw ToolError(code: "invalid_argument", message: "request_id cannot contain an embedded NUL character.")
+    }
+}
+
 func semanticValidation(name: String, arguments: [String: JSONValue]) throws {
+    if case .string(let requestID) = arguments["request_id"] {
+        try validateRequestID(requestID)
+    }
     if arguments["body_text"] != nil && arguments["body_html"] != nil {
         throw ToolError(code: "invalid_argument", message: "Provide body_text or body_html, not both.")
     }

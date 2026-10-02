@@ -2,6 +2,41 @@ import XCTest
 @testable import NotesBridge
 
 final class NotesAdapterTests: XCTestCase {
+    func testJSONNumbersPreserveFractionsBooleansAndExactIntegers() {
+        let cases: [(String, NotesValue)] = [
+            ("0.5", .double(0.5)),
+            ("-1.5", .double(-1.5)),
+            ("1.0", .double(1.0)),
+            ("1e100", .double(1e100)),
+            ("true", .bool(true)),
+            ("false", .bool(false)),
+            ("0", .int(0)),
+            ("1", .int(1)),
+            ("9007199254740993", .int(9_007_199_254_740_993)),
+            ("9223372036854775807", .int(Int64.max)),
+            ("-9223372036854775808", .int(Int64.min))
+        ]
+        for (json, expected) in cases {
+            XCTAssertEqual(parseNotesJSON(json), expected, json)
+        }
+        XCTAssertEqual(parseNotesJSON(#"{"values":[1.5,true,9007199254740993]}"#),
+                       .object(["values": .array([.double(1.5), .bool(true), .int(9_007_199_254_740_993)])]))
+    }
+
+    func testOutOfRangeNumbersInvalidateTheEntireResponse() {
+        let cases = [
+            "9223372036854775808",
+            "18446744073709551615",
+            "1e400",
+            #"{"values":[1,9223372036854775808]}"#
+        ]
+        for json in cases { XCTAssertNil(parseNotesJSON(json), json) }
+        let runner = FakeRunner(stdout: #"{"ok":true,"data":{"id":"note-1","invalid_number":9223372036854775808}}"#)
+        let response = invokeNotes(operation: "notes_create_note", arguments: ["folder_id": .string("folder-1"), "title": .string("Title")], runner: runner)
+        XCTAssertEqual(response["error"]?["code"], .string("outcome_unknown"))
+        XCTAssertEqual(response["error"]?["cause_code"], .string("INVALID_RESPONSE"))
+    }
+
     func testBodyTextIsDataAndNotScriptSource() throws {
         let text = "Quotes \" and ' © $HOME $(touch unsafe) <script>alert(1)</script>\n\nTab:\tend"
         let runner = FakeRunner(stdout: #"{"ok":true,"data":{"id":"note-1"}}"#)
@@ -138,7 +173,7 @@ final class NotesAdapterTests: XCTestCase {
     }
 
     func testStaticAppleScriptCompilesWithoutExecutingNotes() throws {
-        let directory = FileManager.default.temporaryDirectory.appendingPathComponent("macpc-notes-compile-\(UUID().uuidString)")
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent("pome-notes-compile-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: directory) }
         let source = directory.appendingPathComponent("notes.applescript")

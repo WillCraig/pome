@@ -5,24 +5,24 @@ import Foundation
 let packageRoot = URL(fileURLWithPath: #filePath).deletingLastPathComponent().path
 
 let package = Package(
-    name: "AppleWorkflowBridge",
+    name: "Pome",
     platforms: [.macOS(.v14)],
-    products: [.executable(name: "macpc", targets: ["macpc"])],
+    products: [.executable(name: "pm", targets: ["pm"])],
     targets: [
-        .target(name: "MacpcCore", path: "Sources/MacpcCore"),
-        .target(name: "NotesBridge", path: "Sources/NotesBridge"),
+        .target(name: "PomeCore", path: "Sources/PomeCore"),
+        .target(name: "NotesBridge", dependencies: ["PomeCore"], path: "Sources/NotesBridge"),
         .target(name: "AppleBridge", path: "Sources/AppleBridge"),
         .executableTarget(
-            name: "macpc",
-            dependencies: ["MacpcCore", "NotesBridge", "AppleBridge"],
-            path: "Sources/macpc",
+            name: "pm",
+            dependencies: ["PomeCore", "NotesBridge", "AppleBridge"],
+            path: "Sources/pm",
             linkerSettings: [.unsafeFlags([
                 "-Xlinker", "-sectcreate", "-Xlinker", "__TEXT", "-Xlinker", "__info_plist",
                 "-Xlinker", "\(packageRoot)/native/Info.plist"
             ])]
         ),
-        .testTarget(name: "MacpcCoreTests", dependencies: ["MacpcCore"], path: "Tests/MacpcCoreTests"),
-        .testTarget(name: "NotesBridgeTests", dependencies: ["NotesBridge"], path: "Tests/NotesBridgeTests")
+        .testTarget(name: "PomeCoreTests", dependencies: ["PomeCore"], path: "tests/PomeCoreTests"),
+        .testTarget(name: "NotesBridgeTests", dependencies: ["NotesBridge"], path: "tests/NotesBridgeTests")
     ],
     swiftLanguageModes: [.v5]
 )

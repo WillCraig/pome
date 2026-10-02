@@ -1,0 +1,10 @@
+#!/bin/bash
+set -euo pipefail
+
+binary="${POME_BIN:-${HOME}/.local/bin/pm}"
+if [[ ! -x "$binary" ]]; then
+  printf 'Pome is not installed or executable at %s. From the Pome repo, run ./scripts/build.sh, or set POME_BIN to the installed pm binary.\n' "$binary" >&2
+  exit 2
+fi
+
+exec "$binary" "$@"

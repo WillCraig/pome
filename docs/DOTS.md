@@ -2,13 +2,13 @@
 
 Use your dot's connected Mac. OpenAI documents that dots can create local Work or Codex tasks, use local skills on a connected computer, and need that computer online with the ChatGPT app open. In the dot's profile, choose **Computers → Your computer → Allow access**. This permission is separate from a Codex remote connection or Work Sync. [Official computers and apps guide](https://learn.chatgpt.com/docs/dots/computers-and-apps)
 
-Install and check the binary using [SETUP.md](SETUP.md). The command is `/Users/willy/.local/bin/macpc`. The `apple-icloud` skill is the instructions in [skills/apple-icloud/SKILL.md](../skills/apple-icloud/SKILL.md); it calls that binary and does not need the repo. There is no skill installer. The Apple account remains signed in to macOS. You do not give the command an Apple password.
+Install and check the binary using [SETUP.md](SETUP.md). The command is `"$HOME/.local/bin/pm"`, resolved on the connected Mac. The build installs or refreshes the local Codex `pome` skill from [skills/pome/SKILL.md](../skills/pome/SKILL.md), backing up older instructions outside discovery. Run `./scripts/install-skill.sh` from the checkout to refresh it separately. The installed skill calls the binary and does not need the repo. Installation leaves existing MCP registrations unchanged and accesses no Apple app contents. The Apple account remains signed in to macOS. You do not give the command an Apple password.
 
 ## First conversation
 
 Send this to your dot:
 
-> Use my connected Mac and the apple-icloud skill. Run `/Users/willy/.local/bin/macpc doctor` and list my Calendar calendars, Reminders lists, and Notes accounts and folders. Do not read note bodies or change app contents for this check. Tell me which destinations are iCloud-backed and which permissions remain unavailable.
+> Use my connected Mac and the pome skill. Run `"$HOME/.local/bin/pm" doctor` and list my Calendar calendars, Reminders lists, and Notes accounts and folders. Do not read note bodies or change app contents for this check. Tell me which destinations are iCloud-backed and which permissions remain unavailable.
 
 The result should include actual local command output. A cloud task that can read these instructions but cannot run on this Mac has not completed the connection check. If the binary is missing, or the environment is not this Mac, the dot should say so and stop.
 
@@ -23,7 +23,7 @@ Names in square brackets are values you supply. The tools use explicit account, 
 Copy or adapt this block:
 
 ```text
-For my Apple Calendar, Reminders, and Notes workflow, use /Users/willy/.local/bin/macpc on my connected Mac and follow the apple-icloud skill.
+For my Apple Calendar, Reminders, and Notes workflow, use "$HOME/.local/bin/pm" on my connected Mac and follow the pome skill.
 
 Use current Apple app data and the iCloud destinations I selected. Use my current timezone for relative dates, and preserve explicitly stated travel timezones. Carry out the changes I ask for using read-write mode; use full mode only for deletions within my explicit request. Keep existing app and host permission controls.
 
@@ -39,7 +39,7 @@ If the Mac is offline, tell me which action is waiting for it. Continue useful p
 The binary can also serve MCP on local stdin/stdout:
 
 ```sh
-/Users/willy/.local/bin/macpc --mode read-only serve
+"$HOME/.local/bin/pm" --mode read-only serve
 ```
 
 Local Codex clients can register that stdio server. Registration does not mean a dot's cloud coordinator can open the server itself. If the dot delegates to a local task, that task can run the binary or use a local MCP registration. Use the connection check above to see what actually works. [Official MCP guide](https://learn.chatgpt.com/docs/extend/mcp)

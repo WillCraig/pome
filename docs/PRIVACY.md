@@ -1,6 +1,6 @@
 # Data and permissions
 
-`/Users/willy/.local/bin/macpc` runs on your Mac. Calendar and Reminders use EventKit in that process. Notes uses embedded AppleScript against the Notes app. The command works with the accounts already signed in to macOS. It does not request or store an Apple ID password, use private Notes databases, or install a public service. It does not need Python or a second helper.
+`"$HOME/.local/bin/pm"` runs on your Mac. Calendar and Reminders use EventKit in that process. Notes uses embedded AppleScript against the Notes app. The command works with the accounts already signed in to macOS. It does not request or store an Apple ID password, use private Notes databases, or install a public service. It does not need Python or a second helper.
 
 ## What leaves the Mac
 
@@ -19,13 +19,13 @@ The stdio server has no listening HTTP port. It communicates with its launching 
 | Host app rules and approvals | Whether a particular tool action may proceed |
 | User's instruction | The task and changes actually requested |
 
-An allowed mode does not narrow reading to one iCloud folder, and it does not replace host approvals. Default destination instructions guide the agent; they are not access-control isolation. Multiple app accounts exposed to the binary can remain readable within macOS access. Replacing the ad-hoc-signed binary can change the identity macOS uses for Calendar and Reminders permission. Run `doctor` after a rebuild. Copying the binary to another Mac is outside this setup.
+An allowed mode does not narrow reading to one iCloud folder, and it does not replace host approvals. Default destination instructions guide the agent; they are not access-control isolation. Multiple app accounts exposed to the binary can remain readable within macOS access. Pome uses the new signing identifier `local.pome.cli`; permission grants for a previous identity are not assumed. Run `doctor` after installation or a rebuild, and request access explicitly if a domain reports `not_determined`. Replacing an ad-hoc-signed binary can affect the identity macOS uses for Calendar and Reminders permission. Copying the binary to another Mac is outside this setup.
 
 ## Local artifacts and retry journal
 
-Mutations with `request_id` use a local journal at `~/Library/Application Support/macpc/requests.sqlite3` by default; `MACPC_STATE_DIR` overrides its directory. `doctor` reports the resolved state directory. The command creates the state directory with mode `0700` and the journal file with mode `0600`. Saved tool responses may contain titles, dates, notes, destination identifiers, and other returned fields. Treat the journal as private app data before sharing diagnostics or backups. No journal is needed for ordinary reads or dry runs.
+Mutations with `request_id` use a local journal at `~/Library/Application Support/pome/requests.sqlite3` by default; `POME_STATE_DIR` overrides its directory. `doctor` reports the resolved state directory. The command creates the state directory with mode `0700` and the journal file with mode `0600`. Saved tool responses may contain titles, dates, notes, destination identifiers, and other returned fields. Treat the journal as private app data before sharing diagnostics or backups. No journal is needed for ordinary reads or dry runs.
 
-The journal allows the same key to retry after a known safe preflight failure. Unresolved writes remain protected against duplicate execution. Do not delete or modify a pending record to bypass that protection; first inspect the target app and establish the earlier outcome. Changing package mode does not itself resolve or cancel an earlier write.
+Request IDs cannot contain a NUL character. The journal allows the same key to retry after a known safe preflight failure. Unresolved writes remain protected against duplicate execution. Do not delete or modify a pending record to bypass that protection; first inspect the target app and establish the earlier outcome. Changing package mode does not itself resolve or cancel an earlier write.
 
 Avoid putting private note bodies or Apple object results into repository files, issue trackers, or third-party messages unless that destination is part of the user's request. Exported files are ordinary local files and inherit the destination's protections and backup behavior. A text or HTML export may be easier to read outside Notes than a locked or rich original.
 

@@ -1,31 +1,31 @@
 ---
-name: apple-icloud
+name: pome
 description: Use Apple Calendar, Reminders, and Notes on the connected Mac. Use for personal planning, task capture, note editing, and coordination when this chat can run commands on that Mac.
 ---
 
-The only interface to Calendar, Reminders, and Notes is the binary build.sh installs at `"$HOME/.local/bin/macpc"`. Resolve it in the shell so `$HOME` is the logged-in account. A command the bot can run first: `test -x "$HOME/.local/bin/macpc"`. Apple's apps and macOS own iCloud sync. This is not the full Apple UI.
+Use Pome's Swift binary installed at `"$HOME/.local/bin/pm"` to access Calendar, Reminders, and Notes. Resolve it in the shell so `$HOME` is the logged-in account. A command the agent can run first: `test -x "$HOME/.local/bin/pm"`. For a custom installation, use the user's configured `POME_BIN` path instead. The bundled `scripts/pm` launcher resolves `${POME_BIN:-$HOME/.local/bin/pm}` and forwards arguments unchanged. Apple's apps and macOS own iCloud sync. This is not the full Apple UI.
 
 ## Where this runs
 
-Grok Bot can do this only when this chat is allowed to run commands on this Mac. A cloud computer cannot see EventKit or Notes. If that file is missing, or this chat cannot run commands on this Mac, say so and stop. Do not look for a repository, a relative script, another account's home, or a second helper. If the Mac is offline, say which step is waiting and continue only with work that needs no fresh Apple data.
+Dots, Grok Bot, and other agents can do this only when this chat is allowed to run commands on this Mac. A cloud computer cannot see EventKit or Notes. If the installed binary is missing, or this chat cannot run commands on this Mac, say so and stop. Do not look for a repository, another account's home, or a second helper. If the Mac is offline, say which step is waiting and continue only with work that needs no fresh Apple data.
 
 This skill uses `call`, not MCP. `serve` is a local stdio server for other clients.
 
 ## Commands
 
-Put `--mode` before the subcommand. The default is `read-only`. `MACPC_MODE` sets the same gate. `read-write` allows ordinary creates, edits, moves, and completion. `full` also allows deletes. Modes limit operations, not which accounts can be read. Host approvals still apply. `dry_run` performs no write and is not proof that Apple will accept the write, but a mutation preview still needs a write-capable mode.
+Put `--mode` before the subcommand. The default is `read-only`. `POME_MODE` sets the same gate. `read-write` allows ordinary creates, edits, moves, and completion. `full` also allows deletes. Modes limit operations, not which accounts can be read. Host approvals still apply. `dry_run` performs no write and is not proof that Apple will accept the write, but a mutation preview still needs a write-capable mode.
 
 ```sh
-"$HOME/.local/bin/macpc" doctor
-"$HOME/.local/bin/macpc" call calendar_list_calendars --json '{}'
-"$HOME/.local/bin/macpc" --mode read-write call reminders_create_reminder --json '{"list_id":"REPLACE_WITH_LIST_ID","title":"Book bike service","dry_run":true}'
+"$HOME/.local/bin/pm" doctor
+"$HOME/.local/bin/pm" call calendar_list_calendars --json '{}'
+"$HOME/.local/bin/pm" --mode read-write call reminders_create_reminder --json '{"list_id":"REPLACE_WITH_LIST_ID","title":"Book bike service","dry_run":true}'
 ```
 
 `doctor` reports setup and permission status. It does not prompt and does not read app contents. The reminder command is only a preview until `list_id` comes from `reminders_list_lists`.
 
 Pass private or long content with `--file /absolute/path.json` or `--file -` (JSON on stdin). Do not put that content in the command string.
 
-`"$HOME/.local/bin/macpc" tools` prints the catalog for all 36 tools. Use those schemas. Do not guess parameter names from another Apple server. Run `"$HOME/.local/bin/macpc" request-access` only when the user asked to authorize this Mac, with `--domain calendar`, `reminders`, or `all`.
+`"$HOME/.local/bin/pm" tools` prints the catalog for all 36 tools. Use those schemas. Do not guess parameter names from another Apple server. Run `"$HOME/.local/bin/pm" request-access` only when the user asked to authorize this Mac, with `--domain calendar`, `reminders`, or `all`.
 
 ## Resolve the request
 
@@ -57,7 +57,7 @@ Decide one occurrence versus this-and-future before writing. "Move Friday's meet
 
 Reads may return several recurrence rules and alarm details. A write accepts one recurrence object or null, and relative alarms only. When replacing a rule, omit empty selectors, read-only `first_day_of_week`, `count` 0, and null `until`. On an unrelated edit, omit absolute or location alarms so they are not dropped or rewritten. Use the catalog's selectors, including weekday ordinals, for rules such as "the last weekday of the month," then verify the saved rule.
 
-You may read exposed attendee and organizer fields. You cannot add attendees, change an RSVP, or send invitations. Do not describe a local save as sending an invitation.
+You may read exposed attendee and organizer fields. Existing events with an organizer or attendees cannot be edited, moved, or deleted; use the Calendar app for those changes. You cannot add attendees, change an RSVP, or send invitations. Do not describe a local save as sending an invitation.
 
 Report the title, local date/time, timezone, calendar, account, and the verified change.
 
@@ -81,7 +81,7 @@ Append a meeting summary or journal entry when the note is plain text or basic f
 
 Body append and replacement accept paragraphs, headings, basic inline styles, links, and ordinary lists. They reject native checklists, tables, attachments, and unrecognized rich markup. A textual checkbox is not a native checklist. If the body edit is refused, create a separate text note when that fits, or leave the rich note in the Notes app. You cannot edit tags, pins, sharing, scans, drawings, or attachment bytes here. Attachment metadata, when returned, is not the file.
 
-Folder rename, move, and delete need current IDs. Deleting a folder can remove its contents; inspect the result and the items before an authorized delete. Cross-account note moves are refused. Shared or password-protected notes and folders cannot be changed here.
+Folder rename/delete and note moves need current IDs. Folder moves are not supported. Deleting a folder can remove its contents; inspect the result and the items before an authorized delete. Cross-account note moves are refused. Shared or password-protected notes and folders cannot be changed here.
 
 HTML or text export is not a full backup. It can omit attachment bytes, native widgets, sharing, and locked content. Say what is missing when that matters. Do not copy private note text anywhere the user did not ask.
 

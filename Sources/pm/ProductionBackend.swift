@@ -3,7 +3,7 @@ import EventKit
 import CryptoKit
 import Darwin
 import AppleBridge
-import MacpcCore
+import PomeCore
 import NotesBridge
 
 /// In-process Calendar/Reminders calls, a fresh process for permission prompts,
@@ -200,8 +200,7 @@ struct OSAscriptRunner: NotesScriptRunning {
 
     private func compiledScript() throws -> URL {
         let digest = SHA256.hash(data: Data(source.utf8)).map { String(format: "%02x", $0) }.joined()
-        let directory = FileManager.default.homeDirectoryForCurrentUser
-            .appendingPathComponent("Library/Application Support/macpc", isDirectory: true)
+        let directory = defaultStateDirectory()
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: directory.path)
         let script = directory.appendingPathComponent("notes-\(digest).scpt")

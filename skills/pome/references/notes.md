@@ -18,7 +18,7 @@ Body replacement and append support plain text and supported basic formatting on
 
 ## Folders, export, and deletion
 
-Use current folder IDs for rename/move/delete. Handle nested folders using the supported parent/account fields; do not create the same folder twice because an earlier response was lost. Deleting a folder can affect its contents; inspect the backend's guard and the current items before proceeding with the user's authorized deletion scope.
+Use current folder IDs for folder rename/delete and note moves. Folder moves are not supported. Handle nested folders using the supported parent/account fields; do not create the same folder twice because an earlier response was lost. Deleting a folder can affect its contents; inspect the backend's guard and the current items before proceeding with the user's authorized deletion scope.
 
 Exported text/HTML is a content representation, not a full-fidelity Notes backup. It may omit attachment bytes, native widgets, sharing information, and locked content. Inspect the returned result and document those omissions when export completeness matters.
 

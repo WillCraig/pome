@@ -1,5 +1,5 @@
 import XCTest
-@testable import MacpcCore
+@testable import PomeCore
 
 final class CatalogAnnotationTests: XCTestCase {
     func testDestructiveHintsCoverRemovalNotPureAdds() {
@@ -41,8 +41,8 @@ final class CatalogAnnotationTests: XCTestCase {
             "calendar_list_calendars",
             "calendar_list_events",
             "calendar_sources",
-            "macpc_health",
-            "macpc_request_access",
+            "pome_health",
+            "pome_request_access",
             "notes_append_note",
             "notes_create_folder",
             "notes_create_note",

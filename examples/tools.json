@@ -845,50 +845,6 @@
     {
       "annotations": {
         "destructiveHint": false,
-        "idempotentHint": true,
-        "openWorldHint": false,
-        "readOnlyHint": true
-      },
-      "description": "Inspect local setup, safety mode, and native permission status without prompting or reading personal data.",
-      "inputSchema": {
-        "additionalProperties": false,
-        "properties": {},
-        "required": [],
-        "type": "object"
-      },
-      "name": "macpc_health"
-    },
-    {
-      "annotations": {
-        "destructiveHint": false,
-        "idempotentHint": false,
-        "openWorldHint": false,
-        "readOnlyHint": false
-      },
-      "description": "Explicitly request macOS Calendar/Reminders permission. Requests each domain in its own helper process, skips granted access, and verifies saved status. May display separate system prompts; call only during user-authorized setup.",
-      "inputSchema": {
-        "additionalProperties": false,
-        "properties": {
-          "domain": {
-            "description": "",
-            "enum": [
-              "calendar",
-              "reminders",
-              "all"
-            ],
-            "type": "string"
-          }
-        },
-        "required": [
-          "domain"
-        ],
-        "type": "object"
-      },
-      "name": "macpc_request_access"
-    },
-    {
-      "annotations": {
-        "destructiveHint": false,
         "idempotentHint": false,
         "openWorldHint": false,
         "readOnlyHint": false
@@ -1381,6 +1337,50 @@
         "type": "object"
       },
       "name": "notes_update_note"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      },
+      "description": "Inspect local setup, safety mode, and native permission status without prompting or reading personal data.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {},
+        "required": [],
+        "type": "object"
+      },
+      "name": "pome_health"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      },
+      "description": "Explicitly request macOS Calendar/Reminders permission. Requests each domain in its own helper process, skips granted access, and verifies saved status. May display separate system prompts; call only during user-authorized setup.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "domain": {
+            "description": "",
+            "enum": [
+              "calendar",
+              "reminders",
+              "all"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "domain"
+        ],
+        "type": "object"
+      },
+      "name": "pome_request_access"
     },
     {
       "annotations": {

@@ -2,7 +2,7 @@
 
 This backend uses the installed Apple Notes scripting dictionary and Apple Events. It operates on the Notes app's current local view of accounts, including iCloud when iCloud Notes is enabled on this Mac. Notes and macOS own synchronization; a successful local write does not prove it has reached another device.
 
-Behavior was checked against `/System/Applications/Notes.app/Contents/Resources/Notes.sdef`. The command does not read the Notes database or use private APIs. Call it only through `/Users/willy/.local/bin/macpc`.
+Behavior was checked against `/System/Applications/Notes.app/Contents/Resources/Notes.sdef`. The command does not read the Notes database or use private APIs. Call it only through `"$HOME/.local/bin/pm"`.
 
 ## Supported operations
 
@@ -46,15 +46,15 @@ Body replacement is explicitly a content replacement and requires plain/basic fo
 
 Cross-account moves are refused with `UNSUPPORTED_OPERATION`. System/default folders, account-specific restrictions, unavailable objects, and capabilities that Apple Notes rejects return structured errors. No fallback guesses or private database writes are attempted.
 
-Requests are limited to 5 MiB. The backend runs on macOS and requires the calling app/process to have permission to automate Notes. The first actual Apple Event can show a macOS Automation prompt. There is no separate iCloud API token or direct cloud connection here.
+The serialized Notes backend payload is limited to 5 MiB. MCP additionally limits each incoming JSON request line to 4 MiB, including its protocol envelope. Use the CLI's `--file` input for larger Notes arguments within the backend limit. The backend runs on macOS and requires the calling app/process to have permission to automate Notes. The first actual Apple Event can show a macOS Automation prompt. There is no separate iCloud API token or direct cloud connection here.
 
 ## Calling Notes tools
 
-Use the installed command. Notes argument safety and the AppleScript source live in the same `macpc` binary. There is no Python adapter and no second helper.
+Use the installed command. Notes argument safety and the AppleScript source live in the same `pm` binary. There is no Python adapter and no second helper.
 
 ```sh
-/Users/willy/.local/bin/macpc call notes_get_note --file /absolute/arguments.json
-/Users/willy/.local/bin/macpc call notes_list_notes --json '{"folder_id":"exact-folder-id","limit":100,"offset":0,"include_body":false}'
+"$HOME/.local/bin/pm" call notes_get_note --file /absolute/arguments.json
+"$HOME/.local/bin/pm" call notes_list_notes --json '{"folder_id":"exact-folder-id","limit":100,"offset":0,"include_body":false}'
 ```
 
 Pass note text with `--file /absolute/path.json` or `--file -`. Do not put a note body in the command string. User content must not become AppleScript source. The command applies the selected mode and the request journal. Do not bypass it with a private Notes database or a hand-written AppleScript.

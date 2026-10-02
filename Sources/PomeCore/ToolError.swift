@@ -1,6 +1,6 @@
 import Foundation
 
-public let macpcVersion = "0.1.1"
+public let pomeVersion = "0.2.0"
 
 public struct ToolError: Error, Sendable, Equatable {
     public let code: String

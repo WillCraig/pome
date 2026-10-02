@@ -1,6 +1,6 @@
 import XCTest
 import Foundation
-@testable import MacpcCore
+@testable import PomeCore
 
 final class JournalTests: XCTestCase {
     var directory: URL!
@@ -29,6 +29,31 @@ final class JournalTests: XCTestCase {
         try payload.write(to: url)
         try createNonTruncatingFile(at: url.path)
         XCTAssertEqual(try Data(contentsOf: url), payload)
+    }
+
+    func testNULRequestIDCannotReplayCompletedPrefix() throws {
+        let journal = try Journal(directory: directory)
+        XCTAssertNil(try journal.reserve(requestID: "prefix", fingerprint: "fp"))
+        try journal.finish(requestID: "prefix", result: .object(["ok": .bool(true), "id": .string("original")]), retryable: false)
+
+        XCTAssertThrowsError(try journal.reserve(requestID: "prefix\u{0}other", fingerprint: "fp")) { error in
+            XCTAssertEqual((error as? ToolError)?.code, "invalid_argument")
+        }
+        let replay = try journal.reserve(requestID: "prefix", fingerprint: "fp")
+        XCTAssertEqual(replay?["id"], .string("original"))
+        XCTAssertEqual(replay?["replayed"], .bool(true))
+    }
+
+    func testNULRequestIDCannotOverwriteCompletedPrefix() throws {
+        let journal = try Journal(directory: directory)
+        XCTAssertNil(try journal.reserve(requestID: "prefix", fingerprint: "fp"))
+        try journal.finish(requestID: "prefix", result: .object(["ok": .bool(true), "id": .string("original")]), retryable: false)
+
+        XCTAssertThrowsError(try journal.finish(requestID: "prefix\u{0}other", result: .object(["ok": .bool(true), "id": .string("replacement")]), retryable: false)) { error in
+            XCTAssertEqual((error as? ToolError)?.code, "invalid_argument")
+        }
+        let replay = try journal.reserve(requestID: "prefix", fingerprint: "fp")
+        XCTAssertEqual(replay?["id"], .string("original"))
     }
 
     func testJournalFileModeIsOwnerReadWrite() throws {

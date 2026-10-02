@@ -1,6 +1,6 @@
 # Workflow examples
 
-These prompts describe real intended work. The agent runs them with `/Users/willy/.local/bin/macpc` on a connected, available Mac, with the relevant Apple permissions and the selected iCloud destinations. Replace bracketed names with your choices. The agent should resolve IDs before acting and fetch saved results afterward.
+These prompts describe real intended work. The agent runs them with `"$HOME/.local/bin/pm"` on a connected, available Mac, with the relevant Apple permissions and the selected iCloud destinations. Replace bracketed names with your choices. The agent should resolve IDs before acting and fetch saved results afterward.
 
 ## Daily review
 
@@ -42,7 +42,7 @@ The agent identifies the occurrence using current event data and applies the sup
 
 > Move the notes I created this week about Lab 24 from iCloud [inbox folder] to iCloud [coursework folder]. Show me the matching note titles first, then apply the move to those matches.
 
-The requested preview is part of this workflow. The agent identifies account/folder and note IDs, then performs the approved moves without redoing title matching after each step. Rich-note body editing is unnecessary for a folder move.
+The requested preview is part of this workflow. The agent identifies account/folder and note IDs, then performs the approved moves without redoing title matching after each step. Moving a note between folders does not require editing its rich body.
 
 ## Export a note
 

@@ -1,5 +1,5 @@
 import XCTest
-@testable import MacpcCore
+@testable import PomeCore
 
 final class RuntimeTests: XCTestCase {
     var directory: URL!
@@ -106,7 +106,7 @@ final class RuntimeTests: XCTestCase {
             }
             throw ToolError(code: "permission_setup_timeout", message: "Consent timed out; no app contents were changed.")
         }
-        let result = backend.call(name: "macpc_request_access", arguments: ["domain": .string("all")])
+        let result = backend.call(name: "pome_request_access", arguments: ["domain": .string("all")])
         XCTAssertEqual(result["error"]?["code"], .string("permission_setup_incomplete"))
         let requested = calls.filter { $0.1 == "bridge_request_access" }.map { $0.2["domain"] }
         XCTAssertEqual(requested, [.string("calendar"), .string("reminders")])
@@ -142,6 +142,37 @@ final class RuntimeTests: XCTestCase {
         let contents = try FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)
         XCTAssertTrue(contents.isEmpty)
         XCTAssertEqual(args["dry_run"], .bool(true))
+    }
+
+    func testNULRequestIDsAreRejectedBeforeDryRunBackendOrJournal() throws {
+        let backend = try runtime(mode: "read-write") { _, _, _ in .object(["ok": .bool(true)]) }
+        for requestID in ["\u{0}", "prefix\u{0}", "prefix\u{0}other"] {
+            for dryRun in [false, true] {
+                let args: [String: JSONValue] = [
+                    "folder_id": .string("f"), "title": .string("t"),
+                    "request_id": .string(requestID), "dry_run": .bool(dryRun)
+                ]
+                let result = backend.call(name: "notes_create_note", arguments: args)
+                XCTAssertEqual(result["error"]?["code"], .string("invalid_argument"))
+                XCTAssertNil(result["dry_run"])
+                XCTAssertTrue(calls.isEmpty)
+                XCTAssertFalse(FileManager.default.fileExists(atPath: directory.path))
+            }
+        }
+    }
+
+    func testNULRequestIDDoesNotAliasAnExistingRuntimeRequest() throws {
+        let backend = try runtime(mode: "read-write") { _, _, _ in .object(["ok": .bool(true), "id": .string("original")]) }
+        var args: [String: JSONValue] = ["list_id": .string("l"), "title": .string("t"), "request_id": .string("prefix")]
+        XCTAssertEqual(backend.call(name: "reminders_create_reminder", arguments: args)["id"], .string("original"))
+
+        args["request_id"] = .string("prefix\u{0}other")
+        XCTAssertEqual(backend.call(name: "reminders_create_reminder", arguments: args)["error"]?["code"], .string("invalid_argument"))
+        args["request_id"] = .string("prefix")
+        let replay = backend.call(name: "reminders_create_reminder", arguments: args)
+        XCTAssertEqual(replay["id"], .string("original"))
+        XCTAssertEqual(replay["replayed"], .bool(true))
+        XCTAssertEqual(calls.count, 1)
     }
 
     func testUpdateDestinationIsAChange() throws {
@@ -184,7 +215,7 @@ final class PermissionSetupTests: XCTestCase {
             RuntimeTests.sharedStatus("full_access", "full_access"),
             RuntimeTests.sharedStatus("full_access", "full_access")
         ])
-        let result = harness.runtime.call(name: "macpc_request_access", arguments: ["domain": .string("all")])
+        let result = harness.runtime.call(name: "pome_request_access", arguments: ["domain": .string("all")])
         XCTAssertEqual(result["ok"], .bool(true))
         XCTAssertEqual(harness.requests, ["calendar", "reminders"])
         XCTAssertEqual(result["requested_domains"], .array([.string("calendar"), .string("reminders")]))
@@ -197,7 +228,7 @@ final class PermissionSetupTests: XCTestCase {
             RuntimeTests.sharedStatus("full_access", "full_access"),
             RuntimeTests.sharedStatus("full_access", "full_access")
         ])
-        let result = harness.runtime.call(name: "macpc_request_access", arguments: ["domain": .string("all")])
+        let result = harness.runtime.call(name: "pome_request_access", arguments: ["domain": .string("all")])
         XCTAssertEqual(result["ok"], .bool(true))
         XCTAssertTrue(harness.requests.isEmpty)
         for attempt in result["attempts"]?.array ?? [] {
@@ -214,7 +245,7 @@ final class PermissionSetupTests: XCTestCase {
                 RuntimeTests.sharedStatus("not_determined", "full_access"),
                 RuntimeTests.sharedStatus("not_determined", "full_access")
             ], failures: ["calendar": ToolError(code: code, message: "Synthetic Calendar request failure")])
-            let result = harness.runtime.call(name: "macpc_request_access", arguments: ["domain": .string("all")])
+            let result = harness.runtime.call(name: "pome_request_access", arguments: ["domain": .string("all")])
             XCTAssertEqual(harness.requests, ["calendar", "reminders"])
             XCTAssertEqual(result["attempts"]?.array?.first?["error"]?["code"], .string(code))
             XCTAssertEqual(result["error"]?["code"], .string("permission_setup_incomplete"))
@@ -229,7 +260,7 @@ final class PermissionSetupTests: XCTestCase {
             .value(RuntimeTests.sharedStatus("full_access", "full_access")),
             .value(RuntimeTests.sharedStatus("full_access", "full_access"))
         ])
-        let result = harness.runtime.call(name: "macpc_request_access", arguments: ["domain": .string("all")])
+        let result = harness.runtime.call(name: "pome_request_access", arguments: ["domain": .string("all")])
         XCTAssertEqual(result["ok"], .bool(true))
         XCTAssertEqual(harness.requests, ["calendar", "reminders"])
         XCTAssertEqual(result["attempts"]?.array?.first?["status_error"]?["code"], .string("backend_timeout"))
@@ -242,7 +273,7 @@ final class PermissionSetupTests: XCTestCase {
                 RuntimeTests.sharedStatus(value, "full_access"),
                 RuntimeTests.sharedStatus(value, "full_access")
             ])
-            let result = harness.runtime.call(name: "macpc_request_access", arguments: ["domain": .string("all")])
+            let result = harness.runtime.call(name: "pome_request_access", arguments: ["domain": .string("all")])
             XCTAssertEqual(harness.requests, ["reminders"])
             let skipped = result["attempts"]?.array?.first
             XCTAssertEqual(skipped?["requested"], .bool(false))
@@ -259,7 +290,7 @@ final class PermissionSetupTests: XCTestCase {
             RuntimeTests.sharedStatus("full_access", "full_access"),
             RuntimeTests.sharedStatus("denied", "full_access")
         ])
-        let result = harness.runtime.call(name: "macpc_request_access", arguments: ["domain": .string("all")])
+        let result = harness.runtime.call(name: "pome_request_access", arguments: ["domain": .string("all")])
         XCTAssertNotEqual(result["ok"], .bool(true))
         XCTAssertEqual(harness.requests, ["calendar", "reminders"])
         XCTAssertEqual(result["permissions"]?["calendar"]?["status"], .string("denied"))
@@ -277,7 +308,7 @@ final class PermissionSetupTests: XCTestCase {
         ]
         for status in invalid {
             let harness = try Harness(statuses: [.value(status)])
-            let result = harness.runtime.call(name: "macpc_request_access", arguments: ["domain": .string("all")])
+            let result = harness.runtime.call(name: "pome_request_access", arguments: ["domain": .string("all")])
             XCTAssertNotEqual(result["ok"], .bool(true))
             XCTAssertEqual(result["error"]?["code"], .string("permission_status_invalid"))
             XCTAssertEqual(result["requested_domains"], .array([.string("calendar"), .string("reminders")]))
@@ -293,7 +324,7 @@ final class PermissionSetupTests: XCTestCase {
             .value(RuntimeTests.sharedStatus("full_access", "full_access")),
             .value(.object(["ok": .bool(true), "permissions": .null]))
         ])
-        let result = harness.runtime.call(name: "macpc_request_access", arguments: ["domain": .string("all")])
+        let result = harness.runtime.call(name: "pome_request_access", arguments: ["domain": .string("all")])
         XCTAssertNotEqual(result["ok"], .bool(true))
         XCTAssertEqual(result["error"]?["code"], .string("permission_status_invalid"))
         XCTAssertEqual(harness.requests, ["calendar", "reminders"])
@@ -304,9 +335,14 @@ final class PermissionSetupTests: XCTestCase {
 final class ProtocolTests: XCTestCase {
     func testInitializeDiscoveryAndToolResults() throws {
         let server = MCPServer(runtime: try Runtime(mode: "read-only", stateDirectory: nil, backend: StaticBackend()))
-        XCTAssertEqual(initialize(server)["result"]?["protocolVersion"], .string("2025-11-25"))
+        let initialized = initialize(server)
+        XCTAssertEqual(initialized["result"]?["protocolVersion"], .string("2025-11-25"))
+        XCTAssertEqual(initialized["result"]?["serverInfo"]?["name"], .string("pome"))
+        XCTAssertEqual(initialized["result"]?["serverInfo"]?["version"], .string("0.2.0"))
         let tools = server.handle(request("tools/list"))?["result"]?["tools"]?.array ?? []
         XCTAssertEqual(tools.count, publicTools().count)
+        XCTAssertTrue(tools.contains { $0["name"] == .string("pome_health") })
+        XCTAssertTrue(tools.contains { $0["name"] == .string("pome_request_access") })
         XCTAssertTrue(tools.allSatisfy { $0.object?["backend"] == nil && $0.object?["access"] == nil })
         let outcome = server.handle(request("tools/call", ["name": .string("calendar_list_calendars"), "arguments": .object([:])]))?["result"]
         XCTAssertEqual(outcome?["isError"], .bool(false))

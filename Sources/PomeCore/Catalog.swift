@@ -114,8 +114,8 @@ private func add(_ name: String, _ description: String, _ properties: [String: J
 
 func loadCatalog() -> [String: ToolDefinition] {
     if !catalog.isEmpty { return catalog }
-    add("macpc_health", "Inspect local setup, safety mode, and native permission status without prompting or reading personal data.", backend: "local")
-    add("macpc_request_access", "Explicitly request macOS Calendar/Reminders permission. Requests each domain in its own helper process, skips granted access, and verifies saved status. May display separate system prompts; call only during user-authorized setup.", ["domain": string(enum: ["calendar", "reminders", "all"])], required: ["domain"], access: "permission")
+    add("pome_health", "Inspect local setup, safety mode, and native permission status without prompting or reading personal data.", backend: "local")
+    add("pome_request_access", "Explicitly request macOS Calendar/Reminders permission. Requests each domain in its own helper process, skips granted access, and verifies saved status. May display separate system prompts; call only during user-authorized setup.", ["domain": string(enum: ["calendar", "reminders", "all"])], required: ["domain"], access: "permission")
     add("calendar_sources", "Discover account/source IDs for calendars or reminder lists.", ["domain": string(enum: ["calendar", "reminders", "all"], default: "calendar")])
     add("calendar_list_calendars", "Discover calendars, their source/account, and write capabilities.")
     for (prefix, entity, key) in [("calendar", "calendar", "calendar_id"), ("reminders", "list", "list_id")] {

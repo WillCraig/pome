@@ -1,4 +1,5 @@
 import Foundation
+import PomeCore
 
 public enum NotesValue: Equatable, Sendable {
     case null
@@ -300,8 +301,8 @@ func notesJSON(_ value: NotesValue) -> String {
 }
 
 func parseNotesJSON(_ text: String) -> NotesValue? {
-    guard let data = text.data(using: .utf8), let any = try? JSONSerialization.jsonObject(with: data, options: [.fragmentsAllowed]) else { return nil }
-    return notesValue(any)
+    guard let value = jsonValue(parsing: Data(text.utf8)) else { return nil }
+    return notesValue(value)
 }
 
 private func writeNotes(_ value: NotesValue, into output: inout String) {
@@ -344,30 +345,17 @@ private func writeNotes(_ value: NotesValue, into output: inout String) {
     }
 }
 
-private func notesValue(_ any: Any) -> NotesValue? {
-    if any is NSNull { return .null }
-    if let number = any as? NSNumber {
-        if CFGetTypeID(number) == CFBooleanGetTypeID() { return .bool(number.boolValue) }
-        let type = CFNumberGetType(number)
-        if type == .floatType || type == .doubleType || type == .cgFloatType { return .double(number.doubleValue) }
-        return .int(number.int64Value)
-    }
-    if let string = any as? String { return .string(string) }
-    if let array = any as? [Any] {
-        var values: [NotesValue] = []
-        for item in array {
-            guard let value = notesValue(item) else { return nil }
-            values.append(value)
-        }
-        return .array(values)
-    }
-    if let object = any as? [String: Any] {
+private func notesValue(_ value: JSONValue) -> NotesValue {
+    switch value {
+    case .null: return .null
+    case .bool(let bool): return .bool(bool)
+    case .int(let int): return .int(int)
+    case .double(let double): return .double(double)
+    case .string(let string): return .string(string)
+    case .array(let array): return .array(array.map(notesValue))
+    case .object(let object):
         var values: [String: NotesValue] = [:]
-        for (key, item) in object {
-            guard let value = notesValue(item) else { return nil }
-            values[key] = value
-        }
+        for (key, item) in object { values[key] = notesValue(item) }
         return .object(values)
     }
-    return nil
 }

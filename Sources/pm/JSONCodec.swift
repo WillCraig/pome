@@ -1,6 +1,6 @@
 import Foundation
 import CoreFoundation
-import MacpcCore
+import PomeCore
 import NotesBridge
 
 enum JSONCodec {

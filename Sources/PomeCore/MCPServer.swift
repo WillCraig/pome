@@ -36,7 +36,7 @@ public final class MCPServer {
             result = .object([
                 "protocolVersion": .string(negotiated),
                 "capabilities": .object(["tools": .object(["listChanged": .bool(false)])]),
-                "serverInfo": .object(["name": .string("macpc"), "version": .string(macpcVersion)]),
+                "serverInfo": .object(["name": .string("pome"), "version": .string(pomeVersion)]),
                 "instructions": .string(instructions)
             ])
         } else if method == "ping" {

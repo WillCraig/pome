@@ -1,12 +1,12 @@
 {
   "mcpServers": {
-    "macpc": {
-      "command": "/Users/willy/.local/bin/macpc",
+    "pome": {
+      "command": "/Users/YOUR_USERNAME/.local/bin/pm",
       "args": [
         "serve"
       ],
       "env": {
-        "MACPC_MODE": "read-write"
+        "POME_MODE": "read-write"
       }
     }
   }

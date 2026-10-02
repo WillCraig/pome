@@ -2,21 +2,21 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-    <key>CFBundleIdentifier</key><string>local.apple-workflow.bridge</string>
-    <key>CFBundleName</key><string>macpc</string>
-    <key>CFBundleExecutable</key><string>macpc</string>
-    <key>CFBundleVersion</key><string>1</string>
-    <key>CFBundleShortVersionString</key><string>1.0</string>
+    <key>CFBundleIdentifier</key><string>local.pome.cli</string>
+    <key>CFBundleName</key><string>Pome</string>
+    <key>CFBundleExecutable</key><string>pm</string>
+    <key>CFBundleVersion</key><string>3</string>
+    <key>CFBundleShortVersionString</key><string>0.2.0</string>
     <key>LSMinimumSystemVersion</key><string>14.0</string>
     <key>NSCalendarsFullAccessUsageDescription</key>
-    <string>Let your local AI assistant read and manage the calendars you authorize on this Mac.</string>
+    <string>Let Pome read and manage the calendars you authorize on this Mac.</string>
     <key>NSRemindersFullAccessUsageDescription</key>
-    <string>Let your local AI assistant read and manage the reminder lists you authorize on this Mac.</string>
+    <string>Let Pome read and manage the reminder lists you authorize on this Mac.</string>
     <key>NSCalendarsUsageDescription</key>
-    <string>Let your local AI assistant read and manage the calendars you authorize on this Mac.</string>
+    <string>Let Pome read and manage the calendars you authorize on this Mac.</string>
     <key>NSRemindersUsageDescription</key>
-    <string>Let your local AI assistant read and manage the reminder lists you authorize on this Mac.</string>
+    <string>Let Pome read and manage the reminder lists you authorize on this Mac.</string>
     <key>NSAppleEventsUsageDescription</key>
-    <string>Let your local AI assistant manage Apple Notes through the Notes app on this Mac.</string>
+    <string>Let Pome manage Apple Notes through the Notes app on this Mac.</string>
 </dict>
 </plist>

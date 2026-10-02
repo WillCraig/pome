@@ -1,6 +1,6 @@
 import XCTest
 import Foundation
-@testable import MacpcCore
+@testable import PomeCore
 
 final class JSONValueTests: XCTestCase {
     func testJSONNumberKinds() {

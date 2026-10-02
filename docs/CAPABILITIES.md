@@ -1,11 +1,11 @@
 # Capability boundaries
 
-The current machine-readable catalog from `/Users/willy/.local/bin/macpc tools` is the authoritative tool/schema list. [TOOLS.md](TOOLS.md) describes that catalog for humans. This table describes the package's intended automation surface and the native app features that still need the Apple UI.
+The current machine-readable catalog from `"$HOME/.local/bin/pm" tools` is the authoritative tool/schema list. [TOOLS.md](TOOLS.md) describes that catalog for humans. This table describes the package's intended automation surface and the native app features that still need the Apple UI.
 
 | Area | Structured operations | Boundary |
 | --- | --- | --- |
 | Calendar containers | List sources/calendars; create, edit, delete supported calendars | Existing writable sources only; does not sign in accounts, subscribe accounts, or administer iCloud sharing |
-| Calendar events | Bounded listing/search, get, create, patch, delete, move by calendar assignment | Destination/provider writability applies; an event save is not proof of invitation delivery |
+| Calendar events | Bounded listing/search, get, create, patch, delete, move by calendar assignment | Destination/provider writability applies; existing events with an organizer or attendees cannot be edited, moved, or deleted |
 | Calendar scheduling | Start/end, all-day events, timezone, URL, location, notes, event busy/free/tentative/unavailable status, free-time calculation | Availability calculations are local to the chosen calendars and supplied interval |
 | Calendar repetition and alerts | Basic and advanced recurrence selectors, relative alarms, and supported recurrence edit spans | Read the live schema for valid selector ranges/combinations; Apple/provider rules can reject values |
 | Event attendees | Read exposed attendee/organizer metadata | No attendee creation, RSVP editing, invitation-sending controls, or attendees' private free/busy |
@@ -18,7 +18,7 @@ The current machine-readable catalog from `/Users/willy/.local/bin/macpc tools` 
 | Note attachments | Metadata where Notes scripting exposes it | No attachment bytes, importing attachments, OCR of scans, or drawing edits |
 | Advanced Notes UI | — | Lock/unlock, sharing controls, tag/pin controls, native checklist state, table editing, scans, and drawings require Apple UI |
 | iCloud | Uses macOS stores and Notes accounts that already sync | No iCloud authentication, force-sync tool, propagation guarantee, or remote acceptance check |
-| Agent connection | Local CLI and stdio MCP; paste-ready skill that calls `/Users/willy/.local/bin/macpc` | No cloud connector, HTTP broker, public tunnel, or background scheduler |
+| Agent connection | Local CLI and stdio MCP; paste-ready skill that calls `"$HOME/.local/bin/pm"` | No cloud connector, HTTP broker, public tunnel, or background scheduler |
 
 ## Read/write modes
 
@@ -31,7 +31,7 @@ Mutation schemas provide `dry_run` for previews and optional `request_id` for re
 | Check | Establishes | Does not establish |
 | --- | --- | --- |
 | Build and self-test | `./scripts/build.sh` produces the ad-hoc-signed binary and its native self-test passes | Privacy permissions or live data operations |
-| CLI/MCP catalog | Schema and local stdio behavior of `/Users/willy/.local/bin/macpc` | Agent discovery in a different client, permissions, iCloud sync |
+| CLI/MCP catalog | Schema and local stdio behavior of `"$HOME/.local/bin/pm"` | Agent discovery in a different client, permissions, iCloud sync |
 | `doctor` | Reported setup and permission status for this binary, without reading app contents | Every app feature, account writability, or cloud agent access |
 | Dry run | Validation/preview behavior for those arguments | Successful write, delivered alarm, or remote propagation |
 | Local write plus readback | Requested fields persisted and can be fetched locally | Another device received the change |

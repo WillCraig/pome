@@ -2,28 +2,37 @@
 
 ## Build and inspect
 
-Building uses the checkout. Running the tool does not. The installed command is `/Users/willy/.local/bin/macpc`. It does not need this repo, Python, or a second helper.
+Building uses the checkout. Running the tool does not. The installed command is `"$HOME/.local/bin/pm"`. It does not need this repo, Python, or a second helper.
 
-macOS 14+ and Swift 6 command-line tools are required to build.
+macOS 14+ and Swift 6 command-line tools are required to build. Run these commands from your checkout:
 
 ```sh
-cd /Users/willy/Developer/macpc
 ./scripts/build.sh
-/Users/willy/.local/bin/macpc doctor
+"$HOME/.local/bin/pm" doctor
 ```
 
 If Swift 6 or newer is unavailable, install Apple's Command Line Tools with `xcode-select --install`, finish Apple's installer, and rerun the build.
 
-`./scripts/build.sh` builds the release binary, ad-hoc signs it for this Mac, runs the native self-test, and copies it to `/Users/willy/.local/bin/macpc`. There is no notarization, Developer ID, or GUI. Copying the binary to another Mac is outside this setup. Replacing the binary can change the privacy identity macOS associates with it, so run `doctor` again after a rebuild. The self-test does not read app data.
+`./scripts/build.sh` builds the release binary, ad-hoc signs it for this Mac, runs the native self-test, and copies it to `"$HOME/.local/bin/pm"`. It then installs or refreshes the local Codex skill as described below. Building and installing do not read or change Apple app contents, request permissions, or edit existing MCP registrations. There is no notarization, Developer ID, or GUI. Copying the binary to another Mac is outside this setup. Replacing the binary can change the privacy identity macOS associates with it, so run `doctor` again after a rebuild. The self-test does not read app data.
 
 `doctor` reports setup and permission status. It does not prompt and does not read Calendar, Reminders, or Notes contents. A successful build does not mean Notes Automation access is granted.
+
+## First setup after the rename
+
+Pome 0.2.0 uses the `pm` command, the `pome` MCP server name, and the `pome` skill. Run the build from your checkout. Update existing client registrations and saved instructions to use `pm` and `pome`; invoke the skill as `$pome` in Codex or `/pome` in Grok Build. MCP configurations are not edited automatically.
+
+The installer archives a recognized older bundled skill outside discovery and installs `${CODEX_HOME:-$HOME/.codex}/skills/pome`. Restart or refresh the client to load the `pome` skill and the new tool catalog.
+
+Use `POME_MODE`, `POME_STATE_DIR`, and the skill launcher's `POME_BIN`. Pome uses `~/Library/Application Support/pome` for its journal unless you override the state directory.
+
+The new signing identifier is `local.pome.cli`. Run `"$HOME/.local/bin/pm" doctor` after installation to check authorization. If a domain reports `not_determined`, run `request-access` explicitly for the domains you want as described below. Previous-build grants are not assumed. Installation does not request permissions or access Apple app contents; these instructions do not imply that a fresh consent sequence has been tested.
 
 ## Grant Apple app permissions
 
 Run this interactively on the connected Mac when you are ready to authorize Calendar and Reminders:
 
 ```sh
-/Users/willy/.local/bin/macpc request-access --domain all
+"$HOME/.local/bin/pm" request-access --domain all
 ```
 
 `--domain` is `calendar`, `reminders`, or `all`. Accept the macOS prompts for the domains you want. If a domain is already denied or restricted, the command does not prompt again; it reports Settings advice. Review **System Settings → Privacy & Security → Calendars / Reminders** for the process macOS names. EventKit calls require permission that is already granted. They do not silently prompt.
@@ -31,16 +40,16 @@ Run this interactively on the connected Mac when you are ready to authorize Cale
 To authorize only a remaining domain:
 
 ```sh
-/Users/willy/.local/bin/macpc request-access --domain reminders
-/Users/willy/.local/bin/macpc doctor
+"$HOME/.local/bin/pm" request-access --domain reminders
+"$HOME/.local/bin/pm" doctor
 ```
 
 Permission status recorded for an older helper does not automatically apply to this binary. See [VALIDATION.md](VALIDATION.md) for what was actually observed on this Mac. The native self-test does not click through a fresh pair of macOS consent prompts.
 
-Notes uses Apple Events. The first real Notes operation may ask for **Automation** permission for the process that launches `macpc`:
+Notes uses Apple Events. The first real Notes operation may ask for **Automation** permission for the process that launches `pm`:
 
 ```sh
-/Users/willy/.local/bin/macpc call notes_list_accounts --json '{}'
+"$HOME/.local/bin/pm" call notes_list_accounts --json '{}'
 ```
 
 Review **System Settings → Privacy & Security → Automation** if macOS reports a denial. Grant the host macOS shows. Approval for Terminal does not guarantee approval for Dots, Grok, or another client. These operations do not need Accessibility permission.
@@ -48,39 +57,57 @@ Review **System Settings → Privacy & Security → Automation** if macOS report
 ## Resolve your iCloud destinations
 
 ```sh
-/Users/willy/.local/bin/macpc call calendar_list_calendars --json '{}'
-/Users/willy/.local/bin/macpc call calendar_sources --json '{"domain":"reminders"}'
-/Users/willy/.local/bin/macpc call reminders_list_lists --json '{}'
-/Users/willy/.local/bin/macpc call notes_list_accounts --json '{}'
-/Users/willy/.local/bin/macpc call notes_list_folders --json '{}'
+"$HOME/.local/bin/pm" call calendar_list_calendars --json '{}'
+"$HOME/.local/bin/pm" call calendar_sources --json '{"domain":"reminders"}'
+"$HOME/.local/bin/pm" call reminders_list_lists --json '{}'
+"$HOME/.local/bin/pm" call notes_list_accounts --json '{}'
+"$HOME/.local/bin/pm" call notes_list_folders --json '{}'
 ```
 
 Choose the actual iCloud account and a writable calendar, list, or folder. Keep the returned IDs for the session. Do not choose a destination by title alone: account names and folder names can repeat. This package does not sign into iCloud or change which apps sync. Enable the Apple accounts you want in macOS first.
 
 ## Give the skill to an agent
 
-There is no skill installer. Paste [skills/apple-icloud/SKILL.md](../skills/apple-icloud/SKILL.md) into Grok Bot's skill editor. That file is self-contained and always calls `/Users/willy/.local/bin/macpc`. The bot can use it only when that chat is allowed to run commands on this Mac. See [GROK.md](GROK.md).
+The build installs [skills/pome](../skills/pome/) into `${CODEX_HOME:-$HOME/.codex}/skills/pome`. Run the installer separately from this checkout to refresh the skill without rebuilding:
 
-A local agent that already runs on this Mac can be pointed at the same file. It does not need a checkout locator. The binary has to be installed first.
+```sh
+./scripts/install-skill.sh
+```
+
+An existing skill is backed up under `${CODEX_HOME:-$HOME/.codex}/skill-backups/pome`, outside the skill discovery directory, before replacement. This refresh replaces earlier Python CLI instructions and checkout locators with the current Swift CLI instructions. The installed skill calls `"$HOME/.local/bin/pm"` and does not need the checkout open. Restart or refresh the client as needed to load the updated instructions; existing chats or MCP server processes may retain older state.
+
+If another installation is already running for the same destination, let it finish before retrying. A failed replacement restores the previous skill when the destination is still absent, and reports any staging or backup paths that need attention.
+
+The bundled skill launcher resolves `POME_BIN` when set, otherwise `"$HOME/.local/bin/pm"`. The paste-ready instructions use the default path; adapt those instructions if you choose a different binary location.
+
+For another local client, pass an absolute destination ending in `pome`, for example:
+
+```sh
+./scripts/install-skill.sh --destination "$HOME/.grok/skills/pome"
+```
+
+For that destination, an existing skill is backed up under `~/.grok/skill-backups/pome`, outside skill discovery. The installer copies skill files only; it does not edit Grok or MCP configuration, grant computer access, or access Apple app contents.
+
+For Grok Bot, give it [skills/pome/SKILL.md](../skills/pome/SKILL.md) and ask it to save a private `pome` skill, as described in [GROK.md](GROK.md). That file is self-contained and resolves the binary under the logged-in account's `$HOME`. The bot can use it only when that chat is allowed to run commands on this Mac. The binary has to be installed first.
 
 ## Local MCP clients
 
 The server speaks MCP on stdin/stdout only:
 
 ```sh
-/Users/willy/.local/bin/macpc --mode read-write serve
+"$HOME/.local/bin/pm" --mode read-write serve
 ```
 
-`MACPC_MODE` is an alternative to `--mode`. The mode is fixed when the server starts; restart it to change mode. The direct CLI takes `--mode` **before** the subcommand. A dry run checks that mode, so a mutation preview needs `read-write` or `full`.
+`POME_MODE` is an alternative to `--mode`. The mode is fixed when the server starts; restart it to change mode. The direct CLI takes `--mode` **before** the subcommand. A dry run checks that mode, so a mutation preview needs `read-write` or `full`.
 
-The [JSON example](../examples/mcp.local.json) is one `mcpServers` shape. Confirm your client's format before copying it. For a local Codex client:
+The [JSON example](../examples/mcp.local.json) is one `mcpServers` shape. Replace `YOUR_USERNAME` with your Mac account name, confirm your client's format, and use the actual absolute installed binary path before copying it; JSON clients do not necessarily expand `$HOME`. For a local Codex client, the shell resolves the path here:
 
 ```sh
-codex mcp add macpc -- /Users/willy/.local/bin/macpc --mode read-write serve
+codex mcp add pome -- "$HOME/.local/bin/pm" --mode read-write serve
 codex mcp list
 ```
 
-Add this only if you want a separate macpc server next to tools you already have. Existing `apple-calendar`, `apple-reminders`, and `apple-notes` registrations are different connections. macpc does not replace or edit them. Local stdio servers are described in [OpenAI's MCP guide](https://learn.chatgpt.com/docs/extend/mcp).
+Add this only if you want a separate Pome server next to tools you already have. Existing `apple-calendar`, `apple-reminders`, and `apple-notes` registrations are different connections. Pome does not replace or edit them. Local stdio servers are described in [OpenAI's MCP guide](https://learn.chatgpt.com/docs/extend/mcp).
 
 Use `read-only` to browse, `read-write` for ordinary changes, or `full` when the request includes deletion. This server does not listen on the network. A cloud-only agent cannot start it by knowing the path. There is no tunnel or remote broker. Dots can use a [connected Mac](DOTS.md). Grok Bot needs its own [approved local execution](GROK.md).
 

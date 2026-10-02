@@ -20,7 +20,7 @@ Patch only fields the user asked to change. Explicitly clearing alarms or recurr
 
 Read representations contain more information than write inputs: `recurrence` returns an array of rules, while a write accepts one rule object or null. Omit empty selectors, read-only `first_day_of_week`, count=0, and null `until` when building a replacement rule. Alarm reads can include absolute/location details that the relative-alarm writer cannot reproduce. Leave these fields omitted on unrelated patches.
 
-Read attendee/organizer fields for context where available. This integration does not provide attendee creation, RSVP changes, or a reliable invitation-sending workflow. Do not describe a local event save as sending an invitation. Use the app's supported invitation UI if the user's task needs it and that UI capability is available.
+Read attendee/organizer fields for context where available. Existing events with an organizer or attendees cannot be edited, moved, or deleted; use the Calendar app for those changes. This integration does not provide attendee creation, RSVP changes, or a reliable invitation-sending workflow. Do not describe a local event save as sending an invitation. Use the app's supported invitation UI if the user's task needs it and that UI capability is available.
 
 ## User-facing result
 

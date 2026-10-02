@@ -18,6 +18,7 @@ final class Journal {
     }
 
     func reserve(requestID: String, fingerprint: String) throws -> JSONValue? {
+        try validateRequestID(requestID)
         let database = try open()
         defer { sqlite3_close(database) }
         try exec(database, "BEGIN IMMEDIATE")
@@ -54,6 +55,7 @@ final class Journal {
     }
 
     func finish(requestID: String, result: JSONValue, retryable: Bool) throws {
+        try validateRequestID(requestID)
         let database = try open()
         defer { sqlite3_close(database) }
         let status = retryable ? "retryable" : "done"

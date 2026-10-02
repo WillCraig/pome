@@ -1,5 +1,16 @@
 import Foundation
 
+/// Chooses one store for both retry protection and cached supporting files.
+public func defaultStateDirectory(
+    environment: [String: String] = ProcessInfo.processInfo.environment,
+    homeDirectory: URL = FileManager.default.homeDirectoryForCurrentUser
+) -> URL {
+    if let override = environment["POME_STATE_DIR"] {
+        return URL(fileURLWithPath: override, isDirectory: true)
+    }
+    return homeDirectory.appendingPathComponent("Library/Application Support/pome", isDirectory: true)
+}
+
 private let safePreflightErrors: Set<String> = [
     "invalid_argument", "access_required", "not_found", "read_only", "unsupported", "not_built", "backend_unavailable", "macos_required",
     "INVALID_ARGUMENT", "UNKNOWN_OPERATION", "NOT_FOUND", "AUTOMATION_DENIED", "APP_UNAVAILABLE", "PLATFORM_UNSUPPORTED",
@@ -11,20 +22,17 @@ public final class Runtime: @unchecked Sendable {
     private let stateDirectory: URL
     private let backend: any AppleBackend
 
-    public init(mode: String?, stateDirectory: URL?, backend: any AppleBackend) throws {
-        let resolved = mode ?? ProcessInfo.processInfo.environment["MACPC_MODE"] ?? "read-only"
+    public init(
+        mode: String?, stateDirectory: URL?, backend: any AppleBackend,
+        environment: [String: String] = ProcessInfo.processInfo.environment,
+        homeDirectory: URL = FileManager.default.homeDirectoryForCurrentUser
+    ) throws {
+        let resolved = mode ?? environment["POME_MODE"] ?? "read-only"
         guard resolved == "read-only" || resolved == "read-write" || resolved == "full" else {
             throw ToolError(code: "invalid_mode", message: "Mode must be one of read-only, read-write, full.")
         }
         self.mode = resolved
-        if let stateDirectory {
-            self.stateDirectory = stateDirectory
-        } else if let override = ProcessInfo.processInfo.environment["MACPC_STATE_DIR"] {
-            self.stateDirectory = URL(fileURLWithPath: override, isDirectory: true)
-        } else {
-            self.stateDirectory = FileManager.default.homeDirectoryForCurrentUser
-                .appendingPathComponent("Library/Application Support/macpc", isDirectory: true)
-        }
+        self.stateDirectory = stateDirectory ?? defaultStateDirectory(environment: environment, homeDirectory: homeDirectory)
         self.backend = backend
     }
 
@@ -36,10 +44,10 @@ public final class Runtime: @unchecked Sendable {
             try validate(.object(arguments), schema: tool.schema)
             try semanticValidation(name: name, arguments: arguments)
             if tool.access == "write" && mode == "read-only" {
-                throw ToolError(code: "read_only", message: "Routine changes require MACPC_MODE=read-write or --mode read-write.")
+                throw ToolError(code: "read_only", message: "Routine changes require POME_MODE=read-write or --mode read-write.")
             }
             if tool.access == "delete" && mode != "full" {
-                throw ToolError(code: "delete_disabled", message: "Deletes require MACPC_MODE=full or --mode full and explicit user intent.")
+                throw ToolError(code: "delete_disabled", message: "Deletes require POME_MODE=full or --mode full and explicit user intent.")
             }
             var args = arguments
             let dryRun = args.removeValue(forKey: "dry_run") == .bool(true)
@@ -53,8 +61,8 @@ public final class Runtime: @unchecked Sendable {
                     "validation": .string("schema and mode only; target existence, permissions, and native constraints are not checked")
                 ])
             }
-            if name == "macpc_health" { return health() }
-            if name == "macpc_request_access" {
+            if name == "pome_health" { return health() }
+            if name == "pome_request_access" {
                 return requestAccess(domain: args["domain"]?.string ?? "all")
             }
             var journal: Journal?
@@ -100,7 +108,7 @@ public final class Runtime: @unchecked Sendable {
         catch { permission = ToolError(code: "eventkit_error", message: error.localizedDescription).result() }
         return .object([
             "ok": .bool(true),
-            "version": .string(macpcVersion),
+            "version": .string(pomeVersion),
             "mode": .string(mode),
             "platform": .string("Darwin"),
             "native_built": .bool(true),

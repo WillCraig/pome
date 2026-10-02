@@ -1,31 +1,36 @@
 # Development and validation
 
+The SwiftPM package is `Pome`; its executable product is `pm` and current release is 0.2.0. The MCP server and agent skill use the name `pome`.
+
 ## Layout
 
-- `Sources/MacpcCore`: tool catalog, validation, journal, and MCP.
+- `Sources/PomeCore`: tool catalog, validation, journal, and MCP.
 - `Sources/NotesBridge`: Notes argument safety and the embedded AppleScript source.
-- `Sources/AppleBridge`: EventKit, called in-process by the macpc executable.
-- `Sources/macpc`: the command-line entry point.
-- `skills/apple-icloud/SKILL.md`: paste-ready agent instructions. There is no skill installer.
+- `Sources/AppleBridge`: EventKit, called in-process by the pm executable.
+- `Sources/pm`: the command-line entry point.
+- `skills/pome/SKILL.md`: paste-ready agent instructions, also installed locally by `scripts/install-skill.sh`.
 
 The running command is one ad-hoc-signed binary. It does not use Python. Notes runs through `osascript` with the AppleScript embedded in the binary. A Calendar or Reminders permission prompt starts a second copy of this same binary so one stalled system dialog cannot block the other domain.
 
 ## Checks
 
+Run from the checkout:
+
 ```sh
-cd /Users/willy/Developer/macpc
 ./scripts/build.sh
 swift test
-/Users/willy/.local/bin/macpc doctor
+"$HOME/.local/bin/pm" doctor
 ```
 
-`./scripts/build.sh` builds the release binary, ad-hoc signs it for this Mac, runs the native self-test, and installs `~/.local/bin/macpc`. The self-test does not read app data or request permission. `swift test` runs the Swift package tests. `doctor` reports setup and permission status without prompts or app contents.
+`./scripts/build.sh` builds the release binary, ad-hoc signs it for this Mac, runs the native self-test, installs `~/.local/bin/pm`, and refreshes the local Codex skill. `scripts/install-skill.sh` can refresh the skill independently and supports `--destination /absolute/path/pome` for another local client. Existing skills are backed up outside skill discovery; older Python instructions and checkout locators are replaced by the Swift instructions. Build and installation do not access Apple app contents or change existing MCP registrations. The self-test does not read app data or request permission. `swift test` runs the Swift package tests. `doctor` reports setup and permission status without prompts or app contents.
 
 Building needs macOS 14+ and Swift 6 command-line tools. Running the installed binary does not need the repo.
 
+Use the canonical `pm` command, `pome` server and skill, and `POME_*` settings throughout new code and documentation. The signing identifier is `local.pome.cli` and the default journal directory is `~/Library/Application Support/pome`. Check authorization after installing this new identity as described in [SETUP.md](SETUP.md).
+
 The server uses a finite JSON Schema subset (type, enum, required, additionalProperties, numeric/string/array bounds, recursive properties/items). Extend validation when adding another schema keyword. Tool inputs are never interpolated into a shell command or into AppleScript source.
 
-Keep operation names and field semantics aligned across the catalog, the EventKit bridge, and the Notes bridge. `docs/TOOLS.md` is generated from the catalog; do not hand-edit it. After catalog changes, regenerate `docs/TOOLS.md` and `examples/tools.json`. `examples/mcp.local.json` points at `/Users/willy/.local/bin/macpc`.
+Keep operation names and field semantics aligned across the catalog, the EventKit bridge, and the Notes bridge. `docs/TOOLS.md` is generated from the catalog; do not hand-edit it. After catalog changes, regenerate `docs/TOOLS.md` and `examples/tools.json`. Use the actual absolute installed binary path in client JSON configuration; clients do not necessarily expand shell variables.
 
 ## Retry invariants
 

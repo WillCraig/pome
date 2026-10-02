@@ -1,8 +1,8 @@
-# macpc — Apple iCloud workflow tools
+# Pome — Apple iCloud workflow tools
 
-Local tools and an agent skill for Apple Calendar, Reminders, and Notes. One self-contained macOS command uses EventKit and AppleScript against the Apple accounts already signed in to macOS. Apple performs its normal iCloud sync.
+Pome 0.2.0 provides local tools and an agent skill for Apple Calendar, Reminders, and Notes through the `pm` command. One self-contained macOS command uses EventKit and AppleScript against the Apple accounts already signed in to macOS. Apple performs its normal iCloud sync.
 
-The package includes **36 structured tools**, a direct JSON CLI, a local stdio MCP server, and a paste-ready `apple-icloud` skill. It contains no model API calls, Apple password handling, listening network service, or subscription dependency. Running the installed binary does not need this repo, Python, or a second helper.
+The package includes **36 structured tools**, a direct JSON CLI, a local stdio MCP server, and a paste-ready `pome` skill. It contains no model API calls, Apple password handling, listening network service, or subscription dependency. Running the installed binary does not need this repo, Python, or a second helper.
 
 | App | Included workflows |
 | --- | --- |
@@ -14,22 +14,21 @@ Apple's public APIs do not expose every native feature. Tags/subtasks, Notes che
 
 ## Start
 
-Building requires macOS 14+ and Swift 6 command-line tools. There is no Python requirement. The installed command is `/Users/willy/.local/bin/macpc`.
+Building requires macOS 14+ and Swift 6 command-line tools. There is no Python requirement. The installed command is `"$HOME/.local/bin/pm"`. Run these commands from your checkout:
 
 ```sh
-cd /Users/willy/Developer/macpc
 ./scripts/build.sh
-/Users/willy/.local/bin/macpc doctor
+"$HOME/.local/bin/pm" doctor
 ```
 
-`./scripts/build.sh` builds the release binary, ad-hoc signs it for this Mac, runs the native self-test, and copies it to `/Users/willy/.local/bin/macpc`. It is not notarized and has no Developer ID or GUI. Copying that binary to another Mac is outside this setup.
+`./scripts/build.sh` builds the release binary, ad-hoc signs it for this Mac, runs the native self-test, and copies it to `"$HOME/.local/bin/pm"`. It also installs or refreshes the local Codex `pome` skill, replacing stale instructions for the earlier Python CLI after backing them up outside skill discovery. Building and installing do not read or change Apple app contents or edit existing MCP registrations. The binary is not notarized and has no Developer ID or GUI. Copying it to another Mac is outside this setup.
 
-There is no skill installer. Paste [skills/apple-icloud/SKILL.md](skills/apple-icloud/SKILL.md) into Grok Bot's skill editor. Continue with [setup and privacy permissions](docs/SETUP.md), then the [Dots instructions](docs/DOTS.md) or [Grok instructions](docs/GROK.md). Installing the binary does not connect a cloud agent to your Mac.
+To refresh the skill separately, run `./scripts/install-skill.sh` from this checkout. Its default destination is `${CODEX_HOME:-$HOME/.codex}/skills/pome`; see [setup](docs/SETUP.md) for backups and other local clients. Give Grok Bot the bundled instructions using the [Grok setup guide](docs/GROK.md). Continue with [privacy permissions](docs/SETUP.md), then the [Dots instructions](docs/DOTS.md) or [Grok instructions](docs/GROK.md). Installing the binary or skill does not connect a cloud agent to your Mac.
 
 ```sh
-/Users/willy/.local/bin/macpc tools
-/Users/willy/.local/bin/macpc call calendar_list_calendars --json '{}'
-/Users/willy/.local/bin/macpc --mode read-write call reminders_create_reminder \
+"$HOME/.local/bin/pm" tools
+"$HOME/.local/bin/pm" call calendar_list_calendars --json '{}'
+"$HOME/.local/bin/pm" --mode read-write call reminders_create_reminder \
   --json '{"list_id":"ID_FROM_LIST_LISTS","title":"Buy coffee","request_id":"coffee-2026-10-02"}'
 ```
 
@@ -37,12 +36,18 @@ Use `--file /absolute/path/arguments.json` or `--file -` for private or lengthy 
 
 ## Agent entrypoints
 
-- [Skill instructions](skills/apple-icloud/SKILL.md). Paste that one file into Grok Bot. It calls `/Users/willy/.local/bin/macpc` and does not need this repo open.
+- [Skill instructions](skills/pome/SKILL.md). Invoke `$pome` in Codex or `/pome` in Grok Build; see the Grok guide for saving a Bot skill. It calls `"$HOME/.local/bin/pm"` and does not need this repo open.
 - [Copyable Dots instructions](docs/DOTS.md) and [cross-app workflows](docs/WORKFLOWS.md).
-- [Complete tool schemas](docs/TOOLS.md), also returned by MCP `tools/list` and `macpc tools`.
+- [Complete tool schemas](docs/TOOLS.md), also returned by MCP `tools/list` and `pm tools`.
 - [Local MCP configuration example](examples/mcp.local.json).
 - [Privacy and retry behavior](docs/PRIVACY.md).
 - [Development and validation](docs/DEVELOPMENT.md).
 - [Observed validation results and remaining setup](docs/VALIDATION.md).
 
-The default mode is `read-only`. `read-write` allows routine changes; `full` also allows deletion. Put `--mode` before the subcommand, or set `MACPC_MODE`. These gates work alongside the user's request, client controls, and macOS permissions. A dry run still needs a write-capable mode. A successful local write and readback establishes local persistence; another-device verification is needed to establish iCloud propagation.
+The default mode is `read-only`. `read-write` allows routine changes; `full` also allows deletion. Put `--mode` before the subcommand, or set `POME_MODE`. These gates work alongside the user's request, client controls, and macOS permissions. A dry run still needs a write-capable mode. A successful local write and readback establishes local persistence; another-device verification is needed to establish iCloud propagation.
+
+## First setup after the rename
+
+Use `pm`, the `pome` skill, and `POME_*` settings in commands and client configuration. Refresh an existing registration or saved skill explicitly; installation does not edit MCP configuration. The installer archives a recognized older bundled skill outside discovery and installs `pome`.
+
+Pome uses the new signing identifier `local.pome.cli` and the state directory `~/Library/Application Support/pome`. Run `"$HOME/.local/bin/pm" doctor` after installation. If it reports `not_determined`, explicitly authorize the domains you want with `pm request-access`; previous-build permission grants are not assumed. See [setup](docs/SETUP.md).

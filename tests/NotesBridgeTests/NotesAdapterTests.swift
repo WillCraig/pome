@@ -48,6 +48,34 @@ final class NotesAdapterTests: XCTestCase {
         XCTAssertEqual(request["expected_modified"], .string("2026-10-01T14:20:30Z"))
     }
 
+    func testMalformedExpectedModifiedIsRejected() {
+        let cases = [
+            "2026-02-30T00:00:00Z",
+            "2026-04-31T00:00:00Z",
+            "2026-10-01T10:20:30Zjunk",
+            "2026-10-01T10:20:30+99:00",
+            "2026-10-01T10:00:00"
+        ]
+        let runner = FakeRunner(stdout: "{}")
+        for value in cases {
+            let response = invokeNotes(operation: "notes_update_note", arguments: ["note_id": .string("x"), "title": .string("a"), "expected_modified": .string(value)], runner: runner)
+            XCTAssertEqual(response["error"]?["code"], .string("INVALID_ARGUMENT"), value)
+            XCTAssertEqual(response["error"]?["message"], .string("expected_modified must be an ISO-8601 timestamp with a timezone."), value)
+        }
+        XCTAssertTrue(runner.calls.isEmpty)
+    }
+
+    func testZuluAndPositiveOffsetNormalizeToUTC() throws {
+        let cases = [
+            ("2026-10-01T10:20:30Z", "2026-10-01T10:20:30Z"),
+            ("2026-10-01T10:20:30+05:30", "2026-10-01T04:50:30Z")
+        ]
+        for (input, expected) in cases {
+            let request = try validateRequest(operation: "notes_update_note", arguments: ["note_id": .string("x"), "title": .string("New"), "expected_modified": .string(input)])
+            XCTAssertEqual(request["expected_modified"], .string(expected), input)
+        }
+    }
+
     func testListingPaginatesDeterministically() throws {
         let notes: [NotesValue] = [
             .object(["id": .string("c"), "created": .string("2026-10-02T00:00:00Z")]),

@@ -228,11 +228,12 @@ private func htmlEscape(_ value: String) -> String {
 }
 
 private func normalizeExpectedModified(_ value: String) throws -> String {
+    // Foundation's ISO parser rolls invalid civil dates forward and accepts trailing junk.
+    guard acceptableExpectedModified(value) else {
+        throw NotesInput("expected_modified must be an ISO-8601 timestamp with a timezone.")
+    }
     let formatter = ISO8601DateFormatter()
     formatter.formatOptions = [.withInternetDateTime]
-    // FIXME [P3]: This parser accepts invalid dates/offsets and trailing text
-    // (e.g. February 30 or a "Zjunk" suffix). Validate the complete timestamp
-    // before normalization so a malformed edit precondition is rejected.
     guard let date = formatter.date(from: value) else {
         throw NotesInput("expected_modified must be an ISO-8601 timestamp with a timezone.")
     }
@@ -241,6 +242,33 @@ private func normalizeExpectedModified(_ value: String) throws -> String {
     let rendered = formatter.string(from: date)
     if rendered.hasSuffix("Z") { return String(rendered.prefix(19)) + "Z" }
     return rendered
+}
+
+private func acceptableExpectedModified(_ value: String) -> Bool {
+    guard value.range(of: #"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(Z|[+-]\d{2}:\d{2})$"#, options: .regularExpression) != nil else { return false }
+    let clock = value.dropFirst(11).prefix(8).split(separator: ":").compactMap { Int($0) }
+    guard clock.count == 3, (0...23).contains(clock[0]), (0...59).contains(clock[1]), (0...59).contains(clock[2]) else { return false }
+    if !value.hasSuffix("Z") {
+        let offset = value.suffix(6).dropFirst().split(separator: ":").compactMap { Int($0) }
+        guard offset.count == 2, (0...23).contains(offset[0]), (0...59).contains(offset[1]) else { return false }
+    }
+    return gregorianDay(String(value.prefix(10)))
+}
+
+private func gregorianDay(_ text: String) -> Bool {
+    let parts = text.split(separator: "-").compactMap { Int($0) }
+    guard parts.count == 3, (1...9999).contains(parts[0]), (1...12).contains(parts[1]), (1...31).contains(parts[2]) else { return false }
+    let zone = TimeZone(secondsFromGMT: 0)!
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.timeZone = zone
+    let components = DateComponents(calendar: calendar, timeZone: zone, year: parts[0], month: parts[1], day: parts[2])
+    guard let date = calendar.date(from: components) else { return false }
+    let formatter = DateFormatter()
+    formatter.calendar = Calendar(identifier: .gregorian)
+    formatter.locale = Locale(identifier: "en_US_POSIX")
+    formatter.timeZone = zone
+    formatter.dateFormat = "yyyy-MM-dd"
+    return formatter.string(from: date) == text
 }
 
 private func uncertain(_ operation: String, _ code: String, _ message: String, _ extra: [String: NotesValue] = [:]) -> NotesValue {

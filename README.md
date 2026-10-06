@@ -1,8 +1,20 @@
-# Pome — Apple iCloud workflow tools
+# Pome
 
-Pome 0.2.0 provides local tools and an agent skill for Apple Calendar, Reminders, and Notes through the `pm` command. One self-contained macOS command uses EventKit and AppleScript against the Apple accounts already signed in to macOS. Apple performs its normal iCloud sync.
+Local tools so agents can use Calendar, Reminders, and Notes on your Mac.
 
-The package includes **36 structured tools**, a direct JSON CLI, a local stdio MCP server, and a paste-ready `pome` skill. It contains no model API calls, Apple password handling, listening network service, or subscription dependency. Running the installed binary does not need this repo, Python, or a second helper.
+<p><img src="site/brand/mark.svg" alt="" width="72" height="86"></p>
+
+Pome 0.2.0 is a self-contained macOS command, `pm`, plus a local stdio MCP server and a paste-ready `pome` skill. It uses EventKit and AppleScript against the Apple accounts already signed in to macOS. Apple performs its normal iCloud sync. Running the installed binary does not need this repo, Python, or a second helper.
+
+The package includes **36 structured tools**. It contains no model API calls, Apple password handling, listening network service, or subscription dependency. An agent on this Mac reaches the apps through the JSON CLI, the `pome` MCP server (`pm serve` on stdin and stdout), or the `pome` skill.
+
+```sh
+"$HOME/.local/bin/pm" doctor
+"$HOME/.local/bin/pm" --mode read-write call reminders_create_reminder \
+  --json '{"list_id":"ID_FROM_LIST_LISTS","title":"Book bike service","dry_run":true,"request_id":"bike-2026-10-06"}'
+```
+
+`doctor` reports setup and permission status and does not read app contents. The reminder command is a dry run: it checks schema and mode and does not write. Identifiers in examples are placeholders. The [demo page](site/index.html) plays this session, including the default `read-only` gate on deletes. Names, the tagline, and the words to avoid are in [voice](docs/VOICE.md).
 
 | App | Included workflows |
 | --- | --- |

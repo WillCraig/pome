@@ -43,6 +43,7 @@ Use `--file /absolute/path/arguments.json` or `--file -` for private or lengthy 
 - [Privacy and retry behavior](docs/PRIVACY.md).
 - [Development and validation](docs/DEVELOPMENT.md).
 - [Observed validation results and remaining setup](docs/VALIDATION.md).
+- [Roadmap](docs/ROADMAP.md), checked against the code on the default branch.
 
 The default mode is `read-only`. `read-write` allows routine changes; `full` also allows deletion. Put `--mode` before the subcommand, or set `POME_MODE`. These gates work alongside the user's request, client controls, and macOS permissions. A dry run still needs a write-capable mode. A successful local write and readback establishes local persistence; another-device verification is needed to establish iCloud propagation.
 

@@ -1,8 +1,10 @@
 # Roadmap
 
-There was no `docs/ROADMAP.md`, `TODO.md`, or roadmap section on the default branch. This checklist is reconstructed from `README.md`, `docs/`, and the tool catalog, then checked against the code on `main` at `b12da70`. That commit is the only branch on `origin`.
+There was no `docs/ROADMAP.md`, `TODO.md`, or roadmap section on the default branch. This checklist is reconstructed from `README.md`, `docs/`, and the tool catalog, then checked against the code on `main` at `b12da70`. That commit is the only branch on origin.
 
 Checked items are present in that tree. An owner report that Contacts and Mail are finished did not match this tree, so those items stay open. Nothing is marked done without a catalog tool, bridge, permission surface, and skill or docs path in the repository.
+
+GitHub issues for the open items were not created with this change. The credential that can push this branch returns 403 `Resource not accessible by integration` for the issues and labels APIs (`issues` permission is required). Before this branch, the repository's open issue count was 0, so there was nothing to dedupe. The acceptance notes below are the bodies those issues would have used. Labels would have been `roadmap` for the product items and `branding` for the branding items.
 
 ## Shipped
 
@@ -19,9 +21,7 @@ The 36 names are the two `pome_*` tools, the Calendar and Reminders tools, and t
 
 ## Still open
 
-Contacts and Mail were reported finished and verified. On `b12da70` they are absent: no tool names, no Contacts or Mail bridge target in `Package.swift`, no Contacts usage string or Mail Apple Event copy in `native/Info.plist`, no skill reference, and no tests. `pome_request_access` still enumerates only `calendar`, `reminders`, and `all`. They stay unchecked until that support is on the default branch.
-
-Intended order after the apps that are already in this tree: land Contacts, land Mail, then Maps, then a one-page demo site, then the public docs, then the public release. Branding can proceed alongside that work.
+Intended order: land Contacts, land Mail, then Maps, then a one-page demo site, then the public docs, then the public release. Branding can proceed alongside that work.
 
 - [ ] **Contacts.** Structured Contacts tools on `pm` and the `pome` skill, with the same catalog, validation, mode, and journal rules as the shipped apps.
 - [ ] **Mail.** Structured Mail tools on `pm` and the `pome` skill, with the same rules. Tool arguments must stay out of shell commands and AppleScript source.
@@ -43,3 +43,150 @@ Public copy uses the project name Pome only. It does not use the maintainer's re
 - [ ] Social preview image.
 - [ ] Demo-site visual identity.
 - [ ] Project-branded social presence.
+
+## Acceptance notes
+
+These are the done-when checks for the open boxes. Shared rules for every new app: register `snake_case` tools in `Sources/PomeCore/Catalog.swift`, dispatch them from `Sources/pm/ProductionBackend.swift`, keep the JSON Schema subset in `Sources/PomeCore/Validation.swift`, regenerate `docs/TOOLS.md` and `examples/tools.json` with `pm generate-docs`, and never interpolate tool inputs into a shell command or AppleScript source.
+
+### Contacts
+
+Reported finished, and absent on `b12da70`. `Package.swift` has no Contacts target. `native/Info.plist` has no Contacts usage string. `skills/pome/references/` has no Contacts page. Tests do not mention Contacts. If that work already exists in an unpushed worktree, landing it here completes the item. A second implementation is not required.
+
+Done when:
+
+- [ ] The catalog exposes Contacts tools, and `pm doctor` / `pome_request_access` can report and request Contacts access without reading the address book during a status check.
+- [ ] `native/Info.plist` explains the Contacts permission in the same voice as the calendar and reminders strings.
+- [ ] Reads and writes honor `read-only`, `read-write`, and `full`. Mutations take `dry_run` and optional `request_id`. Journal behavior in `Sources/PomeCore/Journal.swift` is unchanged.
+- [ ] Tests use fakes, synthetic IDs, and a temporary journal. They do not open a personal Contacts store or raise a permission prompt.
+- [ ] `skills/pome/SKILL.md` and a Contacts reference describe the tools. `docs/CAPABILITIES.md` states what the public API cannot do.
+- [ ] The Contacts box above can be checked because the default branch contains that code.
+
+File pointers: `Sources/PomeCore/Catalog.swift`, `Sources/pm/ProductionBackend.swift`, `Sources/pm/main.swift`, `Package.swift`, `native/Info.plist`, `Sources/AppleBridge/` (in-process framework pattern), `Sources/NotesBridge/` (script bridge pattern), `skills/pome/SKILL.md`, `docs/CAPABILITIES.md`, `docs/PRIVACY.md`.
+
+### Mail
+
+Same verification gap as Contacts. `NSAppleEventsUsageDescription` in `native/Info.plist` currently names Notes only, so a Mail automation path needs its own honest usage text.
+
+Done when:
+
+- [ ] The catalog exposes Mail tools for the mailbox operations the public API actually allows (find, read, file, and draft or send only where the user asked and the mode allows it).
+- [ ] Unsupported Mail UI (rules, VIP, plugin behavior, remote account passwords) is reported as a boundary in `docs/CAPABILITIES.md` instead of being simulated.
+- [ ] Mode gates, `dry_run`, `request_id`, and the journal match the other mutation tools.
+- [ ] Tests use fakes and synthetic messages. They do not read a personal mailbox or send mail.
+- [ ] The skill and `docs/PRIVACY.md` describe what message content can be returned and where it can be journaled.
+- [ ] The Mail box above can be checked from the default branch.
+
+File pointers: same as Contacts, plus `scripts/notes.applescript` and `Sources/NotesBridge/NotesScript.swift` as the pattern for keeping embedded script source in sync.
+
+### Maps
+
+Next product slice after Contacts and Mail are on the default branch.
+
+Done when:
+
+- [ ] The catalog exposes Maps tools an agent can call for place lookup and directions, plus any saved-place writes the public API allows.
+- [ ] Location permission, if required, is requested explicitly and described in `native/Info.plist`. A status check does not start a location session.
+- [ ] Writes follow the existing mode gates. Inputs are not interpolated into shell or AppleScript source.
+- [ ] Tests use fixtures. They do not call a live network service or read the Mac's location.
+- [ ] `docs/CAPABILITIES.md` and the skill state the boundary (no turn-by-turn navigation session, no private significant-location history).
+- [ ] The Maps box above can be checked from the default branch.
+
+File pointers: `Sources/PomeCore/Catalog.swift`, `Sources/pm/ProductionBackend.swift`, `Package.swift`, `native/Info.plist`, `docs/CAPABILITIES.md`, `skills/pome/SKILL.md`.
+
+### One-page demo site
+
+Done when:
+
+- [ ] One public page explains the `pm` command, the local MCP server, and the skill.
+- [ ] It names only apps the default-branch catalog ships. Later apps appear after their boxes above are checked.
+- [ ] The page uses the Pome name only. It does not show the maintainer's real name, a personal photo, or a personal social handle.
+- [ ] Install instructions match `docs/SETUP.md` (macOS 14+, Swift 6 tools, `./scripts/build.sh`, `"$HOME/.local/bin/pm" doctor`).
+- [ ] The page does not require a second GitHub account. GitHub Pages on the existing repository is sufficient.
+
+File pointers: `README.md`, `docs/SETUP.md`, `docs/CAPABILITIES.md`, `examples/mcp.local.json`.
+
+### Public documentation pass
+
+Done when:
+
+- [ ] `README.md`, `docs/CAPABILITIES.md`, `docs/SETUP.md`, `docs/PRIVACY.md`, and `skills/pome/SKILL.md` describe the apps that are actually in the catalog.
+- [ ] `docs/TOOLS.md` and `examples/tools.json` are regenerated, not hand-edited.
+- [ ] A new reader can install, authorize, and see the capability boundaries without reading Swift.
+- [ ] Marketing sections use the Pome name only.
+- [ ] This roadmap's checked boxes still match the tree.
+
+File pointers: `README.md`, `docs/`, `skills/pome/`, `Sources/PomeCore/Catalog.swift`, `Sources/pm/main.swift` (`generate-docs`).
+
+### Public release
+
+Done when:
+
+- [ ] The install story for someone else's Mac is explicit. Today `./scripts/build.sh` ad-hoc signs `local.pome.cli` for the build Mac. Copying that binary is outside setup, and there is no Developer ID or notarization (`docs/VALIDATION.md`).
+- [ ] A version and changelog match `CFBundleShortVersionString` in `native/Info.plist` (currently `0.2.0`).
+- [ ] The public documentation pass is done, and the tree contains no journals or personal app data.
+- [ ] The repository visibility change is a deliberate step after the docs and branding constraints above. Publishing does not create a second GitHub account.
+
+File pointers: `native/Info.plist`, `scripts/build.sh`, `docs/SETUP.md`, `docs/VALIDATION.md`, `docs/PRIVACY.md`, `docs/DEVELOPMENT.md`.
+
+### Logo and icon
+
+Done when:
+
+- [ ] A logo and a square icon exist for the README, the demo page, and the `local.pome.cli` bundle identity.
+- [ ] Artwork uses the Pome name only and includes no personal name or photo.
+- [ ] Source files live in the repo at a documented path, with the formats the README and the demo page actually use.
+
+### Name and tagline
+
+The command is `pm`, the skill and MCP server are `pome`, and the package is Pome. This item settles the public wording.
+
+Done when:
+
+- [ ] The public name stays Pome unless a later change updates the binary, skill, signing id, and docs together.
+- [ ] One tagline is written down and used by the README hero, the demo page, and the social preview.
+- [ ] The tagline describes local Apple-app tools on the Mac the user already uses. It does not name the maintainer.
+
+### README hero and terminal demo
+
+Done when:
+
+- [ ] `README.md` opens with the name, the tagline, and a short picture of the CLI or MCP flow.
+- [ ] A screenshot or a terminal demo GIF shows a real `pm` command against synthetic or redacted output. It shows no personal calendar, mail, or contacts content.
+- [ ] The hero matches the apps the catalog ships.
+
+File pointers: `README.md`, `docs/ROADMAP.md`.
+
+### Consistent voice and copy
+
+Done when:
+
+- [ ] README, skill, docs, privacy strings in `native/Info.plist`, and the demo page share one voice: direct, specific, and limited to what the tool actually does.
+- [ ] A short note in `docs/` lists the words to keep (Pome, `pm`, the app names) and the words to avoid (maintainer's name, claims of full Apple UI parity, claims that a local write proves iCloud delivery).
+- [ ] Existing pages that already match this voice stay as they are.
+
+File pointers: `README.md`, `skills/pome/SKILL.md`, `native/Info.plist`, `docs/CAPABILITIES.md`, `docs/PRIVACY.md`.
+
+### Social preview image
+
+Done when:
+
+- [ ] One preview image is sized for common link cards and uses the logo, name, and tagline.
+- [ ] The image contains no personal name, photo, or handle.
+- [ ] The repo points at it from the README or the demo page so a shared link picks it up.
+
+### Demo-site visual identity
+
+Done when:
+
+- [ ] The one-page demo uses the logo, tagline, and voice from the items above.
+- [ ] Type, color, and layout are consistent with the README hero.
+- [ ] The page still reads as a single product page for Pome, with no personal branding.
+
+### Project-branded social presence
+
+Done when:
+
+- [ ] Any new social account is a Pome project account. It is not a personal account, and it is not a second GitHub user.
+- [ ] The existing GitHub repository remains the code home.
+- [ ] Profile name, avatar, and bio use the logo, the Pome name, and the tagline. They do not use the maintainer's real name.
+- [ ] The account links to the demo page and the repository.

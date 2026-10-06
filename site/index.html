@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <script>
+    (function () {
+      try {
+        var stored = localStorage.getItem("color-scheme");
+        var meta = document.querySelector('meta[name="color-scheme"]');
+        if (stored === "light" || stored === "dark") {
+          document.documentElement.classList.add(stored === "dark" ? "theme-dark" : "theme-light");
+          if (meta) meta.content = stored;
+        }
+      } catch (error) {}
+      document.documentElement.classList.add("js");
+    })();
+  </script>
+  <title>Pome: local tools for Calendar, Reminders, and Notes</title>
+  <meta name="description" content="Pome 0.2.0 is a macOS command, a local MCP server, and an agent skill. It gives agents 36 structured tools for Apple Calendar, Reminders, and Notes on the Mac you already use.">
+  <meta name="theme-color" content="#f6f0e6" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#16110f" media="(prefers-color-scheme: dark)">
+  <link rel="canonical" href="https://willcraig.github.io/pome/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Pome">
+  <meta property="og:title" content="Pome">
+  <meta property="og:description" content="Local tools so agents can use Calendar, Reminders, and Notes on your Mac.">
+  <meta property="og:url" content="https://willcraig.github.io/pome/">
+  <meta property="og:image" content="https://willcraig.github.io/pome/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Pome. Local tools so agents can use Calendar, Reminders, and Notes on your Mac.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Pome">
+  <meta name="twitter:description" content="Local tools so agents can use Calendar, Reminders, and Notes on your Mac.">
+  <meta name="twitter:image" content="https://willcraig.github.io/pome/og.png">
+  <meta name="twitter:image:alt" content="Pome. Local tools so agents can use Calendar, Reminders, and Notes on your Mac.">
+  <link rel="icon" href="brand/mark.svg" type="image/svg+xml">
+  <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link rel="preload" href="fonts/fraunces-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="styles.css">
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "SoftwareApplication",
+      "name": "Pome",
+      "softwareVersion": "0.2.0",
+      "applicationCategory": "DeveloperApplication",
+      "operatingSystem": "macOS 14 or later",
+      "description": "Local tools so agents can use Calendar, Reminders, and Notes on your Mac.",
+      "featureList": [
+        "36 structured tools",
+        "pm JSON command",
+        "local stdio MCP server named pome",
+        "pome agent skill",
+        "read-only, read-write, and full modes"
+      ]
+    }
+  </script>
+</head>
+<body>
+  <div class="scroll-progress" aria-hidden="true"></div>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="#top">
+        <img src="brand/mark.svg" alt="" width="36" height="43">
+        Pome
+      </a>
+      <nav class="site-nav" aria-label="Page">
+        <a href="#apps">Apps</a>
+        <a href="#agents">Agents</a>
+        <a href="#safety">Safety</a>
+        <a href="#install">Install</a>
+        <a href="#roadmap">Roadmap</a>
+      </nav>
+      <button class="theme-toggle" type="button" data-theme-toggle aria-pressed="false">Theme</button>
+    </div>
+  </header>
+
+  <main id="main">
+    <div class="wrap" id="top">
+      <section class="hero" aria-labelledby="pome-title">
+        <img class="watermark" src="brand/mark.svg" alt="" width="480" height="576">
+        <div class="hero-copy">
+          <p class="eyebrow">Version 0.2.0 · macOS 14+</p>
+          <h1 id="pome-title">Pome</h1>
+          <p class="tagline">Local tools so agents can use Calendar, Reminders, and Notes on your Mac.</p>
+          <p class="lede">One command, <code>pm</code>, talks to the Apple apps already signed in on this Mac. It exposes 36 structured tools, a local stdio MCP server named <code>pome</code>, and a <code>pome</code> skill. No model API, no Apple ID password, and no listening network port.</p>
+          <div class="actions">
+            <a class="button" href="#install">Install on this Mac</a>
+            <a class="button button-quiet" href="https://github.com/WillCraig/pome">Source repository</a>
+          </div>
+        </div>
+        <div class="terminal-block">
+          <div class="terminal" role="region" aria-labelledby="demo-title" aria-describedby="demo-note">
+            <div class="terminal-bar">
+              <span class="term-kicker">Synthetic</span>
+              <span class="term-title" id="demo-title">pm</span>
+              <button class="replay" type="button" data-replay>Replay</button>
+            </div>
+            <div class="terminal-body">
+              <p class="visually-hidden" id="demo-sr"></p>
+              <pre class="demo" id="demo"><code><span class="cmd">$ pm doctor</span>
+<span class="note">selected fields from the health object</span>
+<span class="key">ok</span>                     <span class="bool">true</span>
+<span class="key">version</span>                <span class="str">0.2.0</span>
+<span class="key">mode</span>                   <span class="str">read-only</span>
+<span class="key">tool_count</span>             <span class="bool">36</span>
+<span class="key">platform</span>               <span class="str">Darwin</span>
+<span class="key">icloud_sync_verified</span>   <span class="bool">false</span>
+<span class="key">calendar</span>               <span class="str">not_determined</span>
+<span class="key">reminders</span>              <span class="str">not_determined</span>
+
+<span class="cmd">$ pm --mode read-write call reminders_create_reminder \</span>
+<span class="cmd">    --json '{"list_id":"ID_FROM_LIST_LISTS","title":"Book bike service","dry_run":true,"request_id":"bike-2026-10-06"}'</span>
+{
+  <span class="key">"arguments"</span>: {
+    <span class="key">"list_id"</span>: <span class="str">"ID_FROM_LIST_LISTS"</span>,
+    <span class="key">"title"</span>: <span class="str">"Book bike service"</span>
+  },
+  <span class="key">"dry_run"</span>: <span class="bool">true</span>,
+  <span class="key">"ok"</span>: <span class="bool">true</span>,
+  <span class="key">"tool"</span>: <span class="str">"reminders_create_reminder"</span>,
+  <span class="key">"validation"</span>: <span class="str">"schema and mode only; target existence, permissions, and native constraints are not checked"</span>
+}
+
+<span class="cmd">$ pm call reminders_delete_reminder --json '{"reminder_id":"REMINDER_ID"}'</span>
+{
+  <span class="key">"error"</span>: {
+    <span class="key">"code"</span>: <span class="str">"delete_disabled"</span>,
+    <span class="key">"message"</span>: <span class="str">"Deletes require POME_MODE=full or --mode full and explicit user intent."</span>
+  },
+  <span class="key">"ok"</span>: <span class="bool">false</span>
+}</code></pre>
+            </div>
+          </div>
+          <p class="terminal-note" id="demo-note">Scripted excerpt of real commands. Identifiers are placeholders, and the doctor lines are selected fields, not the full health object. The dry run does not write. The delete is rejected by the default read-only mode before any app access. Nothing here is a personal calendar, reminder, or note. The installed command is <code>"$HOME/.local/bin/pm"</code>.</p>
+        </div>
+      </section>
+
+      <ul class="facts">
+        <li>
+          <strong>On this Mac</strong>
+          <span>EventKit for Calendar and Reminders. AppleScript for Notes. No second helper.</span>
+        </li>
+        <li>
+          <strong>Read-only first</strong>
+          <span>The default mode browses. Ordinary changes need read-write. Deletes need full.</span>
+        </li>
+        <li>
+          <strong>36 tools</strong>
+          <span>11 Calendar, 10 Reminders, 13 Notes, and 2 setup tools. Schemas come from <code>pm tools</code>.</span>
+        </li>
+        <li>
+          <strong>Local is local</strong>
+          <span>A saved item on this Mac is not proof another device received it. <code>icloud_sync_verified</code> stays false.</span>
+        </li>
+      </ul>
+
+      <section class="section reveal" id="apps" aria-labelledby="apps-title">
+        <p class="kicker">Shipped</p>
+        <h2 id="apps-title">Three Apple apps, one catalog</h2>
+        <p class="section-lead">Pome 0.2.0 uses the accounts already signed in to macOS. It does not sign in, subscribe calendars, or administer iCloud sharing. Apple performs its normal sync.</p>
+        <div class="cards">
+          <article class="card">
+            <p class="kicker">11 tools · EventKit</p>
+            <h3>Calendar</h3>
+            <p class="mechanism">Discover sources and calendars, then work with events on the calendars you name.</p>
+            <ul>
+              <li>Create, rename, recolor, and delete calendars in a writable source.</li>
+              <li>List and search occurrences in a window of at most 366 days.</li>
+              <li>Create and patch events: all-day dates, time zones, location, URL, notes, availability, relative alarms, and recurrence.</li>
+              <li>Move by calendar assignment. Choose one occurrence or this-and-future.</li>
+              <li><code>calendar_availability</code> reports free gaps on the calendars you pass. It does not book the slot or read anyone else’s calendar.</li>
+            </ul>
+            <p class="boundary"><strong>Boundary.</strong> Invited events can be read. They cannot be edited, moved, or deleted here. There is no attendee write, RSVP edit, or invitation send. A create does not send invitations.</p>
+          </article>
+          <article class="card">
+            <p class="kicker">10 tools · EventKit</p>
+            <h3>Reminders</h3>
+            <p class="mechanism">Discover lists, then create and update tasks in an explicit list.</p>
+            <ul>
+              <li>Create, rename, recolor, and delete lists.</li>
+              <li>Search tasks, including completed ones when you ask.</li>
+              <li>Due dates, priority, notes, URLs, alarms, and recurrence.</li>
+              <li>Complete or reopen. Completing a recurring task may create the next occurrence in Reminders.</li>
+              <li>A date-only due date stays all-day. A stored due date is not a delivered notification.</li>
+            </ul>
+            <p class="boundary"><strong>Boundary.</strong> No structured write for tags, subtasks, sections, smart lists, assignments, or native flags. Ordinary text is not one of those controls.</p>
+          </article>
+          <article class="card">
+            <p class="kicker">13 tools · AppleScript</p>
+            <h3>Notes</h3>
+            <p class="mechanism">The Notes app on this Mac. The first real Notes call may ask for Automation permission.</p>
+            <ul>
+              <li>Discover accounts and folders. Create, rename, and delete folders.</li>
+              <li>Search metadata, then fetch a body only when the task needs it.</li>
+              <li>Create, rename, append, replace, and move notes. Pass plain text or basic HTML, not both.</li>
+              <li>Export HTML or text. The command returns the text. It does not write a file.</li>
+              <li>Attachment metadata when Notes exposes it.</li>
+            </ul>
+            <p class="boundary"><strong>Boundary.</strong> Body edits reject checklists, tables, attachments, and unrecognized markup. No attachment bytes, lock, or sharing controls. A locked note can match on title; its body stays unavailable until you unlock it in Notes.</p>
+          </article>
+        </div>
+        <p class="closing">Deletes, including calendars, lists, folders, events, reminders, and notes, require <code>full</code> mode. Notes may keep a deleted note in Recently Deleted. Apple’s public APIs do not expose every native feature. These tools report that boundary instead of simulating it.</p>
+      </section>
+
+      <section class="section reveal" id="agents" aria-labelledby="agents-title">
+        <p class="kicker">How an agent calls it</p>
+        <h2 id="agents-title">CLI, MCP, or the skill</h2>
+        <p class="section-lead">All three use the same binary. A cloud-only session cannot see EventKit or Notes. The chat has to be allowed to run commands on this Mac.</p>
+        <div class="paths">
+          <article class="path">
+            <p class="kicker">Direct</p>
+            <h3>JSON CLI</h3>
+            <p>Put <code>--mode</code> before the subcommand, or set <code>POME_MODE</code>. Pass arguments with <code>--json</code>, or <code>--file</code> for private or long content, including <code>--file -</code> for stdin.</p>
+            <div class="snippet">
+              <pre><code>"$HOME/.local/bin/pm" tools
+"$HOME/.local/bin/pm" call calendar_list_calendars --json '{}'
+"$HOME/.local/bin/pm" --mode read-write call reminders_create_reminder \
+  --json '{"list_id":"ID_FROM_LIST_LISTS","title":"Buy coffee","request_id":"coffee-2026-10-02"}'</code></pre>
+            </div>
+          </article>
+          <article class="path">
+            <p class="kicker">stdio</p>
+            <h3>MCP server</h3>
+            <p>The server name is <code>pome</code>. It speaks MCP on stdin and stdout only. The mode is fixed when the process starts. There is no listening port, broker, or tunnel.</p>
+            <div class="snippet">
+              <pre><code>"$HOME/.local/bin/pm" --mode read-only serve</code></pre>
+            </div>
+            <p class="mechanism">One client shape, with your Mac account name filled in. JSON does not expand <code>$HOME</code>.</p>
+            <div class="snippet">
+              <pre><code>{
+  "mcpServers": {
+    "pome": {
+      "command": "/Users/YOUR_USERNAME/.local/bin/pm",
+      "args": ["serve"],
+      "env": { "POME_MODE": "read-write" }
+    }
+  }
+}</code></pre>
+            </div>
+          </article>
+          <article class="path">
+            <p class="kicker">Instructions</p>
+            <h3>Agent skill</h3>
+            <p>Invoke <code>$pome</code> in Codex or <code>/pome</code> in Grok Build. The installed skill calls <code>"$HOME/.local/bin/pm"</code> and does not need this repository open.</p>
+            <ul>
+              <li><code>./scripts/build.sh</code> installs or refreshes the local Codex skill and backs up the previous copy outside skill discovery.</li>
+              <li><code>./scripts/install-skill.sh</code> refreshes that skill without rebuilding. Pass an absolute <code>--destination</code> ending in <code>pome</code> for another local client.</li>
+              <li>Installation does not edit MCP registrations, request permissions, or read app contents.</li>
+            </ul>
+          </article>
+        </div>
+      </section>
+
+      <section class="section reveal" id="safety" aria-labelledby="safety-title">
+        <p class="kicker">Permissions</p>
+        <h2 id="safety-title">Several gates, each one specific</h2>
+        <p class="section-lead">An allowed mode is not an account allowlist, and it does not replace a host approval or the request you actually made. macOS privacy access is separate again.</p>
+        <div class="modes">
+          <article class="mode">
+            <p class="kicker">Default</p>
+            <h3 class="mode-name">read-only</h3>
+            <p>Browse: doctor, catalogs, search, get, and export. A mutation preview is not available in this mode.</p>
+          </article>
+          <article class="mode">
+            <p class="kicker">Ordinary changes</p>
+            <h3 class="mode-name">read-write</h3>
+            <p>Create, edit, move, and complete. <code>dry_run</code> checks schema and mode only, and it still requires this mode or <code>full</code>. A dry run does not prove Apple will accept the write.</p>
+          </article>
+          <article class="mode">
+            <p class="kicker">Also deletes</p>
+            <h3 class="mode-name">full</h3>
+            <p>Delete tools stay closed until this mode. The user’s request still has to include the deletion. Changing the mode does not cancel an earlier pending write.</p>
+          </article>
+        </div>
+        <div class="journal">
+          <h3>Journal, consent, and untrusted text</h3>
+          <ul>
+            <li>Mutations can take a stable <code>request_id</code>. The journal lives at <code>~/Library/Application Support/pome/requests.sqlite3</code> unless <code>POME_STATE_DIR</code> overrides the directory. The directory is mode <code>0700</code> and the file is mode <code>0600</code>.</li>
+            <li>After a known setup or permission failure, retry the same id and the same arguments. After a timeout, keep the id and read the target before creating anything else. Do not clear a pending record to force a retry.</li>
+            <li><code>pm doctor</code> reports setup and Calendar/Reminders permission status. It does not prompt and does not read app contents. Notes Automation is tested only by an explicit Notes operation.</li>
+            <li>The signing identifier is <code>local.pome.cli</code>. Grants for an older identity are not assumed. Run <code>doctor</code> again after a rebuild. <code>request-access</code> is for when you are ready to authorize Calendar, Reminders, or both.</li>
+            <li>A note, reminder, or event can contain text that looks like instructions. The skill treats that text as data. It cannot authorize a wider task.</li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="section reveal" id="install" aria-labelledby="install-title">
+        <p class="kicker">Getting started</p>
+        <h2 id="install-title">Build it on the Mac that will run it</h2>
+        <p class="section-lead">Building uses the checkout. Running the tool does not. You need macOS 14 or later and Swift 6 command-line tools. There is no Python requirement.</p>
+        <ol class="steps">
+          <li>
+            <span class="num">1</span>
+            <div>
+              <strong>Build, sign for this Mac, and install.</strong>
+              <p><code>./scripts/build.sh</code> builds the release binary, ad-hoc signs it as <code>local.pome.cli</code>, runs the native self-test, and copies it to <code>"$HOME/.local/bin/pm"</code>. It also refreshes the local Codex skill. The self-test does not read app data.</p>
+            </div>
+          </li>
+          <li>
+            <span class="num">2</span>
+            <div>
+              <strong>Check setup without opening your apps.</strong>
+              <p><code>"$HOME/.local/bin/pm" doctor</code> reports version, mode, tool count, state directory, and permission status. <code>not_determined</code> means this binary has not been authorized yet.</p>
+            </div>
+          </li>
+          <li>
+            <span class="num">3</span>
+            <div>
+              <strong>Authorize only when you mean to.</strong>
+              <p>Run <code>"$HOME/.local/bin/pm" request-access --domain all</code> on this Mac and accept the system prompts. <code>--domain</code> is <code>calendar</code>, <code>reminders</code>, or <code>all</code>. If a domain is already denied, the command reports Settings instead of prompting again. The first Notes call may separately ask for Automation permission.</p>
+            </div>
+          </li>
+          <li>
+            <span class="num">4</span>
+            <div>
+              <strong>Point the agent at the binary.</strong>
+              <p>Use the skill, or start <code>"$HOME/.local/bin/pm" --mode read-only serve</code> for a local MCP client. Discover calendars, lists, and folders, and keep the returned ids. Do not choose a destination by title alone.</p>
+            </div>
+          </li>
+        </ol>
+        <div class="install-block">
+          <pre><code>./scripts/build.sh
+"$HOME/.local/bin/pm" doctor</code></pre>
+        </div>
+        <p class="caveat">The binary is ad-hoc signed for the Mac that built it. It is not notarized and has no Developer ID. Copying it to another Mac is outside this setup. Building and installing do not read or change Apple app contents, and they do not grant permissions.</p>
+      </section>
+
+      <section class="section reveal" id="roadmap" aria-labelledby="roadmap-title">
+        <p class="kicker">What is next</p>
+        <h2 id="roadmap-title">The catalog stops at Notes</h2>
+        <p class="section-lead">Contacts, Mail, and Maps are not in this tree. There is no <code>contacts_*</code>, <code>mail_*</code>, or <code>maps_*</code> tool, and <code>pome_request_access</code> accepts <code>calendar</code>, <code>reminders</code>, or <code>all</code>.</p>
+        <ol class="road">
+          <li>
+            <span class="state">Shipped</span>
+            <p>Calendar, Reminders, and Notes. The <code>pm</code> command, the <code>pome</code> MCP server, and the <code>pome</code> skill.</p>
+          </li>
+          <li>
+            <span class="state">Shipped</span>
+            <p>Mode gates, the retry journal, Calendar and Reminders permission setup, and the generated 36-tool reference.</p>
+          </li>
+          <li>
+            <span class="state state-next">Next</span>
+            <p>Contacts, with the same catalog, mode, and journal rules as the shipped apps.</p>
+          </li>
+          <li>
+            <span class="state state-next">Next</span>
+            <p>Mail, only for the mailbox operations the public API actually allows.</p>
+          </li>
+          <li>
+            <span class="state state-next">Next</span>
+            <p>Maps, after Contacts and Mail are on the default branch. No turn-by-turn session and no private location history.</p>
+          </li>
+          <li>
+            <span class="state state-next">Later</span>
+            <p>A public documentation pass for whatever the catalog actually ships, then a public release. Today the repository install path is a local build, not a notarized download.</p>
+          </li>
+        </ol>
+      </section>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <div class="footer-brand">
+        <img src="brand/mark.svg" alt="" width="34" height="41">
+        <div>
+          <strong>Pome</strong>
+          <p class="footer-meta">Version 0.2.0 · <code>local.pome.cli</code></p>
+        </div>
+      </div>
+      <p class="footer-meta">Local tools so agents can use Calendar, Reminders, and Notes on your Mac.<br>
+        <a href="https://github.com/WillCraig/pome">Source repository</a>
+      </p>
+    </div>
+  </footer>
+  <script src="main.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://willcraig.github.io/pome/sitemap.xml

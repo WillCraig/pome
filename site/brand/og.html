@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="robots" content="noindex">
+  <title>Pome social preview</title>
+  <style>
+    @font-face {
+      font-family: Fraunces;
+      font-style: normal;
+      font-weight: 100 900;
+      font-display: block;
+      src: url("../fonts/fraunces-latin.woff2") format("woff2");
+    }
+    @font-face {
+      font-family: "Source Sans 3";
+      font-style: normal;
+      font-weight: 200 900;
+      font-display: block;
+      src: url("../fonts/source-sans-3-latin.woff2") format("woff2");
+    }
+    html, body {
+      margin: 0;
+      width: 1200px;
+      height: 630px;
+      overflow: hidden;
+      background: #1a1210;
+      color: #f6efe6;
+    }
+    body {
+      display: grid;
+      grid-template-columns: 360px 1fr;
+      align-items: center;
+      box-sizing: border-box;
+      padding: 64px 72px 64px 48px;
+    }
+    img { width: 250px; height: auto; justify-self: center; }
+    .kicker {
+      margin: 0 0 12px;
+      font-family: "Source Sans 3", sans-serif;
+      font-size: 22px;
+      font-weight: 650;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: #f0a39a;
+    }
+    h1 {
+      margin: 0;
+      font-family: Fraunces, Palatino, serif;
+      font-size: 132px;
+      font-weight: 650;
+      letter-spacing: -0.055em;
+      line-height: 0.84;
+      font-variation-settings: "SOFT" 40, "WONK" 1, "opsz" 144;
+    }
+    .tag {
+      margin: 28px 0 0;
+      max-width: 16em;
+      font-family: Fraunces, Palatino, serif;
+      font-size: 40px;
+      font-weight: 520;
+      line-height: 1.18;
+      letter-spacing: -0.03em;
+      font-variation-settings: "SOFT" 24, "opsz" 48;
+    }
+    .meta {
+      margin: 36px 0 0;
+      font-family: "Source Sans 3", sans-serif;
+      font-size: 24px;
+      color: #d2bba8;
+    }
+  </style>
+</head>
+<body>
+  <img src="mark.svg" alt="">
+  <div>
+    <p class="kicker">pm · MCP · skill · macOS</p>
+    <h1>Pome</h1>
+    <p class="tag">Local tools so agents can use Calendar, Reminders, and Notes on your Mac.</p>
+    <p class="meta">36 tools · version 0.2.0</p>
+  </div>
+</body>
+</html>

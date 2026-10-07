@@ -5,6 +5,7 @@ import Darwin
 import AppleBridge
 import PomeCore
 import NotesBridge
+import MapsBridge
 
 /// In-process Calendar/Reminders calls, a fresh process for permission prompts,
 /// and the embedded Notes script through osascript.
@@ -22,6 +23,8 @@ final class ProductionBackend: AppleBackend, @unchecked Sendable {
         case "notes":
             let runner = OSAscriptRunner(source: NotesScript.source)
             return JSONCodec.fromNotes(invokeNotes(operation: operation, arguments: JSONCodec.notesObject(arguments), runner: runner, timeout: 60))
+        case "mapkit":
+            return try mapKit(operation: operation, arguments: arguments, timeout: 30)
         default:
             throw ToolError(code: "backend_unavailable", message: "Unknown backend \(backend).")
         }
@@ -46,6 +49,16 @@ final class ProductionBackend: AppleBackend, @unchecked Sendable {
             return try timeoutResult(operation)
         } catch {
             return ToolError(code: "eventkit_error", message: error.localizedDescription).result()
+        }
+    }
+
+    private func mapKit(operation: String, arguments: [String: JSONValue], timeout: TimeInterval) throws -> JSONValue {
+        do {
+            return try awaitMain(timeout) {
+                await mapKitResult(operation: operation, arguments: arguments, client: MapKitClient())
+            }
+        } catch is MainActorTimeout {
+            throw ToolError(code: "backend_timeout", message: "The Maps request timed out without returning results.")
         }
     }
 

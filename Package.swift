@@ -12,9 +12,10 @@ let package = Package(
         .target(name: "PomeCore", path: "Sources/PomeCore"),
         .target(name: "NotesBridge", dependencies: ["PomeCore"], path: "Sources/NotesBridge"),
         .target(name: "AppleBridge", path: "Sources/AppleBridge"),
+        .target(name: "MapsBridge", dependencies: ["PomeCore"], path: "Sources/MapsBridge"),
         .executableTarget(
             name: "pm",
-            dependencies: ["PomeCore", "NotesBridge", "AppleBridge"],
+            dependencies: ["PomeCore", "NotesBridge", "AppleBridge", "MapsBridge"],
             path: "Sources/pm",
             linkerSettings: [.unsafeFlags([
                 "-Xlinker", "-sectcreate", "-Xlinker", "__TEXT", "-Xlinker", "__info_plist",
@@ -22,7 +23,8 @@ let package = Package(
             ])]
         ),
         .testTarget(name: "PomeCoreTests", dependencies: ["PomeCore"], path: "tests/PomeCoreTests"),
-        .testTarget(name: "NotesBridgeTests", dependencies: ["NotesBridge"], path: "tests/NotesBridgeTests")
+        .testTarget(name: "NotesBridgeTests", dependencies: ["NotesBridge"], path: "tests/NotesBridgeTests"),
+        .testTarget(name: "MapsBridgeTests", dependencies: ["MapsBridge", "PomeCore"], path: "tests/MapsBridgeTests")
     ],
     swiftLanguageModes: [.v5]
 )

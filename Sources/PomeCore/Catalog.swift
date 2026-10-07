@@ -24,6 +24,15 @@ func integer(minimum: Int64 = 0, maximum: Int64? = nil, default defaultValue: In
     return .object(fields)
 }
 
+func number(_ description: String, minimum: Int64, maximum: Int64) -> JSONValue {
+    .object([
+        "type": .string("number"),
+        "description": .string(description),
+        "minimum": .int(minimum),
+        "maximum": .int(maximum)
+    ])
+}
+
 func obj(_ properties: [String: JSONValue], required: [String] = []) -> JSONValue {
     .object([
         "type": .string("object"),
@@ -180,6 +189,29 @@ func loadCatalog() -> [String: ToolDefinition] {
     add("notes_move_note", "Move an existing note to an exact folder ID within its account.", ["note_id": idSchema, "folder_id": idSchema], required: ["note_id", "folder_id"], access: "write", backend: "notes")
     add("notes_delete_note", "Delete a note by exact ID (Notes may retain it in Recently Deleted). Requires full mode.", ["note_id": idSchema], required: ["note_id"], access: "delete", backend: "notes")
     add("notes_export_note", "Return note content as HTML or text; no files are written. Attachment binaries and PDF rendering are not supported.", ["note_id": idSchema, "format": string(enum: ["html", "text"])], required: ["note_id", "format"], backend: "notes")
+
+    let latitude = number("Decimal degrees from -90 to 90.", minimum: -90, maximum: 90)
+    let longitude = number("Decimal degrees from -180 to 180.", minimum: -180, maximum: 180)
+    let region = obj([
+        "latitude": latitude,
+        "longitude": longitude,
+        "latitude_delta": number("North-south span in degrees. Greater than 0 and at most 180.", minimum: 0, maximum: 180),
+        "longitude_delta": number("East-west span in degrees. Greater than 0 and at most 360.", minimum: 0, maximum: 360)
+    ], required: ["latitude", "longitude", "latitude_delta", "longitude_delta"])
+    add("maps_search_places", "Look up places by name or address through Apple Maps. Pass region when the area is known. This does not read the Mac's location or save a place.", [
+        "query": string("Place name or address.", minLength: 1, maxLength: 300),
+        "region": region,
+        "limit": integer(minimum: 1, maximum: 10, default: 5)
+    ], required: ["query"], backend: "mapkit")
+    add("maps_directions", "Written directions, or a transit travel time, between two coordinates from maps_search_places. Transit returns travel time only. This does not start turn-by-turn navigation or read the Mac's location.", [
+        "origin_latitude": latitude,
+        "origin_longitude": longitude,
+        "destination_latitude": latitude,
+        "destination_longitude": longitude,
+        "transport": string("automobile, walking, cycling, or transit.", enum: ["automobile", "walking", "cycling", "transit"], default: "automobile"),
+        "departure": timestampSchema,
+        "arrival": timestampSchema
+    ], required: ["origin_latitude", "origin_longitude", "destination_latitude", "destination_longitude"], backend: "mapkit")
     return catalog
 }
 
@@ -196,7 +228,7 @@ public func publicTools() -> [JSONValue] {
                 "readOnlyHint": .bool(tool.access == "read"),
                 "destructiveHint": .bool(destructiveHint(tool)),
                 "idempotentHint": .bool(tool.access == "read"),
-                "openWorldHint": .bool(false)
+                "openWorldHint": .bool(tool.backend == "mapkit")
             ])
         ])
     }

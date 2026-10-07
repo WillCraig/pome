@@ -845,6 +845,138 @@
     {
       "annotations": {
         "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true,
+        "readOnlyHint": true
+      },
+      "description": "Written directions, or a transit travel time, between two coordinates from maps_search_places. Transit returns travel time only. This does not start turn-by-turn navigation or read the Mac's location.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "arrival": {
+            "description": "ISO 8601 timestamp with seconds and an explicit offset or Z, e.g. 2026-10-03T14:00:00-04:00.",
+            "type": "string"
+          },
+          "departure": {
+            "description": "ISO 8601 timestamp with seconds and an explicit offset or Z, e.g. 2026-10-03T14:00:00-04:00.",
+            "type": "string"
+          },
+          "destination_latitude": {
+            "description": "Decimal degrees from -90 to 90.",
+            "maximum": 90,
+            "minimum": -90,
+            "type": "number"
+          },
+          "destination_longitude": {
+            "description": "Decimal degrees from -180 to 180.",
+            "maximum": 180,
+            "minimum": -180,
+            "type": "number"
+          },
+          "origin_latitude": {
+            "description": "Decimal degrees from -90 to 90.",
+            "maximum": 90,
+            "minimum": -90,
+            "type": "number"
+          },
+          "origin_longitude": {
+            "description": "Decimal degrees from -180 to 180.",
+            "maximum": 180,
+            "minimum": -180,
+            "type": "number"
+          },
+          "transport": {
+            "default": "automobile",
+            "description": "automobile, walking, cycling, or transit.",
+            "enum": [
+              "automobile",
+              "walking",
+              "cycling",
+              "transit"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "origin_latitude",
+          "origin_longitude",
+          "destination_latitude",
+          "destination_longitude"
+        ],
+        "type": "object"
+      },
+      "name": "maps_directions"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true,
+        "readOnlyHint": true
+      },
+      "description": "Look up places by name or address through Apple Maps. Pass region when the area is known. This does not read the Mac's location or save a place.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "limit": {
+            "default": 5,
+            "maximum": 10,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "query": {
+            "description": "Place name or address.",
+            "maxLength": 300,
+            "minLength": 1,
+            "type": "string"
+          },
+          "region": {
+            "additionalProperties": false,
+            "properties": {
+              "latitude": {
+                "description": "Decimal degrees from -90 to 90.",
+                "maximum": 90,
+                "minimum": -90,
+                "type": "number"
+              },
+              "latitude_delta": {
+                "description": "North-south span in degrees. Greater than 0 and at most 180.",
+                "maximum": 180,
+                "minimum": 0,
+                "type": "number"
+              },
+              "longitude": {
+                "description": "Decimal degrees from -180 to 180.",
+                "maximum": 180,
+                "minimum": -180,
+                "type": "number"
+              },
+              "longitude_delta": {
+                "description": "East-west span in degrees. Greater than 0 and at most 360.",
+                "maximum": 360,
+                "minimum": 0,
+                "type": "number"
+              }
+            },
+            "required": [
+              "latitude",
+              "longitude",
+              "latitude_delta",
+              "longitude_delta"
+            ],
+            "type": "object"
+          }
+        },
+        "required": [
+          "query"
+        ],
+        "type": "object"
+      },
+      "name": "maps_search_places"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
         "idempotentHint": false,
         "openWorldHint": false,
         "readOnlyHint": false

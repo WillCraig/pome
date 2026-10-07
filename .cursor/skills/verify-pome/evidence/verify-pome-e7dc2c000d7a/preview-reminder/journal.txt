@@ -1,0 +1,3 @@
+state_directory=/tmp/verify-pome-e7dc2c000d7a/state
+requests_sqlite3=absent
+state_directory_absent

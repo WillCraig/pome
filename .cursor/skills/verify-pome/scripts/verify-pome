@@ -107,18 +107,18 @@ drive() {
   local stdout="$outdir/$name.stdout" stderr="$outdir/$name.stderr" command_file="$outdir/$name.command" session_file="$outdir/$name.session"
   : > "$stdout"
   : > "$stderr"
-  local -a argv
-  argv=("$BIN")
+  local -a pm_cmd
+  pm_cmd=("$BIN")
   if [[ -n "$mode" ]]; then
-    argv+=(--mode "$mode")
+    pm_cmd+=(--mode "$mode")
   fi
-  argv+=("$@")
-  quote_cmd "${argv[@]}" > "$command_file"
+  pm_cmd+=("$@")
+  quote_cmd "${pm_cmd[@]}" > "$command_file"
 
   if command -v tmux >/dev/null 2>&1; then
-    drive_tmux "$feature" "$name" "$stdout" "$stderr" "$session_file" "$outdir/$name.exit" "${argv[@]}"
+    drive_tmux "$feature" "$name" "$stdout" "$stderr" "$session_file" "$outdir/$name.exit" "${pm_cmd[@]}"
   else
-    drive_pty "$stdout" "$stderr" "$session_file" "$outdir/$name.exit" "${argv[@]}"
+    drive_pty "$stdout" "$stderr" "$session_file" "$outdir/$name.exit" "${pm_cmd[@]}"
   fi
 }
 
@@ -189,7 +189,9 @@ if pid == 0:
         os.close(devnull)
         os.close(out)
         os.close(err)
-        os.execv(bin_path, [bin_path, *args])
+        if not args:
+            raise OSError("missing pm arguments")
+        os.execv(args[0], args)
     except OSError as exc:
         try:
             with open(stderr_path, "a") as handle:

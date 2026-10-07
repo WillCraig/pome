@@ -7,6 +7,7 @@ The SwiftPM package is `Pome`; its executable product is `pm` and current releas
 - `Sources/PomeCore`: tool catalog, validation, journal, and MCP.
 - `Sources/NotesBridge`: Notes argument safety and the embedded AppleScript source.
 - `Sources/AppleBridge`: EventKit, called in-process by the pm executable.
+- `Sources/MapsBridge`: MapKit place lookup and directions. Tests use a fixture client and do not call Apple's network or read this Mac's location.
 - `Sources/pm`: the command-line entry point.
 - `skills/pome/SKILL.md`: paste-ready agent instructions, also installed locally by `scripts/install-skill.sh`.
 

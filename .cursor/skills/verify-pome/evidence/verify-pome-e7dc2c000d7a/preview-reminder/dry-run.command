@@ -1,0 +1,1 @@
+/Users/willy/.local/bin/pm --mode read-write call reminders_create_reminder --json \{\"list_id\":\"E1A3C57D-D13B-4332-B8BC-954FF4C3A87B\",\"title\":\"verify-pome-e7dc2c000d7a\",\"dry_run\":true,\"request_id\":\"verify-pome-e7dc2c000d7a\"\}

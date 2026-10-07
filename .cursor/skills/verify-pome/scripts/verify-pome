@@ -1,0 +1,443 @@
+#!/bin/zsh
+# Drive the installed pm CLI for one verification run.
+# Journal state goes under /tmp/verify-pome-<id>. Evidence stays under the skill's evidence directory.
+set -euo pipefail
+
+script_path="${0:A}"
+root="${script_path:h:h:h:h:h}"
+if [[ ! -f "$root/Package.swift" ]]; then
+  print -u2 "verify-pome: cannot find the Pome checkout from $script_path"
+  exit 2
+fi
+
+usage() {
+  cat >&2 <<'EOF'
+usage:
+  verify-pome init
+  verify-pome doctor
+  verify-pome call --feature <id> --name <label> [--dest evidence|scratch] [--mode read-only|read-write|full] -- <pm arguments>
+  verify-pome journal-check --feature <id>
+  verify-pome cleanup
+
+Set VERIFY_POME_RUN_ID or eval the exports from init. POME_BIN overrides the binary (default: $HOME/.local/bin/pm).
+EOF
+  exit 2
+}
+
+run_id_ok() {
+  [[ "${VERIFY_POME_RUN_ID:-}" == verify-pome-[a-z0-9]* && "$VERIFY_POME_RUN_ID" != *[^a-z0-9-]* ]]
+}
+
+paths() {
+  if ! run_id_ok; then
+    print -u2 "VERIFY_POME_RUN_ID must look like verify-pome-<lowercase-hex>. Run: eval \"\$($script_path init)\""
+    exit 2
+  fi
+  BIN="${POME_BIN:-$HOME/.local/bin/pm}"
+  EVIDENCE_DIR="${VERIFY_POME_EVIDENCE_DIR:-$root/.cursor/skills/verify-pome/evidence/$VERIFY_POME_RUN_ID}"
+  SCRATCH="${VERIFY_POME_SCRATCH:-/tmp/$VERIFY_POME_RUN_ID}"
+  STATE="${VERIFY_POME_STATE_DIR:-$SCRATCH/state}"
+  if [[ "$SCRATCH" != "/tmp/$VERIFY_POME_RUN_ID" ]]; then
+    print -u2 "Refusing scratch path $SCRATCH"
+    exit 2
+  fi
+  TIMEOUT="${VERIFY_POME_TIMEOUT:-120}"
+}
+
+cmd_init() {
+  if [[ -z "${VERIFY_POME_RUN_ID:-}" ]]; then
+    local hex
+    hex="$(uuidgen | tr '[:upper:]' '[:lower:]' | tr -d '-' | cut -c1-12)"
+    VERIFY_POME_RUN_ID="verify-pome-$hex"
+  fi
+  paths
+  mkdir -p "$EVIDENCE_DIR" "$SCRATCH/pids"
+  cat > "$EVIDENCE_DIR/run.env" <<EOF
+VERIFY_POME_RUN_ID=$VERIFY_POME_RUN_ID
+VERIFY_POME_EVIDENCE_DIR=$EVIDENCE_DIR
+VERIFY_POME_SCRATCH=$SCRATCH
+VERIFY_POME_STATE_DIR=$STATE
+POME_BIN=$BIN
+EOF
+  print "export VERIFY_POME_RUN_ID=$(printf %q "$VERIFY_POME_RUN_ID")"
+  print "export VERIFY_POME_EVIDENCE_DIR=$(printf %q "$EVIDENCE_DIR")"
+  print "export VERIFY_POME_SCRATCH=$(printf %q "$SCRATCH")"
+  print "export VERIFY_POME_STATE_DIR=$(printf %q "$STATE")"
+  print "export POME_BIN=$(printf %q "$BIN")"
+}
+
+quote_cmd() {
+  local out="" part
+  for part in "$@"; do
+    out+="${out:+ }$(printf %q "$part")"
+  done
+  print -r -- "$out"
+}
+
+exit_code_from_status() {
+  python3 -c 'import os,sys; status=int(sys.argv[1]);
+print(os.WEXITSTATUS(status) if os.WIFEXITED(status) else 128+os.WTERMSIG(status) if os.WIFSIGNALED(status) else 1)' "$1"
+}
+
+drive() {
+  local feature="$1" name="$2" dest="$3" mode="$4"
+  shift 4
+  if [[ -z "$feature" || -z "$name" || $# -eq 0 ]]; then
+    usage
+  fi
+  if [[ "$dest" != evidence && "$dest" != scratch ]]; then
+    print -u2 "--dest must be evidence or scratch"
+    exit 2
+  fi
+  if [[ -n "$mode" && "$mode" != read-only && "$mode" != read-write && "$mode" != full ]]; then
+    print -u2 "--mode must be read-only, read-write, or full"
+    exit 2
+  fi
+  if [[ ! -x "$BIN" ]]; then
+    print -u2 "pm is not executable at $BIN. From the checkout, run ./scripts/build.sh only when you intend to replace the installed binary."
+    exit 2
+  fi
+  local outdir
+  if [[ "$dest" == evidence ]]; then
+    outdir="$EVIDENCE_DIR/$feature"
+  else
+    outdir="$SCRATCH/$feature"
+  fi
+  mkdir -p "$outdir" "$SCRATCH/pids"
+  local stdout="$outdir/$name.stdout" stderr="$outdir/$name.stderr" command_file="$outdir/$name.command" session_file="$outdir/$name.session"
+  : > "$stdout"
+  : > "$stderr"
+  local -a pm_cmd
+  pm_cmd=("$BIN")
+  if [[ -n "$mode" ]]; then
+    pm_cmd+=(--mode "$mode")
+  fi
+  pm_cmd+=("$@")
+  quote_cmd "${pm_cmd[@]}" > "$command_file"
+
+  if command -v tmux >/dev/null 2>&1; then
+    drive_tmux "$feature" "$name" "$stdout" "$stderr" "$session_file" "$outdir/$name.exit" "${pm_cmd[@]}"
+  else
+    drive_pty "$stdout" "$stderr" "$session_file" "$outdir/$name.exit" "${pm_cmd[@]}"
+  fi
+}
+
+drive_tmux() {
+  local feature="$1" name="$2" stdout="$3" stderr="$4" session_file="$5" exit_file="$6"
+  shift 6
+  local session="${VERIFY_POME_RUN_ID}-${name}"
+  local runner="$SCRATCH/run-$name.zsh"
+  {
+    print '#!/bin/zsh'
+    print 'set -u'
+    print "export POME_STATE_DIR=$(printf %q "$STATE")"
+    print 'unset POME_MODE'
+    print -n "$(quote_cmd "$@")"
+    print " > $(printf %q "$stdout") 2> $(printf %q "$stderr")"
+    print "print -r -- \$? > $(printf %q "$exit_file")"
+  } > "$runner"
+  chmod 755 "$runner"
+  if tmux has-session -t "=$session" 2>/dev/null; then
+    print -u2 "tmux session $session already exists"
+    exit 2
+  fi
+  tmux new-session -d -s "$session" -c "$root" -- /bin/zsh "$runner"
+  print "tmux:$session" > "$session_file"
+  print "$session" >> "$SCRATCH/tmux-sessions"
+  local start=$SECONDS
+  while [[ ! -f "$exit_file" ]]; do
+    if (( SECONDS - start >= TIMEOUT )); then
+      tmux kill-session -t "=$session" 2>/dev/null || true
+      print -r -- 124 > "$exit_file"
+      print -u2 "timed out after ${TIMEOUT}s: $session"
+      return 124
+    fi
+    sleep 0.2
+  done
+  return 0
+}
+
+drive_pty() {
+  local stdout="$1" stderr="$2" session_file="$3" exit_file="$4"
+  shift 4
+  local pid_file="$SCRATCH/pids/.last"
+  python3 - "$BIN" "$STATE" "$SCRATCH" "$stdout" "$stderr" "$exit_file" "$session_file" "$TIMEOUT" "$pid_file" "$@" <<'PY'
+import os, select, subprocess, sys, time
+
+bin_path, state, scratch, stdout_path, stderr_path, exit_file, session_file, timeout_s, pid_file = sys.argv[1:10]
+args = sys.argv[10:]
+timeout_s = float(timeout_s)
+
+def exit_code(status):
+    if os.WIFEXITED(status):
+        return os.WEXITSTATUS(status)
+    if os.WIFSIGNALED(status):
+        return 128 + os.WTERMSIG(status)
+    return 1
+
+pid, fd = os.forkpty()
+if pid == 0:
+    try:
+        os.environ["POME_STATE_DIR"] = state
+        os.environ.pop("POME_MODE", None)
+        devnull = os.open("/dev/null", os.O_RDONLY)
+        out = os.open(stdout_path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o644)
+        err = os.open(stderr_path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o644)
+        os.dup2(devnull, 0)
+        os.dup2(out, 1)
+        os.dup2(err, 2)
+        os.close(devnull)
+        os.close(out)
+        os.close(err)
+        if not args:
+            raise OSError("missing pm arguments")
+        os.execv(args[0], args)
+    except OSError as exc:
+        try:
+            with open(stderr_path, "a") as handle:
+                handle.write(f"{exc}\n")
+        except OSError:
+            pass
+        os._exit(127)
+
+lstart = ""
+try:
+    lstart = subprocess.check_output(["ps", "-p", str(pid), "-o", "lstart="], text=True).strip()
+except (subprocess.CalledProcessError, FileNotFoundError):
+    lstart = ""
+os.makedirs(os.path.join(scratch, "pids"), exist_ok=True)
+with open(os.path.join(scratch, "pids", str(pid)), "w") as handle:
+    handle.write(lstart + "\n")
+with open(pid_file, "w") as handle:
+    handle.write(str(pid) + "\n")
+with open(session_file, "w") as handle:
+    handle.write(f"pty:{pid}\n")
+
+deadline = time.time() + timeout_s
+status = None
+while True:
+    if time.time() >= deadline:
+        try:
+            os.kill(pid, 15)
+        except ProcessLookupError:
+            pass
+        time.sleep(0.3)
+        try:
+            os.kill(pid, 9)
+        except ProcessLookupError:
+            pass
+        try:
+            _, status = os.waitpid(pid, 0)
+        except ChildProcessError:
+            status = 0
+        code = 124
+        with open(exit_file, "w") as handle:
+            handle.write("124\n")
+        os.close(fd)
+        sys.exit(124)
+    try:
+        ready, _, _ = select.select([fd], [], [], 0.2)
+    except OSError:
+        ready = []
+    if ready:
+        try:
+            chunk = os.read(fd, 4096)
+        except OSError:
+            chunk = b""
+        if chunk == b"":
+            break
+    else:
+        wpid, status = os.waitpid(pid, os.WNOHANG)
+        if wpid != 0:
+            code = exit_code(status)
+            with open(exit_file, "w") as handle:
+                handle.write(f"{code}\n")
+            os.close(fd)
+            sys.exit(0)
+try:
+    _, status = os.waitpid(pid, 0)
+except ChildProcessError:
+    status = 0
+code = exit_code(status) if status else 0
+with open(exit_file, "w") as handle:
+    handle.write(f"{code}\n")
+os.close(fd)
+sys.exit(0)
+PY
+}
+
+cmd_doctor() {
+  paths
+  drive doctor doctor evidence "" doctor
+  drive doctor tools evidence "" tools
+  /usr/bin/codesign -d --verbose=2 "$BIN" > "$EVIDENCE_DIR/doctor/codesign.txt" 2>&1 || true
+  python3 - "$EVIDENCE_DIR/doctor" "$STATE" "$BIN" <<'PY'
+import json, pathlib, sys
+directory, state, binary = sys.argv[1:]
+root = pathlib.Path(directory)
+stdout = json.loads(root.joinpath("doctor.stdout").read_text())
+tools = json.loads(root.joinpath("tools.stdout").read_text())
+names = sorted(tool["name"] for tool in tools["tools"])
+root.joinpath("tools.names.txt").write_text("\n".join(names) + "\n")
+codesign = root.joinpath("codesign.txt").read_text(errors="replace")
+identifier = ""
+for line in codesign.splitlines():
+    if line.startswith("Identifier="):
+        identifier = line.split("=", 1)[1].strip()
+exit_code = root.joinpath("doctor.exit").read_text().strip()
+tools_exit = root.joinpath("tools.exit").read_text().strip()
+permissions = (stdout.get("permission_status") or {}).get("permissions") or {}
+calendar = permissions.get("calendar") or {}
+reminders = permissions.get("reminders") or {}
+checks = {
+    "doctor_exit": exit_code == "0",
+    "tools_exit": tools_exit == "0",
+    "ok": stdout.get("ok") is True,
+    "platform": stdout.get("platform") == "Darwin",
+    "native_built": stdout.get("native_built") is True,
+    "notes_script_present": stdout.get("notes_script_present") is True,
+    "mode": stdout.get("mode") == "read-only",
+    "state_directory": stdout.get("state_directory") == state,
+    "icloud_sync_verified": stdout.get("icloud_sync_verified") is False,
+    "tool_count_matches_catalog": stdout.get("tool_count") == len(names),
+    "identifier": identifier == "local.pome.cli",
+    "permission_status_ok": (stdout.get("permission_status") or {}).get("ok") is True,
+}
+worth = all(checks.values())
+version = str(stdout.get("version"))
+checkout_version = "0.2.0"
+lines = [
+    f"worth_driving={'yes' if worth else 'no'}",
+    f"version={version}",
+    f"checkout_version={checkout_version}",
+    f"version_matches_checkout={'yes' if version == checkout_version else 'no'}",
+    f"mode={stdout.get('mode')}",
+    f"state_directory={stdout.get('state_directory')}",
+    f"identifier={identifier}",
+    f"tool_count={stdout.get('tool_count')}",
+    f"binary={binary}",
+    f"calendar_status={calendar.get('status')}",
+    f"calendar_full_access={'yes' if calendar.get('full_access') is True else 'no'}",
+    f"reminders_status={reminders.get('status')}",
+    f"reminders_full_access={'yes' if reminders.get('full_access') is True else 'no'}",
+    f"reminders_worth_driving={'yes' if worth and reminders.get('full_access') is True else 'no'}",
+    f"calendar_worth_driving={'yes' if worth and calendar.get('full_access') is True else 'no'}",
+]
+for key, value in checks.items():
+    lines.append(f"check_{key}={'yes' if value else 'no'}")
+root.joinpath("doctor.summary").write_text("\n".join(lines) + "\n")
+if not worth:
+    sys.exit(1)
+PY
+}
+
+cmd_call() {
+  paths
+  local feature="" name="" dest="evidence" mode=""
+  while [[ $# -gt 0 ]]; do
+    case "$1" in
+      --feature) feature="$2"; shift 2 ;;
+      --name) name="$2"; shift 2 ;;
+      --dest) dest="$2"; shift 2 ;;
+      --mode) mode="$2"; shift 2 ;;
+      --) shift; break ;;
+      *) print -u2 "unexpected argument: $1"; usage ;;
+    esac
+  done
+  drive "$feature" "$name" "$dest" "$mode" "$@"
+  local outdir exit_file
+  if [[ "$dest" == evidence ]]; then
+    outdir="$EVIDENCE_DIR/$feature"
+  else
+    outdir="$SCRATCH/$feature"
+  fi
+  exit_file="$outdir/$name.exit"
+  local code
+  code="$(tr -d '[:space:]' < "$exit_file")"
+  print "exit=$code dest=$outdir/$name.stdout"
+  return 0
+}
+
+cmd_journal() {
+  paths
+  local feature=""
+  while [[ $# -gt 0 ]]; do
+    case "$1" in
+      --feature) feature="$2"; shift 2 ;;
+      *) usage ;;
+    esac
+  done
+  [[ -n "$feature" ]] || usage
+  mkdir -p "$EVIDENCE_DIR/$feature"
+  local sqlite="$STATE/requests.sqlite3" presence="absent"
+  if [[ -e "$sqlite" ]]; then
+    presence="present"
+  fi
+  {
+    print "state_directory=$STATE"
+    print "requests_sqlite3=$presence"
+    if [[ -d "$STATE" ]]; then
+      print "state_listing_begin"
+      ls -la "$STATE"
+      print "state_listing_end"
+    else
+      print "state_directory_absent"
+    fi
+  } > "$EVIDENCE_DIR/$feature/journal.txt"
+  if [[ "$presence" != absent ]]; then
+    print -u2 "journal file exists at $sqlite"
+    exit 1
+  fi
+}
+
+cmd_cleanup() {
+  paths
+  if [[ -d "$SCRATCH/pids" ]]; then
+    local file pid recorded current
+    for file in "$SCRATCH"/pids/*; do
+      [[ -f "$file" ]] || continue
+      pid="${file:t}"
+      [[ "$pid" == <-> ]] || continue
+      recorded="$(tr -d '\n' < "$file")"
+      current="$(ps -p "$pid" -o lstart= 2>/dev/null || true)"
+      current="${current#"${current%%[![:space:]]*}"}"
+      current="${current%"${current##*[![:space:]]}"}"
+      if [[ -n "$recorded" && "$current" == "$recorded" ]]; then
+        kill -TERM "$pid" 2>/dev/null || true
+      fi
+    done
+  fi
+  if [[ -f "$SCRATCH/tmux-sessions" ]] && command -v tmux >/dev/null 2>&1; then
+    local session
+    while IFS= read -r session; do
+      [[ "$session" == "$VERIFY_POME_RUN_ID"-* ]] || continue
+      if tmux has-session -t "=$session" 2>/dev/null; then
+        tmux kill-session -t "=$session"
+      fi
+    done < "$SCRATCH/tmux-sessions"
+  fi
+  if [[ "$SCRATCH" == "/tmp/$VERIFY_POME_RUN_ID" && -d "$SCRATCH" ]]; then
+    rm -rf "$SCRATCH"
+  fi
+  if [[ ! -d "$EVIDENCE_DIR" ]]; then
+    print -u2 "evidence missing at $EVIDENCE_DIR"
+    exit 1
+  fi
+  print "cleaned scratch for $VERIFY_POME_RUN_ID"
+  print "evidence remains at $EVIDENCE_DIR"
+}
+
+main() {
+  local command="${1:-}"
+  [[ $# -gt 0 ]] && shift
+  case "$command" in
+    init) cmd_init ;;
+    doctor) cmd_doctor ;;
+    call) cmd_call "$@" ;;
+    journal-check) cmd_journal "$@" ;;
+    cleanup) cmd_cleanup ;;
+    *) usage ;;
+  esac
+}
+
+main "$@"

@@ -1,0 +1,10 @@
+{
+  "arguments": {
+    "list_id": "E1A3C57D-D13B-4332-B8BC-954FF4C3A87B",
+    "title": "verify-pome-e7dc2c000d7a"
+  },
+  "dry_run": true,
+  "ok": true,
+  "tool": "reminders_create_reminder",
+  "validation": "schema and mode only; target existence, permissions, and native constraints are not checked"
+}

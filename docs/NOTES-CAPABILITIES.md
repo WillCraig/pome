@@ -66,3 +66,7 @@ A successful call returns the tool data. A failure uses a structured error. Code
 `swift test` and the native self-test run by `./scripts/build.sh` must not read personal Notes, change a note, or request Automation permission. They do not establish live account discovery, title setter behavior, rich-content fidelity, Notes mutations, or iCloud synchronization. Those require an explicit setup and live acceptance run against disposable test folders and notes after macOS Automation access is granted.
 
 The markup rules above are the contract for body writes. A historical check compiled the AppleScript with `osacompile` and exercised a pure Foundation markup fixture, without sending Apple Events, against supported formatting and against tables, media, native checklist state, unknown tags, and dynamic CSS. That record does not replace a live readback on a real note.
+
+## Rich text investigation
+
+[notes-rich-text.md](research/notes-rich-text.md) records which Notes elements Apple documents, which ones this Mac's Notes app exposes as App Intents, and what a live AppleScript session on 8 October 2026 could not verify. The product tools above are unchanged. `NotesRichText` in `Sources/NotesBridge/NotesRichText.swift` is an experimental Markdown subset used only by tests. It does not create notes and it does not turn a textual checkbox into a native checklist.

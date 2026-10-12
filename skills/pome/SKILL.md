@@ -1,9 +1,9 @@
 ---
 name: pome
-description: Use Apple Calendar, Reminders, and Notes on the connected Mac. Use for personal planning, task capture, note editing, and coordination when this chat can run commands on that Mac.
+description: Use Apple Calendar, Reminders, Notes, and Maps on the connected Mac. Use for personal planning, task capture, note editing, place lookup, directions, and coordination when this chat can run commands on that Mac.
 ---
 
-Use Pome's Swift binary installed at `"$HOME/.local/bin/pm"` to access Calendar, Reminders, and Notes. Resolve it in the shell so `$HOME` is the logged-in account. A command the agent can run first: `test -x "$HOME/.local/bin/pm"`. For a custom installation, use the user's configured `POME_BIN` path instead. The bundled `scripts/pm` launcher resolves `${POME_BIN:-$HOME/.local/bin/pm}` and forwards arguments unchanged. Apple's apps and macOS own iCloud sync. This is not the full Apple UI.
+Use Pome's Swift binary installed at `"$HOME/.local/bin/pm"` to access Calendar, Reminders, Notes, and Maps. Resolve it in the shell so `$HOME` is the logged-in account. A command the agent can run first: `test -x "$HOME/.local/bin/pm"`. For a custom installation, use the user's configured `POME_BIN` path instead. The bundled `scripts/pm` launcher resolves `${POME_BIN:-$HOME/.local/bin/pm}` and forwards arguments unchanged. Apple's apps and macOS own iCloud sync. This is not the full Apple UI.
 
 ## Where this runs
 
@@ -25,7 +25,7 @@ Put `--mode` before the subcommand. The default is `read-only`. `POME_MODE` sets
 
 Pass private or long content with `--file /absolute/path.json` or `--file -` (JSON on stdin). Do not put that content in the command string.
 
-`"$HOME/.local/bin/pm" tools` prints the catalog for all 36 tools. Use those schemas. Do not guess parameter names from another Apple server. Run `"$HOME/.local/bin/pm" request-access` only when the user asked to authorize this Mac, with `--domain calendar`, `reminders`, or `all`.
+`"$HOME/.local/bin/pm" tools` prints the catalog for all 38 tools. Use those schemas. Do not guess parameter names from another Apple server. Run `"$HOME/.local/bin/pm" request-access` only when the user asked to authorize this Mac, with `--domain calendar`, `reminders`, or `all`. Maps does not use that command. Place lookup and directions do not read this Mac's location.
 
 ## Resolve the request
 
@@ -86,6 +86,16 @@ Folder rename/delete and note moves need current IDs. Folder moves are not suppo
 HTML or text export is not a full backup. It can omit attachment bytes, native widgets, sharing, and locked content. Say what is missing when that matters. Do not copy private note text anywhere the user did not ask.
 
 Report the title, folder, account, and the verified change.
+
+## Maps
+
+Search with `maps_search_places`, then copy latitude and longitude into `maps_directions`. A place name is not a directions argument. Pass `region` when you know the area.
+
+`transport` is `automobile`, `walking`, `cycling`, or `transit`. Driving, walking, and cycling return written steps. Transit returns a travel time and no steps. Pass `departure` or `arrival`, not both. Timestamps need seconds and an explicit offset or `Z`.
+
+Pome does not start a turn-by-turn navigation session. It does not read this Mac's location or significant-location history. It cannot save a favorite, guide, or other place, because MapKit has no public write for those. Do not request location permission for these tools. `pm doctor` does not start a location session.
+
+Report the place name, coordinates, and the travel time or the step instructions the tool returned. An empty `places` array means the search found nothing. A `not_found` error means MapKit returned no route.
 
 ## Coordination
 

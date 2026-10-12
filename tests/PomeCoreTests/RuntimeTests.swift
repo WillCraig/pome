@@ -33,6 +33,24 @@ final class RuntimeTests: XCTestCase {
         XCTAssertEqual(allowed["ok"], .bool(true))
     }
 
+    func testMapsSchemaRejectsOutOfRangeCoordinatesBeforeTheBackend() throws {
+        let backend = try runtime(mode: "read-only") { _, _, _ in .object(["ok": .bool(true)]) }
+        let samples: [[String: JSONValue]] = [
+            ["query": .string("cafe"), "region": .object(["latitude": .double(91), "longitude": .int(0), "latitude_delta": .int(1), "longitude_delta": .int(1)])],
+            ["query": .string("cafe"), "favorite": .bool(true)],
+            ["origin_latitude": .int(1), "origin_longitude": .int(2), "destination_latitude": .int(3)]
+        ]
+        let names = ["maps_search_places", "maps_search_places", "maps_directions"]
+        for (name, sample) in zip(names, samples) {
+            XCTAssertEqual(backend.call(name: name, arguments: sample)["error"]?["code"], .string("invalid_argument"))
+        }
+        let allowed = backend.call(name: "maps_search_places", arguments: ["query": .string("Louvre Museum")])
+        XCTAssertEqual(allowed["ok"], .bool(true))
+        XCTAssertEqual(calls.count, 1)
+        XCTAssertEqual(calls[0].0, "mapkit")
+        XCTAssertEqual(calls[0].1, "maps_search_places")
+    }
+
     func testUnknownFieldsAndWrongTypesNeverReachNative() throws {
         let backend = try runtime(mode: "read-write") { _, _, _ in .object(["ok": .bool(true)]) }
         let samples: [[String: JSONValue]] = [
@@ -190,9 +208,9 @@ final class RuntimeTests: XCTestCase {
         XCTAssertTrue(calls.isEmpty)
     }
 
-    func testCatalogHasThirtySixToolsWithoutInternalKeys() {
+    func testCatalogOmitsInternalKeys() {
         let tools = publicTools()
-        XCTAssertEqual(tools.count, 36)
+        XCTAssertEqual(tools.count, 38)
         for tool in tools {
             XCTAssertNil(tool.object?["backend"])
             XCTAssertNil(tool.object?["access"])

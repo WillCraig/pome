@@ -2,7 +2,7 @@
 
 ## Project Structure & Module Organization
 
-The Pome Swift package exposes Apple Calendar, Reminders, and Notes through the `pm` JSON CLI and the `pome` stdio MCP server.
+The Pome Swift package exposes Apple Calendar, Reminders, Notes, and Maps through the `pm` JSON CLI and the `pome` stdio MCP server.
 
 - `Sources/PomeCore/`: catalog, JSON validation, retry journal, process support, and MCP protocol.
 - `Sources/AppleBridge/`: EventKit operations and native self-tests.

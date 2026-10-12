@@ -4,7 +4,7 @@ import XCTest
 final class CatalogAnnotationTests: XCTestCase {
     func testDestructiveHintsCoverRemovalNotPureAdds() {
         let tools = publicTools()
-        XCTAssertEqual(tools.count, 36)
+        XCTAssertEqual(tools.count, 38)
         var hints: [String: Bool] = [:]
         for tool in tools {
             guard case .object(let object) = tool,
@@ -35,6 +35,8 @@ final class CatalogAnnotationTests: XCTestCase {
         ]
         let nonDestructive = [
             "calendar_availability",
+            "maps_directions",
+            "maps_search_places",
             "calendar_create_calendar",
             "calendar_create_event",
             "calendar_get_event",
@@ -57,13 +59,23 @@ final class CatalogAnnotationTests: XCTestCase {
             "reminders_list_lists",
             "reminders_list_reminders"
         ]
-        XCTAssertEqual(destructive.count + nonDestructive.count, 36)
+        XCTAssertEqual(destructive.count + nonDestructive.count, 38)
         XCTAssertEqual(Set(destructive + nonDestructive), Set(hints.keys))
         for name in destructive {
             XCTAssertEqual(hints[name], true, name)
         }
         for name in nonDestructive {
             XCTAssertEqual(hints[name], false, name)
+        }
+        for tool in tools {
+            guard case .object(let object) = tool,
+                  case .string(let name) = object["name"],
+                  case .object(let annotations) = object["annotations"],
+                  case .bool(let openWorld) = annotations["openWorldHint"] else {
+                XCTFail("Tool is missing an openWorldHint annotation")
+                continue
+            }
+            XCTAssertEqual(openWorld, name.hasPrefix("maps_"), name)
         }
     }
 }

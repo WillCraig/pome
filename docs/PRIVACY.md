@@ -8,6 +8,8 @@ The command returns the requested app data to the process that invoked it. When 
 
 The stdio server has no listening HTTP port. It communicates with its launching client over standard input and output. No broker or tunnel is included. Do not add one to reach this command from a cloud-only client.
 
+Place lookup and directions send the query text, the caller-supplied region, and the two coordinates to Apple's Maps service. Those tools do not read this Mac's location, start a location session, or read significant-location history. `native/Info.plist` has no location usage string because the command never requests location permission. A status check, including `pm doctor`, does not construct a location manager.
+
 ## Permission layers
 
 | Layer | What it controls |

@@ -14,9 +14,9 @@ The current machine-readable catalog from `"$HOME/.local/bin/pm" tools` is the a
 | Reminder scheduling | Date-only or timed due dates, notes, URL, priority, supported alarms and recurrence | Saved data does not prove notification delivery; Apple's recurring-task behavior remains authoritative |
 | Advanced Reminders UI | — | Tags, subtasks, sections, smart lists, assignments, and native flags are not structured-write controls here |
 | Notes organization | Accounts/folders/metadata; create, rename, delete folders; move supported notes | AppleScript account/folder behavior applies; shared and protected content may fail |
-| Note text | Search/get, create, append or replace supported basic text/HTML, title-only updates, delete; HTML/text export | Body writes reject native checklists, tables, attachments, and unrecognized rich markup; title-only edits do not rewrite the body |
+| Note text | Search/get, create, append or replace supported basic text/HTML, title-only updates, delete; HTML/text export | Checklist lines are written as `[ ]` / `[x]` placeholders. Native circles are an optional shortcut conversion. Tables, attachments, and unrecognized rich markup are still rejected. Title-only edits do not rewrite the body |
 | Note attachments | Metadata where Notes scripting exposes it | No attachment bytes, importing attachments, OCR of scans, or drawing edits |
-| Advanced Notes UI | — | Lock/unlock, sharing controls, tag/pin controls, native checklist state, table editing, scans, and drawings require Apple UI |
+| Advanced Notes UI | Optional `pm setup notes-shortcut` imports one shortcut that can turn placeholders into native checklist items | Lock/unlock, sharing controls, tag/pin controls, tables, scans, and drawings require Apple UI. AppleScript HTML still does not show checked state |
 | iCloud | Uses macOS stores and Notes accounts that already sync | No iCloud authentication, force-sync tool, propagation guarantee, or remote acceptance check |
 | Agent connection | Local CLI and stdio MCP; paste-ready skill that calls `"$HOME/.local/bin/pm"` | No cloud connector, HTTP broker, public tunnel, or background scheduler |
 

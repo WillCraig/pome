@@ -1,6 +1,12 @@
 # Notes setup, Shortcuts, and permission prompts
 
-Investigation of the checklist / rich-text route in [notes-rich-text.md](notes-rich-text.md), for the install the owner wants to stay small. No product code changed. No note was created, edited, or deleted. `tccutil` was not run. No Automation, Calendar, Reminders, Accessibility, or Full Disk Access prompt was requested.
+Investigation of the checklist / rich-text route in [notes-rich-text.md](notes-rich-text.md), for the install the owner wants to stay small. The session below did not change product code, create a note, or request a permission prompt. A later change accepted the opt-in described at the end of section 5.
+
+## Decision
+
+Default Notes setup stays one Automation prompt: the first Notes command may ask the host that launched `pm` for permission to control Notes. `doctor` reports `notes_automation: not_tested` and does not send a Notes Apple Event.
+
+Native circles are optional. `pm setup notes-shortcut` writes the bundled unsigned shortcut `Pome Notes Checklists` and opens Shortcuts.app once so the owner can click Add. `doctor` then runs `shortcuts list` and reports `notes_shortcut`. It does not create the shortcut. Later conversion uses `shortcuts run` and does not open the Shortcuts window. Without the shortcut, writes keep `[ ]` / `[x]` placeholder lines. Full Disk Access and `NoteStore.sqlite` stay out of setup. See [SETUP.md](../SETUP.md).
 
 Checked on this Mac on 11 October 2026: macOS 27.0.1 (build 26A434). Evidence is labeled:
 
@@ -146,6 +152,8 @@ Counts are the prompts a first-time user can meet for Notes content, assuming Ca
 | **Selection intents or keystrokes** | Automation plus Accessibility, and Notes in front | Notes, Shortcuts if a shortcut wraps them, possibly System Events | Fragile, and it is the noisy path | Skip |
 
 ## 5. Recommended setup
+
+The recommendation in this session was to keep Shortcuts out of the default install. The implemented setup follows the last bullet under "What to change later": one shortcut file, imported by the person, run later with `shortcuts run`, never with `tell application "Shortcuts"`. Default use is still one Automation prompt. The steps below are the investigation's original advice; the accepted product behavior is the Decision at the top of this note and [SETUP.md](../SETUP.md).
 
 Keep install as it is: build, install `pm`, run `doctor`. Do not install a shortcut, do not launch Shortcuts, and do not add Notes to `request-access --domain all`.
 

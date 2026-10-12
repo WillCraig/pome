@@ -2,7 +2,7 @@ import XCTest
 @testable import NotesBridge
 
 final class NotesRichTextTests: XCTestCase {
-    func testMarkdownPlanKeepsChecklistsOutOfBasicHTML() {
+    func testMarkdownPlanWritesChecklistPlaceholdersInOrder() throws {
         let source = """
         # Grocery
 
@@ -19,14 +19,21 @@ final class NotesRichTextTests: XCTestCase {
             NotesChecklistItem(text: "oat milk", checked: false),
             NotesChecklistItem(text: "eggs", checked: true)
         ])
-        XCTAssertEqual(plan.omissions, [NotesRichOmission(kind: "checklist", count: 2)])
-        XCTAssertFalse(plan.basicHTML.contains("oat milk"))
+        XCTAssertEqual(plan.omissions, [])
+        XCTAssertFalse(plan.basicHTML.contains("- [ ]"))
         XCTAssertFalse(plan.basicHTML.contains("checkbox"))
         XCTAssertFalse(plan.basicHTML.contains("x-apple"))
         XCTAssertTrue(plan.basicHTML.contains("<h1>Grocery</h1>"))
         XCTAssertTrue(plan.basicHTML.contains("<b>milk</b>"))
         XCTAssertTrue(plan.basicHTML.contains("<i>bread</i>"))
+        XCTAssertTrue(plan.basicHTML.contains("<div>[ ] oat milk</div>"))
+        XCTAssertTrue(plan.basicHTML.contains("<div>[x] eggs</div>"))
         XCTAssertTrue(plan.basicHTML.contains("<a href=\"https://www.apple.com/mac\">Apple</a>"))
+        let milk = try XCTUnwrap(plan.basicHTML.range(of: "[ ] oat milk"))
+        let eggs = try XCTUnwrap(plan.basicHTML.range(of: "[x] eggs"))
+        let link = try XCTUnwrap(plan.basicHTML.range(of: "https://www.apple.com/mac"))
+        XCTAssertLessThan(milk.lowerBound, eggs.lowerBound)
+        XCTAssertLessThan(eggs.lowerBound, link.lowerBound)
         XCTAssertTrue(plan.markdown.contains("- [ ] oat milk"))
         XCTAssertTrue(plan.markdown.contains("- [x] eggs"))
     }

@@ -12,9 +12,9 @@ Preserve the title explicitly where the tool distinguishes it from the body. Avo
 
 ## Rich and protected notes
 
-The scriptable surface includes note text/HTML, folder membership, and attachment metadata where exposed. It is not a full editor for Apple Notes. Locked notes require user unlocking in Notes. Native checklist state, table editing, tags, pinning, sharing participants, scans, drawings, and attachment bytes are outside this integration's structured-write support.
+The scriptable surface includes note text/HTML, folder membership, and attachment metadata where exposed. It is not a full editor for Apple Notes. Locked notes require user unlocking in Notes. Table editing, tags, pinning, sharing participants, scans, drawings, and attachment bytes are outside this integration's structured-write support.
 
-Body replacement and append support plain text and supported basic formatting only. The backend rejects native checklists, tables, attachments, and unrecognized rich markup to avoid flattening content it cannot reproduce. A title-only change can remain available for an otherwise editable rich note because it does not rewrite the body. If the requested body edit is unsupported, prepare a separate text note when that fits the user's task or use an available Notes UI workflow. Never claim a textual checkbox is a native Notes checklist.
+Body replacement and append support plain text and supported basic formatting. A checklist line is `[ ] item` or `[x] item`. Those become placeholder divs in the AppleScript HTML write. Native circles are a second pass through the installed shortcut `Pome Notes Checklists`, run with `shortcuts run` and no Shortcuts window. If `checklist_conversion.status` is `placeholders_retained`, tell the user the lines were saved as text and that `pm setup notes-shortcut` is the one-time import. Do not launch Shortcuts, do not import a shortcut file yourself, and do not write `NoteStore.sqlite`. The backend still rejects tables, attachments, native checklist markup inside HTML, and unrecognized rich markup. A title-only change can remain available for an otherwise editable rich note because it does not rewrite the body. AppleScript readback does not show checked state on a native circle.
 
 ## Folders, export, and deletion
 

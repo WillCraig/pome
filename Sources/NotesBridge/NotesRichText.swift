@@ -4,11 +4,10 @@ import Foundation
 /// `notes_update_note`, or `notes_append_note`. Those tools keep the existing
 /// plain-text and basic-HTML contract.
 ///
-/// `basicHTML` is only the fragment the current AppleScript body whitelist can
-/// carry. Checklists, tables, and images are omitted from that HTML and reported
-/// separately. `markdown` is the same document rewritten for Notes' Shortcuts
-/// "Interpret as Markdown" parameter. Whether that parameter creates native
-/// checklists was not verified live; see `docs/research/notes-rich-text.md`.
+/// `basicHTML` is the fragment the AppleScript body whitelist can carry.
+/// Checklist rows are placeholder lines, `<div>[ ] …</div>` and `<div>[x] …</div>`,
+/// in document order. Tables and images stay out of that HTML. `markdown` keeps
+/// `- [ ]` / `- [x]` for the shortcut's Interpret as Markdown action.
 enum NotesRichText {
     static func plan(markdown source: String) -> NotesRichTextPlan {
         let document = parse(source)
@@ -90,9 +89,13 @@ struct NotesRichDocument: Equatable {
     var blocks: [NotesRichBlock]
 }
 
-struct NotesChecklistItem: Equatable {
-    var text: String
-    var checked: Bool
+public struct NotesChecklistItem: Equatable {
+    public var text: String
+    public var checked: Bool
+    public init(text: String, checked: Bool) {
+        self.text = text
+        self.checked = checked
+    }
 }
 
 struct NotesRichOmission: Equatable {
@@ -138,8 +141,6 @@ private func omissions(in document: NotesRichDocument) -> [NotesRichOmission] {
     var counts: [String: Int] = [:]
     for block in document.blocks {
         switch block {
-        case .checklist:
-            counts["checklist", default: 0] += 1
         case .table:
             counts["table", default: 0] += 1
         case .image:
@@ -228,7 +229,10 @@ private func renderBasicHTML(_ document: NotesRichDocument) -> String {
             }
             chunks.append(rows.joined(separator: "\n"))
             index += 1
-        case .checklist, .table, .image:
+        case .checklist(let checked, let inlines):
+            chunks.append(NotesPlaceholder.placeholderDiv(text: plainText(inlines), checked: checked))
+            index += 1
+        case .table, .image:
             index += 1
         }
     }

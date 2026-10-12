@@ -1,6 +1,7 @@
 import Foundation
 import Darwin
 import AppleBridge
+import NotesBridge
 import PomeCore
 
 @main
@@ -47,6 +48,9 @@ struct PomeCLI {
             case "request-access":
                 let domain = try accessDomain(arguments)
                 return emit(try runtime(mode).call(name: "pome_request_access", arguments: ["domain": .string(domain)]))
+            case "setup":
+                guard arguments == ["notes-shortcut"] else { return usage() }
+                return emit(setupNotesShortcut())
             case "call":
                 guard let tool = arguments.first else { return usage() }
                 let payload = try callPayload(Array(arguments.dropFirst()))
@@ -58,6 +62,49 @@ struct PomeCLI {
             return emit(error.result())
         } catch {
             return emit(ToolError(code: "invalid_input", message: "Cannot read a valid UTF-8 JSON argument object.").result())
+        }
+    }
+
+    private func setupNotesShortcut() -> JSONValue {
+        let directory = FileManager.default.homeDirectoryForCurrentUser
+            .appendingPathComponent("Library/Application Support/pome", isDirectory: true)
+        switch NotesShortcutStatus.currentPresence() {
+        case .installed:
+            return .object([
+                "ok": .bool(true),
+                "shortcut_name": .string(NotesShortcutStatus.name),
+                "status": .string(NotesShortcutPresence.installed.rawValue),
+                "opened_shortcuts": .bool(false),
+                "message": .string("Pome Notes Checklists is already installed. Shortcuts.app was not opened.")
+            ])
+        case .unknown:
+            return ToolError(
+                code: "shortcut_status_unknown",
+                message: "shortcuts list did not finish, so setup did not open Shortcuts.app. Run pm doctor again when shortcuts list works."
+            ).result()
+        case .notInstalled:
+            do {
+                let file = try NotesShortcutSetup.prepareImport(directory: directory) { url in
+                    let process = Process()
+                    process.executableURL = URL(fileURLWithPath: "/usr/bin/open")
+                    process.arguments = [url.path]
+                    try process.run()
+                    process.waitUntilExit()
+                    guard process.terminationStatus == 0 else {
+                        throw ShortcutOpenFailure()
+                    }
+                }
+                return .object([
+                    "ok": .bool(true),
+                    "shortcut_name": .string(NotesShortcutStatus.name),
+                    "status": .string(NotesShortcutPresence.notInstalled.rawValue),
+                    "opened_shortcuts": .bool(true),
+                    "shortcut_path": .string(file.path),
+                    "message": .string("Shortcuts.app is opening so you can add Pome Notes Checklists. This is the only setup step that opens Shortcuts. Click Add Shortcut. If macOS warns that the shortcut is unsigned, confirm the add. Do not run it from the app. Then run pm doctor, which checks the name with shortcuts list. The first later conversion may ask Shortcuts for permission to control Notes. Default Notes use, without this command, stays the one Automation prompt.")
+                ])
+            } catch {
+                return ToolError(code: "shortcut_import_failed", message: "Could not open the bundled shortcut in Shortcuts.app. No note was changed.").result()
+            }
         }
     }
 
@@ -113,6 +160,7 @@ struct PomeCLI {
           tools
           call <tool> [--json '{...}' | --file <path> | --file -]
           request-access [--domain calendar|reminders|all]
+          setup notes-shortcut
           serve
         """
         FileHandle.standardError.write(Data((message + "\n").utf8))
@@ -159,6 +207,8 @@ struct PomeCLI {
             if byte.isEmpty || byte[0] == 10 { return }
         }
     }
+
+    private struct ShortcutOpenFailure: Error {}
 
     private func rpcError(_ id: JSONValue?, code: Int, message: String) -> JSONValue {
         .object([

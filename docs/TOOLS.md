@@ -817,7 +817,7 @@ Patch an event. Omitted fields stay unchanged; null clears nullable fields. Recu
 
 ## notes_append_note
 
-Append text/basic HTML to a plain/basic note. Body edits reject protected notes, attachments, native checklists/tables, and unknown markup; native rich-content fidelity is not guaranteed.
+Append text/basic HTML to a plain/basic note. Checklist lines are [ ] / [x] placeholders and are converted only when the Pome shortcut is installed. Body edits reject protected notes, attachments, tables, and unknown markup.
 
 ```json
 {
@@ -828,7 +828,7 @@ Append text/basic HTML to a plain/basic note. Body edits reject protected notes,
       "type": "string"
     },
     "body_text": {
-      "description": "Plain text escaped safely into Notes HTML.",
+      "description": "Plain text escaped into Notes HTML. A line that is `[ ] item` or `[x] item`, or a Markdown task line, is a checklist placeholder.",
       "type": "string"
     },
     "dry_run": {
@@ -905,7 +905,7 @@ Create a Notes folder in an explicit account, optionally nested.
 
 ## notes_create_note
 
-Create a note in an explicit folder; content can be plain text or Notes HTML.
+Create a note in an explicit folder. The body is AppleScript HTML. Checklist lines are stored as [ ] / [x] placeholders, then converted by the optional Pome Notes Checklists shortcut when it is installed.
 
 ```json
 {
@@ -916,7 +916,7 @@ Create a note in an explicit folder; content can be plain text or Notes HTML.
       "type": "string"
     },
     "body_text": {
-      "description": "Plain text escaped safely into Notes HTML.",
+      "description": "Plain text escaped into Notes HTML. A line that is `[ ] item` or `[x] item`, or a Markdown task line, is a checklist placeholder.",
       "type": "string"
     },
     "dry_run": {
@@ -1224,7 +1224,7 @@ Rename a Notes folder.
 
 ## notes_update_note
 
-Rename or replace plain/basic note content, guarded by an optional modified timestamp. Body edits reject attachments, native checklists/tables, and unknown markup. Title-only updates use the name property.
+Rename or replace plain/basic note content, guarded by an optional modified timestamp. Checklist lines are [ ] / [x] placeholders and are converted only when the Pome shortcut is installed. Body edits reject attachments, tables, and unknown markup. Title-only updates use the name property.
 
 ```json
 {
@@ -1235,7 +1235,7 @@ Rename or replace plain/basic note content, guarded by an optional modified time
       "type": "string"
     },
     "body_text": {
-      "description": "Plain text escaped safely into Notes HTML.",
+      "description": "Plain text escaped into Notes HTML. A line that is `[ ] item` or `[x] item`, or a Markdown task line, is a checklist placeholder.",
       "type": "string"
     },
     "dry_run": {

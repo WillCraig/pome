@@ -6,7 +6,7 @@ Investigation for [issue #19](https://github.com/WillCraig/pome/issues/19), on m
 - **Apple-shipped metadata.** Files inside `/System/Applications/Notes.app` on this Mac (the sdef, the App Intents extract, and user-facing strings in the Notes binary). These are Apple's, but they are not a public developer article, and a parameter's presence is not a live success.
 - **Observed here.** What this session actually did. Live creation of a scratch note did not succeed; see [Live session](#live-session).
 
-Pome still refuses native checklists, tables, and attachments on body writes. That guard is unchanged. How a Shortcuts or App Intents path would be installed, which apps it opens, and which permission prompts it adds is recorded in [notes-setup-permissions.md](notes-setup-permissions.md).
+How a Shortcuts or App Intents path is installed, which apps it opens, and which permission prompts it adds is recorded in [notes-setup-permissions.md](notes-setup-permissions.md). The product decision after this investigation is in [Decision](#decision) below. Tables, images, and native checklist markup inside HTML are still refused. Checklist lines are written as `[ ]` / `[x]` placeholders and converted only when the optional shortcut is installed.
 
 ## Sources
 
@@ -130,9 +130,13 @@ No TCC log line for `kTCCServiceAppleEvents` was recorded during these attempts,
 
 Because of that, these were **not** observed on a real note: HTML heading/list/table/checklist import, Interpret as Markdown, Append Checklist Item, toggling `checked`, or attachment creation. No scratch note remains.
 
+## Decision
+
+Edits stay on `body_text` and `body_html`. `NotesRichText` and `NotesPlaceholder` turn `- [ ]` / `- [x]` and bare `[ ]` / `[x]` lines into placeholder divs inside that HTML. A second pass, only when `shortcuts list` shows `Pome Notes Checklists`, runs `shortcuts run` once per following step: Append Checklist Item, then Set Checklist Items Checked when the marker was `[x]`, or Append to Note with Interpret as Markdown for a later plain line. Rich HTML stays on AppleScript append so document order is preserved. If the shortcut is absent, the placeholders remain and the result says so. Reading native checklist state back from `NoteStore.sqlite` is a follow-up, not this change. Pome does not write that database.
+
 ## Recommended agent design
 
-Keep today's tools as they are. Add a separate write path later, rather than overloading `body_html`.
+The list below is the investigation's candidate. The Decision section is what shipped. The candidate was:
 
 1. Agents write a small Markdown subset: `#` / `##` / `###`, `**bold**`, `*italic*`, `~~strike~~`, `` `code` ``, fenced code, `-` lists, `1.` lists, `> quotes`, `[label](https://...)`, GFM tables, and `- [ ]` / `- [x]` items.
 2. Pome turns that into a plan (`NotesRichText.plan` is the experimental version):
@@ -143,7 +147,7 @@ Keep today's tools as they are. Add a separate write path later, rather than ove
 4. For dashed lists, underline, emphasis colors, and "apply style to the current selection," tell the agent the Notes UI is required. Do not script Shift-Command-L unless the user has granted Accessibility and expects Notes to come forward.
 5. Do not write `NoteStore.sqlite`. Do not claim a local save has synced.
 
-`Sources/NotesBridge/NotesRichText.swift` implements step 2 as a pure function. It is not called from the CLI. Tests cover the split between HTML and checklist items. They do not talk to Notes.
+`NotesRichText.plan` stays a test-only Markdown splitter. Production checklist lines go through `NotesPlaceholder`, which writes the placeholder divs the Decision describes. Those tests do not talk to Notes.
 
 ## Reminders, briefly
 

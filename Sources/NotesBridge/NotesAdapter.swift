@@ -213,19 +213,7 @@ func normalizeResponse(operation: String, request: [String: NotesValue], respons
 }
 
 private func textToHTML(_ value: String) -> String {
-    value.replacingOccurrences(of: "\r\n", with: "\n").replacingOccurrences(of: "\r", with: "\n").split(separator: "\n", omittingEmptySubsequences: false).map { line in
-        let escaped = htmlEscape(String(line))
-        return "<div>" + (escaped.isEmpty ? "<br>" : escaped) + "</div>"
-    }.joined(separator: "\n")
-}
-
-private func htmlEscape(_ value: String) -> String {
-    value.replacingOccurrences(of: "&", with: "&amp;")
-        .replacingOccurrences(of: "<", with: "&lt;")
-        .replacingOccurrences(of: ">", with: "&gt;")
-        .replacingOccurrences(of: "\"", with: "&quot;")
-        .replacingOccurrences(of: "'", with: "&#x27;")
-        .replacingOccurrences(of: "\t", with: "&#9;")
+    NotesPlaceholder.html(fromPlainText: value)
 }
 
 private func normalizeExpectedModified(_ value: String) throws -> String {

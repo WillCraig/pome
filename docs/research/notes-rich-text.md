@@ -6,7 +6,7 @@ Investigation for [issue #19](https://github.com/WillCraig/pome/issues/19), on m
 - **Apple-shipped metadata.** Files inside `/System/Applications/Notes.app` on this Mac (the sdef, the App Intents extract, and user-facing strings in the Notes binary). These are Apple's, but they are not a public developer article, and a parameter's presence is not a live success.
 - **Observed here.** What this session actually did. Live creation of a scratch note did not succeed; see [Live session](#live-session).
 
-Pome still refuses native checklists, tables, and attachments on body writes. That guard is unchanged.
+Pome still refuses native checklists, tables, and attachments on body writes. That guard is unchanged. How a Shortcuts or App Intents path would be installed, which apps it opens, and which permission prompts it adds is recorded in [notes-setup-permissions.md](notes-setup-permissions.md).
 
 ## Sources
 

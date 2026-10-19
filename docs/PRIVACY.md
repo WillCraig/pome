@@ -1,6 +1,6 @@
 # Data and permissions
 
-`"$HOME/.local/bin/pm"` runs on your Mac. Calendar and Reminders use EventKit in that process. Notes uses embedded AppleScript against the Notes app. The command works with the accounts already signed in to macOS. It does not request or store an Apple ID password, use private Notes databases, or install a public service. It does not need Python or a second helper.
+`"$HOME/.local/bin/pm"` runs on your Mac. Calendar and Reminders use EventKit in that process. Contacts uses Apple's Contacts framework in that process; contact listings are capped per call and the Contacts note field is never fetched. Notes uses embedded AppleScript against the Notes app. The command works with the accounts already signed in to macOS. It does not request or store an Apple ID password, use private Notes databases, or install a public service. It does not need Python or a second helper.
 
 ## What leaves the Mac
 
@@ -15,6 +15,7 @@ Place lookup and directions send the query text, the caller-supplied region, and
 | Layer | What it controls |
 | --- | --- |
 | macOS Calendar/Reminders privacy access | Whether this signed binary may read and write the EventKit stores |
+| macOS Contacts privacy access | Whether this signed binary may read and write the Contacts store |
 | macOS Automation permission for Notes | Whether the invoking process may script Notes |
 | Package `read-only` / `read-write` / `full` mode | Which operation classes the CLI or MCP server accepts |
 | Agent computer connection | Whether the agent can run local work on this Mac |

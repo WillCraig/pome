@@ -84,8 +84,17 @@ func semanticValidation(name: String, arguments: [String: JSONValue]) throws {
     if name == "notes_append_note" && arguments["body_text"] == nil && arguments["body_html"] == nil {
         throw ToolError(code: "invalid_argument", message: "Append requires body_text or body_html.")
     }
+    if name == "contacts_create_contact" {
+        let identified = ["given_name", "family_name", "organization"].contains { key in
+            if case .string(let value) = arguments[key] { return !value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+            return false
+        }
+        if !identified {
+            throw ToolError(code: "invalid_argument", message: "Create requires given_name, family_name, or organization.")
+        }
+    }
     if name.contains("_update_") {
-        var selectors: Set<String> = ["event_id", "occurrence_start", "span", "reminder_id", "note_id", "folder_id", "calendar_id", "list_id", "dry_run", "request_id", "expected_modified"]
+        var selectors: Set<String> = ["event_id", "occurrence_start", "span", "reminder_id", "note_id", "folder_id", "calendar_id", "list_id", "contact_id", "dry_run", "request_id", "expected_modified"]
         if name == "calendar_update_event" { selectors.remove("calendar_id") }
         else if name == "reminders_update_reminder" { selectors.remove("list_id") }
         if arguments.keys.allSatisfy({ selectors.contains($0) }) {

@@ -67,8 +67,8 @@ struct PomeCLI {
 
     private func accessDomain(_ arguments: [String]) throws -> String {
         if arguments.isEmpty { return "all" }
-        guard arguments.count == 2, arguments[0] == "--domain", ["calendar", "reminders", "all"].contains(arguments[1]) else {
-            throw ToolError(code: "invalid_input", message: "--domain must be calendar, reminders, or all.")
+        guard arguments.count == 2, arguments[0] == "--domain", ["calendar", "reminders", "contacts", "all"].contains(arguments[1]) else {
+            throw ToolError(code: "invalid_input", message: "--domain must be calendar, reminders, contacts, or all.")
         }
         return arguments[1]
     }
@@ -112,7 +112,7 @@ struct PomeCLI {
           doctor
           tools
           call <tool> [--json '{...}' | --file <path> | --file -]
-          request-access [--domain calendar|reminders|all]
+          request-access [--domain calendar|reminders|contacts|all]
           serve
         """
         FileHandle.standardError.write(Data((message + "\n").utf8))

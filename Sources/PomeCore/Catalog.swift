@@ -124,7 +124,7 @@ private func add(_ name: String, _ description: String, _ properties: [String: J
 func loadCatalog() -> [String: ToolDefinition] {
     if !catalog.isEmpty { return catalog }
     add("pome_health", "Inspect local setup, safety mode, and native permission status without prompting or reading personal data.", backend: "local")
-    add("pome_request_access", "Explicitly request macOS Calendar/Reminders permission. Requests each domain in its own helper process, skips granted access, and verifies saved status. May display separate system prompts; call only during user-authorized setup.", ["domain": string(enum: ["calendar", "reminders", "all"])], required: ["domain"], access: "permission")
+    add("pome_request_access", "Explicitly request macOS Calendar, Reminders, or Contacts permission. Calendar and Reminders are each requested in their own helper process and Contacts in-process; granted access is skipped and saved status is verified. all means Calendar and Reminders only; request contacts separately. May display separate system prompts; call only during user-authorized setup.", ["domain": string(enum: ["calendar", "reminders", "contacts", "all"])], required: ["domain"], access: "permission")
     add("calendar_sources", "Discover account/source IDs for calendars or reminder lists.", ["domain": string(enum: ["calendar", "reminders", "all"], default: "calendar")])
     add("calendar_list_calendars", "Discover calendars, their source/account, and write capabilities.")
     for (prefix, entity, key) in [("calendar", "calendar", "calendar_id"), ("reminders", "list", "list_id")] {
@@ -212,6 +212,55 @@ func loadCatalog() -> [String: ToolDefinition] {
         "departure": timestampSchema,
         "arrival": timestampSchema
     ], required: ["origin_latitude", "origin_longitude", "destination_latitude", "destination_longitude"], backend: "mapkit")
+
+    func labeledValues(_ description: String, maxItems: Int64, valueMaxLength: Int) -> JSONValue {
+        .object([
+            "type": .array([.string("array"), .string("null")]),
+            "maxItems": .int(maxItems),
+            "items": obj(["label": string(maxLength: 100), "value": string(minLength: 1, maxLength: valueMaxLength)], required: ["value"]),
+            "description": .string(description + " null or [] clears on update.")
+        ])
+    }
+    let contactFields: [String: JSONValue] = [
+        "given_name": string("Given (first) name. null clears on update.", nullable: true, maxLength: 1000),
+        "family_name": string("Family (last) name. null clears on update.", nullable: true, maxLength: 1000),
+        "middle_name": string(nullable: true, maxLength: 1000),
+        "name_prefix": string(nullable: true, maxLength: 200),
+        "name_suffix": string(nullable: true, maxLength: 200),
+        "nickname": string(nullable: true, maxLength: 1000),
+        "organization": string(nullable: true, maxLength: 1000),
+        "job_title": string(nullable: true, maxLength: 1000),
+        "department": string(nullable: true, maxLength: 1000),
+        "contact_type": string(enum: ["person", "organization"]),
+        "birthday": string("YYYY-MM-DD, or --MM-DD when the year is unknown. null clears on update.", nullable: true, maxLength: 20),
+        "emails": labeledValues("Email addresses with an optional label such as home or work.", maxItems: 20, valueMaxLength: 500),
+        "phone_numbers": labeledValues("Phone numbers with an optional label such as mobile, home, or work.", maxItems: 20, valueMaxLength: 100),
+        "postal_addresses": .object([
+            "type": .array([.string("array"), .string("null")]),
+            "maxItems": .int(10),
+            "items": obj([
+                "label": string(maxLength: 100),
+                "street": string(maxLength: 1000),
+                "city": string(maxLength: 1000),
+                "state": string(maxLength: 1000),
+                "postal_code": string(maxLength: 1000),
+                "country": string(maxLength: 1000)
+            ]),
+            "description": .string("Postal addresses; each needs a street, city, state, postal_code, or country. null or [] clears on update.")
+        ]),
+        "urls": labeledValues("URLs with an optional label.", maxItems: 20, valueMaxLength: 2000)
+    ]
+    add("contacts_list_contacts", "List or search contacts in one bounded page. Results are always capped: limit is at most 100 and has_more says whether to page with offset. query matches contact names, or name/organization fields when group_id also filters the page. Returns no contact notes, photos, relations, or social profiles.", [
+        "query": string("Name search text.", maxLength: 200),
+        "group_id": idSchema,
+        "limit": integer(minimum: 1, maximum: 100, default: 50),
+        "offset": integer(minimum: 0, maximum: 100000, default: 0)
+    ], backend: "contacts")
+    add("contacts_get_contact", "Read one contact by exact ID from contacts_list_contacts.", ["contact_id": idSchema], required: ["contact_id"], backend: "contacts")
+    add("contacts_list_groups", "Discover contact group IDs and names for use as a contacts_list_contacts filter. Group membership and group edits are not supported here.", backend: "contacts")
+    add("contacts_create_contact", "Create a contact in the default Contacts account. Requires given_name, family_name, or organization. Contact notes and photos are not supported.", contactFields, access: "write", backend: "contacts")
+    add("contacts_update_contact", "Patch a contact by exact ID. Omitted fields stay unchanged; null clears a nullable field and null or [] clears a list field. Contact notes and photos are not supported.", merge(["contact_id": idSchema], contactFields), required: ["contact_id"], access: "write", backend: "contacts")
+    add("contacts_delete_contact", "Delete a contact by exact ID. Requires full mode.", ["contact_id": idSchema], required: ["contact_id"], access: "delete", backend: "contacts")
     return catalog
 }
 

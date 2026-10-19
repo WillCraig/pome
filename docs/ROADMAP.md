@@ -42,8 +42,8 @@ Two Notes issues have no branch: [#22](https://github.com/WillCraig/pome/issues/
 
 ## Still open
 
-- [ ] **Contacts.** [#2](https://github.com/WillCraig/pome/issues/2). No `contacts_*` tool is in the catalog and no Contacts bridge is on the default branch. The issue was closed as completed in a bulk close on 2026-10-06 with no merge and no linked pull request; it was reopened on 2026-10-19.
-- [ ] **Mail.** [#3](https://github.com/WillCraig/pome/issues/3). Same correction as Contacts. A Mail automation path also needs its own `NSAppleEventsUsageDescription` text in `native/Info.plist`, which names Notes only today.
+- [ ] **Contacts.** [#2](https://github.com/WillCraig/pome/issues/2). **Committed, not implemented.** In scope as of 2026-10-19. No `contacts_*` tool is in the catalog and no Contacts bridge is on the default branch. The issue was closed as completed in a bulk close on 2026-10-06 with no merge and no linked pull request; it was reopened on 2026-10-19.
+- [ ] **Mail.** [#3](https://github.com/WillCraig/pome/issues/3). **Committed, not implemented**, same as Contacts. A Mail automation path also needs its own `NSAppleEventsUsageDescription` text in `native/Info.plist`, which names Notes only today.
 - [ ] **Public documentation pass.** [#6](https://github.com/WillCraig/pome/issues/6). README, capabilities, privacy, setup, and the skill must describe what the catalog ships. The README tagline stays as written in `docs/VOICE.md`.
 - [ ] **Public release.** [#7](https://github.com/WillCraig/pome/issues/7). Notarization is a blocker here, not a polish item: macOS 26 reportedly will not raise EventKit prompts for an ad-hoc signed binary. The binary is ad-hoc signed today, has no Developer ID, and copying it to another Mac is outside the current setup (`docs/SETUP.md`, `docs/VALIDATION.md`).
 - [ ] **Demo site for Contacts and Mail.** [#16](https://github.com/WillCraig/pome/issues/16). Blocked until those tools ship.
@@ -77,7 +77,7 @@ The previous revision was written on 2026-10-06 against `b12da70`, when the defa
 
 [#27](https://github.com/WillCraig/pome/issues/27), written 2026-10-15, sets the current thesis: Calendar is the open gap for local agents, because Hermes Agent and OpenClaw both ship Reminders and Notes skills but neither ships Apple Calendar. The former leading Apple MCP project is archived, and the cheapest path to a user is a public, notarized, one-install release.
 
-That supersedes the earlier Contacts, then Mail, then Maps ordering. Contacts and Mail are open issues, not commitments this file makes. Whether they are built or formally cut is an owner decision recorded on #2 and #3.
+That supersedes the earlier Contacts, then Mail, then Maps ordering. It is a statement about sequencing, not scope: Contacts and Mail are committed features and stay in the program ([#2](https://github.com/WillCraig/pome/issues/2), [#3](https://github.com/WillCraig/pome/issues/3)). #27 only orders the public-facing work around Calendar first.
 
 ## Acceptance notes
 

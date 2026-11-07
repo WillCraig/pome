@@ -76,6 +76,28 @@ final class ContactsTests: XCTestCase {
         ], store: store)
         XCTAssertEqual(unnamed["error"]?["code"], .string("invalid_argument"))
         XCTAssertEqual(store.created.count, 1)
+        let company = contactsResult(operation: "contacts_create_contact", arguments: [
+            "organization": .string("Example Org")
+        ], store: store)
+        XCTAssertEqual(company["contact"]?["contact_type"], .string("organization"))
+        XCTAssertEqual(company["contact"]?["given_name"], .null)
+        let named = contactsResult(operation: "contacts_create_contact", arguments: [
+            "given_name": .string("Dana"), "organization": .string("Example Org")
+        ], store: store)
+        XCTAssertEqual(named["contact"]?["contact_type"], .string("person"))
+    }
+
+    func testBirthdayStringFormatsYearWithoutAnObjectSpecifier() {
+        var components = DateComponents()
+        components.year = 2024
+        components.month = 2
+        components.day = 29
+        XCTAssertEqual(birthdayString(components), "2024-02-29")
+        components.year = nil
+        XCTAssertEqual(birthdayString(components), "--02-29")
+        XCTAssertNil(parseBirthday("2025-02-30"))
+        XCTAssertEqual(parseBirthday("--02-29")?.month, 2)
+        XCTAssertNil(parseBirthday("--02-29")?.year)
     }
 
     func testUpdatePatchesOnlySuppliedFieldsAndNullClears() {

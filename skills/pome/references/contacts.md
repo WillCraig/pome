@@ -4,7 +4,7 @@ Search first with `contacts_list_contacts`. Pass `query` for a name search and p
 
 ## Creating and editing
 
-`contacts_create_contact` needs a write-capable mode and at least one of `given_name`, `family_name`, or `organization`. New contacts are saved in the default Contacts account on this Mac; there is no account or container argument. If the account matters and it is not the default, say so and leave the change in the Contacts app.
+`contacts_create_contact` needs a write-capable mode and at least one of `given_name`, `family_name`, or `organization`. A create that sets `organization` and neither name is stored as `contact_type` `organization`. Pass `contact_type` when you want the other choice. New contacts are saved in the default Contacts account on this Mac; there is no account or container argument. If the account matters and it is not the default, say so and leave the change in the Contacts app.
 
 Patch with `contacts_update_contact` using the returned `contact_id`. Omitted fields stay unchanged. Pass `null` to clear a name, organization, job, or birthday field, and `null` or `[]` to clear `emails`, `phone_numbers`, `postal_addresses`, or `urls`. Replacing a list field replaces the whole list, so fetch the contact first and send back every entry you mean to keep, with its label. `birthday` is `YYYY-MM-DD`, or `--MM-DD` when the year is unknown. Deleting with `contacts_delete_contact` needs `full` mode and the exact ID.
 

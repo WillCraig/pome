@@ -107,8 +107,9 @@ public final class Runtime: @unchecked Sendable {
         catch let error as ToolError { permission = error.result() }
         catch { permission = ToolError(code: "eventkit_error", message: error.localizedDescription).result() }
         if let contacts = try? backend.call(backend: "contacts", operation: "contacts_status", arguments: [:]),
-           let entry = contacts["permissions"]?.object?["contacts"],
-           var object = permission.object, var permissions = object["permissions"]?.object {
+           let entry = contacts["permissions"]?.object?["contacts"] {
+            var object = permission.object ?? [:]
+            var permissions = object["permissions"]?.object ?? [:]
             permissions["contacts"] = entry
             object["permissions"] = .object(permissions)
             permission = .object(object)

@@ -241,7 +241,14 @@ public struct ContactPatch: Equatable, Sendable {
     }
 
     public func makeRecord() -> ContactRecord {
-        applying(to: ContactRecord())
+        var record = applying(to: ContactRecord())
+        if case .absent = contactType,
+           record.givenName == nil,
+           record.familyName == nil,
+           record.organization != nil {
+            record.contactType = "organization"
+        }
+        return record
     }
 
     private static func apply(_ field: ContactField<String>, to target: inout String?) {
@@ -539,7 +546,7 @@ func parseBirthday(_ text: String) -> DateComponents? {
 func birthdayString(_ components: DateComponents?) -> String? {
     guard let components, let month = components.month, let day = components.day else { return nil }
     let tail = String(format: "%02d-%02d", month, day)
-    if let year = components.year { return String(format: "%04d-%@", year, tail) }
+    if let year = components.year { return String(format: "%04d", year) + "-" + tail }
     return "--" + tail
 }
 

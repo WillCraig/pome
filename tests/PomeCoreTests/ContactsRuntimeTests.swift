@@ -109,6 +109,23 @@ final class ContactsRuntimeTests: XCTestCase {
         XCTAssertFalse(calls.contains { $0.1.hasPrefix("contacts_list") || $0.1 == "contacts_get_contact" })
     }
 
+    func testHealthKeepsContactsStatusWhenEventKitStatusFails() throws {
+        let runtime = try makeRuntime(mode: "read-only") { backend, operation, _ in
+            if backend == "contacts" {
+                XCTAssertEqual(operation, "contacts_status")
+                return Self.contactsStatus("denied")
+            }
+            throw ToolError(code: "eventkit_error", message: "Calendar status failed.")
+        }
+        let health = runtime.call(name: "pome_health", arguments: [:])
+        XCTAssertEqual(health["ok"], .bool(true))
+        XCTAssertEqual(health["permission_status"]?["ok"], .bool(false))
+        XCTAssertEqual(health["permission_status"]?["error"]?["code"], .string("eventkit_error"))
+        XCTAssertEqual(health["permission_status"]?["permissions"]?["contacts"]?["status"], .string("denied"))
+        XCTAssertEqual(health["permission_status"]?["permissions"]?["contacts"]?["full_access"], .bool(false))
+        XCTAssertFalse(calls.contains { $0.1.hasPrefix("contacts_list") || $0.1 == "contacts_get_contact" })
+    }
+
     private func makeRuntime(mode: String, handler: @escaping (String, String, [String: JSONValue]) throws -> JSONValue) throws -> Runtime {
         let box = ContactsCallBox()
         box.record = { self.calls.append(($0, $1, $2)) }

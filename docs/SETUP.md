@@ -90,6 +90,8 @@ For that destination, an existing skill is backed up under `~/.grok/skill-backup
 
 For Grok Bot, give it [skills/pome/SKILL.md](../skills/pome/SKILL.md) and ask it to save a private `pome` skill, as described in [GROK.md](GROK.md). That file is self-contained and resolves the binary under the logged-in account's `$HOME`. The bot can use it only when that chat is allowed to run commands on this Mac. The binary has to be installed first.
 
+Hermes Agent and OpenClaw use the same `skills/pome` directory. Fresh-Mac steps, including Calendar authorization before the first event write, are in [HERMES.md](HERMES.md) and [OPENCLAW.md](OPENCLAW.md). Those guides do not grant permission by copying the skill.
+
 ## Local MCP clients
 
 The server speaks MCP on stdin/stdout only:

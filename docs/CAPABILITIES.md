@@ -1,6 +1,6 @@
 # Capability boundaries
 
-The current machine-readable catalog from `"$HOME/.local/bin/pm" tools` is the authoritative tool/schema list. [TOOLS.md](TOOLS.md) describes that catalog for humans. This table describes the package's intended automation surface and the native app features that still need the Apple UI.
+The current machine-readable catalog from `"$HOME/.local/bin/pm" tools` is the authoritative tool/schema list. On this tree it is 38 tools: 11 Calendar, 10 Reminders, 13 Notes, 2 Maps, and the two setup tools `pome_health` and `pome_request_access`. Contacts and Mail are not registered. [TOOLS.md](TOOLS.md) describes that catalog for humans. This table describes the package's intended automation surface and the native app features that still need the Apple UI.
 
 | Area | Structured operations | Boundary |
 | --- | --- | --- |

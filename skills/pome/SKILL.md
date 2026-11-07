@@ -1,6 +1,6 @@
 ---
 name: pome
-description: Use Apple Calendar, Reminders, Notes, and Maps on the connected Mac. Use for personal planning, task capture, note editing, place lookup, directions, and coordination when this chat can run commands on that Mac.
+description: Use Apple Calendar, Reminders, Notes, and Maps on the connected Mac. Start with Calendar. Use for personal planning, task capture, note editing, place lookup, directions, and coordination when this chat can run commands on that Mac.
 ---
 
 Use Pome's Swift binary installed at `"$HOME/.local/bin/pm"` to access Calendar, Reminders, Notes, and Maps. Resolve it in the shell so `$HOME` is the logged-in account. A command the agent can run first: `test -x "$HOME/.local/bin/pm"`. For a custom installation, use the user's configured `POME_BIN` path instead. The bundled `scripts/pm` launcher resolves `${POME_BIN:-$HOME/.local/bin/pm}` and forwards arguments unchanged. Apple's apps and macOS own iCloud sync. This is not the full Apple UI.
@@ -18,14 +18,14 @@ Put `--mode` before the subcommand. The default is `read-only`. `POME_MODE` sets
 ```sh
 "$HOME/.local/bin/pm" doctor
 "$HOME/.local/bin/pm" call calendar_list_calendars --json '{}'
-"$HOME/.local/bin/pm" --mode read-write call reminders_create_reminder --json '{"list_id":"REPLACE_WITH_LIST_ID","title":"Book bike service","dry_run":true}'
+"$HOME/.local/bin/pm" --mode read-write call calendar_create_event --json '{"calendar_id":"REPLACE_WITH_CALENDAR_ID","title":"Dentist","start":"2026-10-08T15:00:00-04:00","end":"2026-10-08T15:30:00-04:00","time_zone":"America/New_York","dry_run":true}'
 ```
 
-`doctor` reports setup and permission status. It does not prompt and does not read app contents. The reminder command is only a preview until `list_id` comes from `reminders_list_lists`.
+`doctor` reports setup and permission status. It does not prompt and does not read app contents. The event command is only a preview until `calendar_id` comes from `calendar_list_calendars`. The timestamp is a placeholder; resolve the user's date in their timezone. Calendar is the first workflow. Use Reminders, Notes, or Maps when the request is about that app.
 
 Pass private or long content with `--file /absolute/path.json` or `--file -` (JSON on stdin). Do not put that content in the command string.
 
-`"$HOME/.local/bin/pm" tools` prints the catalog for all 38 tools. Use those schemas. Do not guess parameter names from another Apple server. Run `"$HOME/.local/bin/pm" request-access` only when the user asked to authorize this Mac, with `--domain calendar`, `reminders`, or `all`. Maps does not use that command. Place lookup and directions do not read this Mac's location.
+`"$HOME/.local/bin/pm" tools` prints the catalog for all 38 tools: 11 Calendar, 10 Reminders, 13 Notes, 2 Maps, and 2 setup tools. There is no Contacts or Mail tool. Use those schemas. Do not guess parameter names from another Apple server. Run `"$HOME/.local/bin/pm" request-access` only when the user asked to authorize this Mac, with `--domain calendar`, `reminders`, or `all`. Maps does not use that command. Place lookup and directions do not read this Mac's location.
 
 ## Resolve the request
 

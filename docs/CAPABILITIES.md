@@ -12,7 +12,7 @@ The current machine-readable catalog from `"$HOME/.local/bin/pm" tools` is the a
 | Reminders containers | List sources/lists; create, edit, delete supported lists | Existing writable sources; no account sign-in or smart-list rule administration |
 | Reminders tasks | Listing/search/get, create, patch, complete/reopen, move, delete | Returned IDs and list writability determine actual scope |
 | Reminder scheduling | Date-only or timed due dates, notes, URL, priority, supported alarms and recurrence | Saved data does not prove notification delivery; Apple's recurring-task behavior remains authoritative |
-| Advanced Reminders UI | — | Tags, subtasks, sections, smart lists, assignments, and native flags are not structured-write controls here |
+| Advanced Reminders UI | — | Tags, subtasks, sections, smart lists, assignments, and native flags are not structured-write controls here. The findings matrix is [research/reminders-capabilities.md](research/reminders-capabilities.md) |
 | Notes organization | Accounts/folders/metadata; create, rename, delete folders; move supported notes | AppleScript account/folder behavior applies; shared and protected content may fail |
 | Note text | Search/get, create, append or replace supported basic text/HTML, title-only updates, delete; HTML/text export | Body writes reject native checklists, tables, attachments, and unrecognized rich markup; title-only edits do not rewrite the body |
 | Note attachments | Metadata where Notes scripting exposes it | No attachment bytes, importing attachments, OCR of scans, or drawing edits |

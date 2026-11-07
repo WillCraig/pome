@@ -39,11 +39,14 @@ final class NotesPlaceholderTests: XCTestCase {
             NotesPlaceholder.payload(noteID: "x-coredata://store/ICNote/p1", text: "oat milk", kind: "checklist", state: "unchecked"),
             "x-coredata://store/ICNote/p1\noat milk\nchecklist\nunchecked\n"
         )
-        let sameTitle = "Grocery"
-        let first = NotesPlaceholder.payload(noteID: "x-coredata://store/ICNote/p1", text: sameTitle, kind: "checklist", state: "unchecked")
-        let second = NotesPlaceholder.payload(noteID: "x-coredata://store/ICNote/p2", text: sameTitle, kind: "checklist", state: "unchecked")
+        let title = "Grocery"
+        let first = NotesPlaceholder.payload(noteID: "x-coredata://store/ICNote/p1", text: "oat milk", kind: "checklist", state: "unchecked")
+        let second = NotesPlaceholder.payload(noteID: "x-coredata://store/ICNote/p2", text: "oat milk", kind: "checklist", state: "unchecked")
         XCTAssertNotEqual(first, second)
-        XCTAssertFalse(first.contains("Grocery"))
+        XCTAssertFalse(first.contains(title))
+        XCTAssertFalse(second.contains(title))
+        XCTAssertTrue(first.hasPrefix("x-coredata://store/ICNote/p1\n"))
+        XCTAssertTrue(second.hasPrefix("x-coredata://store/ICNote/p2\n"))
         XCTAssertNil(NotesShortcut.failureMessage(exitCode: 0, output: "ok", errorText: ""))
         XCTAssertEqual(
             NotesShortcut.failureMessage(exitCode: 1, output: "", errorText: "note_not_found"),

@@ -1,5 +1,7 @@
 # Set up the connected Mac
 
+A clean checkout builds with [INSTALL.md](INSTALL.md). Signing choices, including reports about macOS 26 and ad-hoc binaries, are in [SIGNING.md](SIGNING.md). This page is the permission and client setup that follows a successful build.
+
 ## Build and inspect
 
 Building uses the checkout. Running the tool does not. The installed command is `"$HOME/.local/bin/pm"`. It does not need this repo, Python, or a second helper.
@@ -13,7 +15,7 @@ macOS 14+ and Swift 6 command-line tools are required to build. Run these comman
 
 If Swift 6 or newer is unavailable, install Apple's Command Line Tools with `xcode-select --install`, finish Apple's installer, and rerun the build.
 
-`./scripts/build.sh` builds the release binary, ad-hoc signs it for this Mac, runs the native self-test, and copies it to `"$HOME/.local/bin/pm"`. It then installs or refreshes the local Codex skill as described below. Building and installing do not read or change Apple app contents, request permissions, or edit existing MCP registrations. There is no notarization, Developer ID, or GUI. Copying the binary to another Mac is outside this setup. Replacing the binary can change the privacy identity macOS associates with it, so run `doctor` again after a rebuild. The self-test does not read app data.
+`./scripts/build.sh` builds the release binary, ad-hoc signs it for this Mac, runs the native self-test, and copies it to `"$HOME/.local/bin/pm"`. It then installs or refreshes the local Codex skill as described below. `./scripts/build.sh --binary-only` stops after the binary, for a machine that will not use the Codex skill. Building and installing do not read or change Apple app contents, request permissions, or edit existing MCP registrations. There is no notarization, Developer ID, or GUI. Copying the binary to another Mac is outside this setup. Replacing the binary can change the privacy identity macOS associates with it, so run `doctor` again after a rebuild. The self-test does not read app data.
 
 `doctor` reports setup and permission status. It does not prompt and does not read Calendar, Reminders, or Notes contents. A successful build does not mean Notes Automation access is granted.
 

@@ -1,4 +1,5 @@
 import Foundation
+import NotesBridge
 import PomeCore
 
 /// Runs the installed shortcut. The process arguments are the shortcut name and file paths.
@@ -28,18 +29,16 @@ enum NotesShortcutRunner {
         let finished = DispatchSemaphore(value: 0)
         process.terminationHandler = { _ in finished.signal() }
         do { try process.run() }
-        catch { throw ShortcutRunFailure(message: "Could not start shortcuts.") }
+        catch { throw NotesShortcutFailure(message: "Could not start shortcuts.") }
         if finished.wait(timeout: .now() + 45) == .timedOut {
             process.terminate()
             _ = finished.wait(timeout: .now() + 2)
-            throw ShortcutRunFailure(message: "shortcuts run timed out.")
+            throw NotesShortcutFailure(message: "shortcuts run timed out.")
         }
-        guard process.terminationStatus == 0 else {
-            throw ShortcutRunFailure(message: "shortcuts run failed.")
+        let outputText = (try? String(contentsOf: output, encoding: .utf8)) ?? ""
+        let errorText = String(data: errors.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8) ?? ""
+        if let message = NotesShortcut.failureMessage(exitCode: process.terminationStatus, output: outputText, errorText: errorText) {
+            throw NotesShortcutFailure(message: message)
         }
     }
-}
-
-private struct ShortcutRunFailure: Error {
-    var message: String
 }

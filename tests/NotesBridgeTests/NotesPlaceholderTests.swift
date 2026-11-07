@@ -36,8 +36,18 @@ final class NotesPlaceholderTests: XCTestCase {
 
     func testPayloadIsFourLinesAndRollbackStripsTheTitleHeading() {
         XCTAssertEqual(
-            NotesPlaceholder.payload(noteTitle: "Grocery", text: "oat milk", kind: "checklist", state: "unchecked"),
-            "Grocery\noat milk\nchecklist\nunchecked\n"
+            NotesPlaceholder.payload(noteID: "x-coredata://store/ICNote/p1", text: "oat milk", kind: "checklist", state: "unchecked"),
+            "x-coredata://store/ICNote/p1\noat milk\nchecklist\nunchecked\n"
+        )
+        let sameTitle = "Grocery"
+        let first = NotesPlaceholder.payload(noteID: "x-coredata://store/ICNote/p1", text: sameTitle, kind: "checklist", state: "unchecked")
+        let second = NotesPlaceholder.payload(noteID: "x-coredata://store/ICNote/p2", text: sameTitle, kind: "checklist", state: "unchecked")
+        XCTAssertNotEqual(first, second)
+        XCTAssertFalse(first.contains("Grocery"))
+        XCTAssertNil(NotesShortcut.failureMessage(exitCode: 0, output: "ok", errorText: ""))
+        XCTAssertEqual(
+            NotesShortcut.failureMessage(exitCode: 1, output: "", errorText: "note_not_found"),
+            "note_not_found: the shortcut did not find a note with this id."
         )
         let stored = "<html><body><h1>A &amp; B</h1>\n<div>Old</div></body></html>"
         XCTAssertEqual(NotesPlaceholder.rollbackBody(storedHTML: stored, title: "A & B"), "<div>Old</div>")
@@ -56,8 +66,16 @@ final class NotesPlaceholderTests: XCTestCase {
         XCTAssertTrue(identifiers.contains("com.apple.Notes.CreateChecklistItemLinkAction"))
         XCTAssertTrue(identifiers.contains("com.apple.Notes.SetChecklistItemCheckedLinkActionv2"))
         XCTAssertTrue(identifiers.contains("com.apple.Notes.AppendToNoteLinkAction"))
-        XCTAssertFalse(NotesShortcut.bundledPlist.contains("tell application"))
+        XCTAssertTrue(identifiers.contains("is.workflow.actions.runapplescript"))
+        XCTAssertFalse(identifiers.contains("is.workflow.actions.filter.notes"))
+        XCTAssertFalse(NotesShortcut.bundledPlist.contains("<string>Name</string>"))
         XCTAssertFalse(NotesShortcut.bundledPlist.contains("NoteStore"))
+        XCTAssertFalse(NotesShortcut.lookupScript.contains("do shell script"))
+        let lookup = try XCTUnwrap(actions.first { $0["WFWorkflowActionIdentifier"] as? String == "is.workflow.actions.runapplescript" })
+        let lookupParameters = try XCTUnwrap(lookup["WFWorkflowActionParameters"] as? [String: Any])
+        XCTAssertEqual(lookupParameters["Script"] as? String, NotesShortcut.lookupScript)
+        XCTAssertTrue(NotesShortcut.lookupScript.contains("note id noteID"))
+        XCTAssertTrue(NotesShortcut.lookupScript.contains("note_not_found"))
         XCTAssertFalse(identifiers.contains("is.workflow.actions.ask"))
         let append = try XCTUnwrap(actions.first { $0["WFWorkflowActionIdentifier"] as? String == "com.apple.Notes.AppendToNoteLinkAction" })
         let parameters = try XCTUnwrap(append["WFWorkflowActionParameters"] as? [String: Any])
@@ -137,10 +155,56 @@ final class NotesChecklistSessionTests: XCTestCase {
         let request = try XCTUnwrap(parseNotesJSON(runner.calls[0])?.object)
         XCTAssertEqual(request["body_html"]?.string, "<div>Hello</div>")
         XCTAssertEqual(payloads, [
-            "Grocery\noat milk\nchecklist\nunchecked\n",
-            "Grocery\nAfter\nmarkdown\nunchecked\n",
-            "Grocery\neggs\nchecklist\nchecked\n"
+            "note-1\noat milk\nchecklist\nunchecked\n",
+            "note-1\nAfter\nmarkdown\nunchecked\n",
+            "note-1\neggs\nchecklist\nchecked\n"
         ])
+    }
+
+    func testDuplicateTitlesSendDifferentNoteIDs() throws {
+        func sentPayloads(id: String) -> [String] {
+            var sent: [String] = []
+            let runner = SequenceRunner(responses: [
+                #"{"ok":true,"data":{"id":""# + id + #"","title":"Grocery"}}"#
+            ])
+            _ = NotesChecklistSession.perform(
+                operation: "notes_create_note",
+                arguments: [
+                    "folder_id": .string("folder-1"),
+                    "title": .string("Grocery"),
+                    "body_html": .string("<div>[ ] milk</div>")
+                ],
+                invoke: { operation, arguments in
+                    invokeNotes(operation: operation, arguments: arguments, runner: runner)
+                },
+                shortcutPresence: { .installed },
+                runShortcut: { sent.append($0) }
+            )
+            return sent
+        }
+        let first = sentPayloads(id: "x-coredata://store/ICNote/p1")
+        let second = sentPayloads(id: "x-coredata://store/ICNote/p2")
+        XCTAssertEqual(first, ["x-coredata://store/ICNote/p1\nmilk\nchecklist\nunchecked\n"])
+        XCTAssertEqual(second, ["x-coredata://store/ICNote/p2\nmilk\nchecklist\nunchecked\n"])
+        XCTAssertNotEqual(first, second)
+    }
+
+    func testUnknownNoteIDIsNamedWhenTheShortcutFails() throws {
+        let runner = SequenceRunner(responses: [
+            #"{"ok":true,"data":{"id":"note-1","title":"Grocery"}}"#,
+            #"{"ok":true,"data":{"id":"note-1","title":"Grocery","body_html":"<h1>Grocery</h1><div>[ ] milk</div>"}}"#
+        ])
+        let response = NotesChecklistSession.perform(
+            operation: "notes_create_note",
+            arguments: ["folder_id": .string("folder-1"), "title": .string("Grocery"), "body_html": .string("<div>[ ] milk</div>")],
+            invoke: { operation, arguments in
+                invokeNotes(operation: operation, arguments: arguments, runner: runner)
+            },
+            shortcutPresence: { .installed },
+            runShortcut: { _ in throw NotesShortcutFailure(message: "note_not_found: the shortcut did not find a note with this id.") }
+        )
+        XCTAssertEqual(response["checklist_conversion"]?["reason"], .string("conversion_failed"))
+        XCTAssertTrue(response["checklist_conversion"]?["message"]?.string?.contains("note_not_found") == true)
     }
 
     func testFailedShortcutRestoresPlaceholderHTML() throws {

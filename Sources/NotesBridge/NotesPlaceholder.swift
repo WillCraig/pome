@@ -84,8 +84,10 @@ public enum NotesPlaceholder {
         return Plan(placeholderHTML: html, items: items, prefixHTML: prefix, following: following)
     }
 
-    public static func payload(noteTitle: String, text: String, kind: String, state: String) -> String {
-        "\(noteTitle)\n\(text)\n\(kind)\n\(state)\n"
+    /// Four lines for `shortcuts run`: note id, item text, kind, state.
+    /// The id is the x-coredata id from Notes. The title is not sent.
+    public static func payload(noteID: String, text: String, kind: String, state: String) -> String {
+        "\(noteID)\n\(text)\n\(kind)\n\(state)\n"
     }
 
     public static func item(inLine line: String) -> (checked: Bool, text: String)? {

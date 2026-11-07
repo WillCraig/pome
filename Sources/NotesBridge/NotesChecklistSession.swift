@@ -91,15 +91,19 @@ public enum NotesChecklistSession {
         }
 
         guard let noteID = first["data"]?["id"]?.string ?? arguments["note_id"]?.string,
+              !noteID.isEmpty,
+              !noteID.contains("\n"),
+              !noteID.contains("\r"),
+              !noteID.contains("\u{0}"),
               let title = first["data"]?["title"]?.string ?? arguments["title"]?.string,
-              !title.isEmpty, !title.contains("\n") else {
+              !title.isEmpty else {
             return restore(
                 noteID: first["data"]?["id"]?.string ?? arguments["note_id"]?.string,
                 title: first["data"]?["title"]?.string ?? arguments["title"]?.string,
                 bodyHTML: isAppend ? rollback : bodyHTML,
                 invoke: invoke,
                 succeededSteps: 0,
-                message: "The note title could not be passed to the shortcut as one line. Placeholder lines were kept when the previous body was still available."
+                message: "The note id could not be passed to the shortcut as one line. Placeholder lines were kept when the previous body was still available."
             )
         }
 
@@ -110,29 +114,31 @@ public enum NotesChecklistSession {
                 switch step {
                 case .shortcut(let text, let kind, let state):
                     if text.contains("\n") || text.contains("\u{0}") {
-                        throw NotesShortcutRunError(message: "A checklist line contained a newline.")
+                        throw NotesShortcutFailure(message: "A checklist line contained a newline.")
                     }
                     succeededSteps += 1
-                    try runShortcut(NotesPlaceholder.payload(noteTitle: title, text: text, kind: kind, state: state))
+                    try runShortcut(NotesPlaceholder.payload(noteID: noteID, text: text, kind: kind, state: state))
                 case .appendHTML(let html):
                     let appended = invoke("notes_append_note", [
                         "note_id": .string(noteID),
                         "body_html": .string(html)
                     ])
                     if appended["ok"] != .bool(true) {
-                        throw NotesShortcutRunError(message: "AppleScript could not append the HTML that follows a checklist.")
+                        throw NotesShortcutFailure(message: "AppleScript could not append the HTML that follows a checklist.")
                     }
                     latest = appended
                 }
             }
         } catch {
+            let detail = (error as? NotesShortcutFailure)?.message
+                ?? "The shortcut did not finish."
             return restore(
                 noteID: noteID,
                 title: title,
                 bodyHTML: isAppend ? rollback : bodyHTML,
                 invoke: invoke,
                 succeededSteps: succeededSteps,
-                message: "The shortcut did not finish. The note was restored to [ ] and [x] placeholders when that body was still known."
+                message: detail + " The note was restored to [ ] and [x] placeholders when that body was still known."
             )
         }
         return attach(latest, report(
@@ -239,6 +245,7 @@ public enum NotesChecklistSession {
     }
 }
 
-struct NotesShortcutRunError: Error {
-    var message: String
+public struct NotesShortcutFailure: Error, Equatable {
+    public var message: String
+    public init(message: String) { self.message = message }
 }

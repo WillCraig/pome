@@ -48,3 +48,5 @@ The mark is a cut pomegranate: rind, pith, seeds, and calyx. It does not include
 Match the privacy strings in `native/Info.plist`: direct, specific, and limited to the Mac the person is using. “Let Pome read and manage the calendars you authorize on this Mac.”
 
 Prefer the command, the mode, and the app over a slogan. If a sentence would still be true after deleting the product name, it is probably too vague to publish.
+
+A pass of the public pages against this list is recorded in [VOICE-AUDIT.md](VOICE-AUDIT.md). A copyright line in a license file is the legal notice. It is not a name for the README, the skill, the demo page, or the privacy strings.

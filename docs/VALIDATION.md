@@ -65,7 +65,7 @@ Live app-content operations and end-to-end workflow acceptance remain separate f
 | Catalog/backend contract | 36 tool names verified against that adapter |
 | Actual stdio process | Initialization, tool discovery, mutation preview, parse errors, and CLI exit behavior passed for that server |
 | Skill | Historical structure check passed. The old launcher resolved the checkout. The later macpc skill was the single paste-ready `SKILL.md` and called `"$HOME/.local/bin/macpc"` |
-| Skill installation | Historical install at `/Users/willy/.codex/skills/apple-icloud`, with the previous copy preserved outside discovery. The later macpc installer refreshed `${CODEX_HOME:-$HOME/.codex}/skills/apple-icloud`; that verification was separate from this Python-era record |
+| Skill installation | Historical install under that account's `~/.codex/skills/apple-icloud`, with the previous copy preserved outside discovery. The later macpc installer refreshed `${CODEX_HOME:-$HOME/.codex}/skills/apple-icloud`; that verification was separate from this Python-era record |
 | Existing Apple MCP registrations | Separate registrations preserved; no client configuration changed |
 
 The independent skill review exercised a realistic multi-app request using synthetic IDs and dry runs. It led to fixes for permission-error retries, unknown write outcomes, Notes rich-content guards, recurrence schema details, and extreme numeric input.

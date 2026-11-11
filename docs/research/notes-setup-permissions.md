@@ -8,6 +8,8 @@ Default Notes setup stays one Automation prompt: the first Notes command may ask
 
 Native circles are optional. `pm setup notes-shortcut` writes the bundled unsigned shortcut `Pome Notes Checklists` and opens Shortcuts.app once so the owner can click Add. `doctor` then runs `shortcuts list` and reports `notes_shortcut`. It does not create the shortcut. Later conversion uses `shortcuts run` and does not open the Shortcuts window. Without the shortcut, writes keep `[ ]` / `[x]` placeholder lines. Full Disk Access and `NoteStore.sqlite` stay out of setup. See [SETUP.md](../SETUP.md).
 
+Shipped behavior is described canonically in [NOTES-CAPABILITIES.md](../NOTES-CAPABILITIES.md): placeholder HTML write, optional shortcut, note-id lookup with `note_not_found`. This note records the setup investigation behind it.
+
 Checked on this Mac on 11 October 2026: macOS 27.0.1 (build 26A434). Evidence is labeled:
 
 - **Documented by Apple.** A public Apple page, or the scripting dictionary shipped in an Apple app.

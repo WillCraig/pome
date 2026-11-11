@@ -8,6 +8,8 @@ Investigation for [issue #19](https://github.com/WillCraig/pome/issues/19), on m
 
 How a Shortcuts or App Intents path is installed, which apps it opens, and which permission prompts it adds is recorded in [notes-setup-permissions.md](notes-setup-permissions.md). The product decision after this investigation is in [Decision](#decision) below. Tables, images, and native checklist markup inside HTML are still refused. Checklist lines are written as `[ ]` / `[x]` placeholders and converted only when the optional shortcut is installed.
 
+Shipped behavior is described canonically in [NOTES-CAPABILITIES.md](../NOTES-CAPABILITIES.md): placeholder HTML write, optional `Pome Notes Checklists` shortcut, note-id lookup with `note_not_found`. This note records the investigation behind it and does not repeat that description.
+
 ## Sources
 
 | Source | Kind |

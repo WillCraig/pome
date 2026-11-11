@@ -1,6 +1,6 @@
 # Roadmap
 
-Status snapshot, checked against `origin/main` at `f3a3b48` on 2026-10-19 plus the Contacts work on `feat/contacts`, then against the open pull requests and issues.
+Status snapshot, checked against `origin/main` at `f3a3b48` on 2026-10-19 plus the Contacts work on `feat/contacts`, then consolidated 2026-11-11 on `consolidate-open-prs-35` (issue #35).
 
 Re-verify the shipped boxes with these commands:
 
@@ -31,21 +31,22 @@ Nothing is marked shipped without a catalog tool, a bridge, a permission surface
 
 The 44 names are the two `pome_*` tools, the Calendar and Reminders tools, the Notes tools, the two Maps tools, and the six Contacts tools. There is no `mail_*` tool.
 
-## In flight
+## Landed (consolidated 2026-11-11)
 
-Three Notes branches are open, unmerged, and not on the default branch. The open boxes below stay open until one of them lands.
+The stacked Notes work was consolidated from pull requests #20, #21, #23, and #34, together with #29 (Contacts), #32 (Calendar-first docs), and #33 (Reminders findings).
 
 | PR | Contents | Issue |
 | --- | --- | --- |
 | [#20](https://github.com/WillCraig/pome/pull/20) | Investigate Notes checklists and rich text | [#19](https://github.com/WillCraig/pome/issues/19) |
 | [#21](https://github.com/WillCraig/pome/pull/21) | Document Notes shortcut setup and permission prompts | [#24](https://github.com/WillCraig/pome/issues/24) |
 | [#23](https://github.com/WillCraig/pome/pull/23) | Convert Notes checklist placeholders with an optional shortcut | [#25](https://github.com/WillCraig/pome/issues/25) |
+| [#34](https://github.com/WillCraig/pome/pull/34) | Look up Notes checklist targets by note id | [#25](https://github.com/WillCraig/pome/issues/25) |
 
-Two Notes issues have no branch: [#22](https://github.com/WillCraig/pome/issues/22) reads native checklists from a copy of `NoteStore.sqlite`, and [#26](https://github.com/WillCraig/pome/issues/26) covers native tables. Both sit behind the boundary already stated in `docs/CAPABILITIES.md`: body writes reject native checklists, tables, and attachments today.
+Two Notes issues have no branch: [#22](https://github.com/WillCraig/pome/issues/22) reads native checklists from a copy of `NoteStore.sqlite`, and [#26](https://github.com/WillCraig/pome/issues/26) covers native tables. Both sit behind the boundary already stated in `docs/CAPABILITIES.md`: body writes reject tables and attachments today; checklist lines are placeholders converted only by the optional shortcut.
 
 ## Still open
 
-- [ ] **Mail.** [#3](https://github.com/WillCraig/pome/issues/3). **Committed, not implemented**, same as Contacts. A Mail automation path also needs its own `NSAppleEventsUsageDescription` text in `native/Info.plist`, which names Notes only today.
+- [ ] **Mail.** [#3](https://github.com/WillCraig/pome/issues/3). **Committed, not implemented.** A Mail automation path also needs its own `NSAppleEventsUsageDescription` text in `native/Info.plist`, which names Notes only today.
 - [ ] **Public release.** [#7](https://github.com/WillCraig/pome/issues/7). Notarization is a blocker here, not a polish item: macOS 26 reportedly will not raise EventKit prompts for an ad-hoc signed binary. The binary is ad-hoc signed today, has no Developer ID, and copying it to another Mac is outside the current setup (`docs/SETUP.md`, `docs/VALIDATION.md`).
 - [ ] **Demo site for Contacts and Mail.** [#16](https://github.com/WillCraig/pome/issues/16). Contacts has shipped; still blocked on Mail.
 

@@ -2,6 +2,8 @@
 
 Tracked in [issue #22](https://github.com/WillCraig/pome/issues/22).
 
+Shipped Notes behavior (placeholder write, optional shortcut, note-id lookup) is described canonically in [NOTES-CAPABILITIES.md](../NOTES-CAPABILITIES.md). This note records only the separate `NoteStore.sqlite` read-back follow-up.
+
 Native checklist circles and tables are not fully visible in the HTML Notes returns to AppleScript. A reply on Apple Developer Forums thread 775692 says checkmarks live beside that HTML. Reading them back would mean opening Apple's Notes database, not another AppleScript property.
 
 The useful public reference is [threeplanetssoftware/apple_cloud_notes_parser](https://github.com/threeplanetssoftware/apple_cloud_notes_parser). It is a Ruby parser for a copied `NoteStore.sqlite`: copy the database and its WAL, check columns with `PRAGMA`, and decode the note protobuf. The schema and protobuf definitions are versioned and large enough that folding them into this change would be a second project. This repository does not vendor that parser and does not link SQLite against the live Notes store.

@@ -8,7 +8,7 @@ swift test
 "$HOME/.local/bin/pm" doctor
 ```
 
-`./scripts/build.sh` installs `"$HOME/.local/bin/pm"` and refreshes the local Codex skill, backing up any previous version outside skill discovery. `./scripts/install-skill.sh` refreshes that skill separately or accepts an absolute `--destination` for another local client. Installation accesses no Apple app contents and leaves existing MCP configuration unchanged. The binary is ad-hoc signed for this Mac. It is not notarized, and copying it to another Mac is outside this setup. Give Grok Bot `skills/pome/SKILL.md` when that chat can run commands on this Mac; see [GROK.md](GROK.md) for saving a private skill.
+`./scripts/build.sh` installs `"$HOME/.local/bin/pm"` and refreshes the local Codex skill, backing up any previous version outside skill discovery. `./scripts/install-skill.sh` refreshes that skill separately or accepts an absolute `--destination` for another local client. Installation accesses no Apple app contents and leaves existing MCP configuration unchanged. The binary is ad-hoc signed for this Mac. It is not notarized, and copying it to another Mac is outside this setup. [SIGNING.md](SIGNING.md) records the signing options and the macOS 26 reports; those options were not run for this record. Give Grok Bot `skills/pome/SKILL.md` when that chat can run commands on this Mac; see [GROK.md](GROK.md) for saving a private skill.
 
 ## Pome rename verification — version 0.2.0
 

@@ -71,6 +71,8 @@ The helper runs `pm doctor` and `pm tools` with `POME_MODE` unset and `POME_STAT
 
 `reminders_worth_driving=yes` requires `worth_driving=yes` and Reminders `full_access`. `calendar_worth_driving=yes` requires Calendar `full_access`. Without that grant, the matching feature is unreachable. Leave the status in the summary. Do not invent a stand-in that skips EventKit.
 
+`notes_automation` is `not_tested`. Doctor does not send a Notes Apple Event. `notes_shortcut.status` comes from `shortcuts list` and is `installed`, `not_installed`, or `unknown`. Those fields do not change `worth_driving`. Do not run `pm setup notes-shortcut` during verification: that command opens Shortcuts.app. Do not run `shortcuts run` unless the user has already added the shortcut and asked for a conversion check.
+
 ## Drive
 
 The harness is `.cursor/skills/verify-pome/scripts/verify-pome`. Put `--mode` on the helper when the user command needs it. The helper places `--mode` before the `pm` subcommand and unsets `POME_MODE` so the shell environment cannot widen the gate.

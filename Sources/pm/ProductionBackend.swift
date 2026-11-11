@@ -22,7 +22,20 @@ final class ProductionBackend: AppleBackend, @unchecked Sendable {
             return try eventKit(operation: operation, arguments: arguments, timeout: 120)
         case "notes":
             let runner = OSAscriptRunner(source: NotesScript.source)
-            return JSONCodec.fromNotes(invokeNotes(operation: operation, arguments: JSONCodec.notesObject(arguments), runner: runner, timeout: 60))
+            let invoke: (String, [String: NotesValue]) -> NotesValue = { operation, arguments in
+                invokeNotes(operation: operation, arguments: arguments, runner: runner, timeout: 60)
+            }
+            let notesArguments = JSONCodec.notesObject(arguments)
+            if ["notes_create_note", "notes_update_note", "notes_append_note"].contains(operation) {
+                return JSONCodec.fromNotes(NotesChecklistSession.perform(
+                    operation: operation,
+                    arguments: notesArguments,
+                    invoke: invoke,
+                    shortcutPresence: { NotesShortcutStatus.currentPresence() },
+                    runShortcut: { payload in try NotesShortcutRunner.run(payload: payload) }
+                ))
+            }
+            return JSONCodec.fromNotes(invoke(operation, notesArguments))
         case "mapkit":
             return try mapKit(operation: operation, arguments: arguments, timeout: 30)
         default:

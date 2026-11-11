@@ -16,6 +16,8 @@
     <string>Let Pome read and manage the calendars you authorize on this Mac.</string>
     <key>NSRemindersUsageDescription</key>
     <string>Let Pome read and manage the reminder lists you authorize on this Mac.</string>
+    <key>NSContactsUsageDescription</key>
+    <string>Let Pome read and manage the contacts you authorize on this Mac.</string>
     <key>NSAppleEventsUsageDescription</key>
     <string>Let Pome manage Apple Notes through the Notes app on this Mac.</string>
 </dict>

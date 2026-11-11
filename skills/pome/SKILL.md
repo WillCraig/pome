@@ -1,9 +1,9 @@
 ---
 name: pome
-description: Use Apple Calendar, Reminders, Notes, and Maps on the connected Mac. Use for personal planning, task capture, note editing, place lookup, directions, and coordination when this chat can run commands on that Mac.
+description: Use Apple Calendar, Reminders, Notes, Contacts, and Maps on the connected Mac. Use for personal planning, task capture, note editing, contact lookup and editing, place lookup, directions, and coordination when this chat can run commands on that Mac.
 ---
 
-Use Pome's Swift binary installed at `"$HOME/.local/bin/pm"` to access Calendar, Reminders, Notes, and Maps. Resolve it in the shell so `$HOME` is the logged-in account. A command the agent can run first: `test -x "$HOME/.local/bin/pm"`. For a custom installation, use the user's configured `POME_BIN` path instead. The bundled `scripts/pm` launcher resolves `${POME_BIN:-$HOME/.local/bin/pm}` and forwards arguments unchanged. Apple's apps and macOS own iCloud sync. This is not the full Apple UI.
+Use Pome's Swift binary installed at `"$HOME/.local/bin/pm"` to access Calendar, Reminders, Notes, Contacts, and Maps. Resolve it in the shell so `$HOME` is the logged-in account. A command the agent can run first: `test -x "$HOME/.local/bin/pm"`. For a custom installation, use the user's configured `POME_BIN` path instead. The bundled `scripts/pm` launcher resolves `${POME_BIN:-$HOME/.local/bin/pm}` and forwards arguments unchanged. Apple's apps and macOS own iCloud sync. This is not the full Apple UI.
 
 ## Where this runs
 
@@ -25,7 +25,7 @@ Put `--mode` before the subcommand. The default is `read-only`. `POME_MODE` sets
 
 Pass private or long content with `--file /absolute/path.json` or `--file -` (JSON on stdin). Do not put that content in the command string.
 
-`"$HOME/.local/bin/pm" tools` prints the catalog for all 38 tools. Use those schemas. Do not guess parameter names from another Apple server. Run `"$HOME/.local/bin/pm" request-access` only when the user asked to authorize this Mac, with `--domain calendar`, `reminders`, or `all`. Maps does not use that command. Place lookup and directions do not read this Mac's location.
+`"$HOME/.local/bin/pm" tools` prints the catalog for all 44 tools. Use those schemas. Do not guess parameter names from another Apple server. Run `"$HOME/.local/bin/pm" request-access` only when the user asked to authorize this Mac, with `--domain calendar`, `reminders`, `contacts`, or `all`. `all` means Calendar and Reminders only; request Contacts separately with `--domain contacts`. Maps does not use that command. Place lookup and directions do not read this Mac's location.
 
 ## Resolve the request
 
@@ -96,6 +96,16 @@ Search with `maps_search_places`, then copy latitude and longitude into `maps_di
 Pome does not start a turn-by-turn navigation session. It does not read this Mac's location or significant-location history. It cannot save a favorite, guide, or other place, because MapKit has no public write for those. Do not request location permission for these tools. `pm doctor` does not start a location session.
 
 Report the place name, coordinates, and the travel time or the step instructions the tool returned. An empty `places` array means the search found nothing. A `not_found` error means MapKit returned no route.
+
+## Contacts
+
+Search with `contacts_list_contacts` and page with `limit` and `offset`. Every page is capped at 100 contacts; a page is not the whole address book. Page through results before claiming nobody matches. Use `contacts_list_groups` for group IDs and pass one as `group_id` to filter a listing. Fetch the exact `contact_id` with `contacts_get_contact` before editing or deleting. A shared name does not identify a person; distinguish matches by organization, email, or phone.
+
+Create needs a write-capable mode and a given name, family name, or organization. New contacts go to the default Contacts account; there is no account argument, so say so when the destination account matters and is not the default. On update, omitted fields stay unchanged, `null` clears a single field, and replacing `emails`, `phone_numbers`, `postal_addresses`, or `urls` replaces the whole list, so send back every entry you mean to keep. Delete needs `full` mode.
+
+Groups are a filter only: no group creation, renaming, or membership changes. The Contacts note field is not read or written here — it needs a special entitlement this binary does not hold — and photos are not returned or set. Relations, social profiles, and vCard import/export are not supported.
+
+Report the name, organization, and the verified change.
 
 ## Coordination
 

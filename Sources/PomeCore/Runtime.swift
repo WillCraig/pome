@@ -105,10 +105,18 @@ public final class Runtime: @unchecked Sendable {
     }
 
     private func health() -> JSONValue {
-        let permission: JSONValue
+        var permission: JSONValue
         do { permission = try backend.call(backend: "eventkit", operation: "bridge_status", arguments: [:]) }
         catch let error as ToolError { permission = error.result() }
         catch { permission = ToolError(code: "eventkit_error", message: error.localizedDescription).result() }
+        if let contacts = try? backend.call(backend: "contacts", operation: "contacts_status", arguments: [:]),
+           let entry = contacts["permissions"]?.object?["contacts"] {
+            var object = permission.object ?? [:]
+            var permissions = object["permissions"]?.object ?? [:]
+            permissions["contacts"] = entry
+            object["permissions"] = .object(permissions)
+            permission = .object(object)
+        }
         return .object([
             "ok": .bool(true),
             "version": .string(pomeVersion),
@@ -169,7 +177,13 @@ public final class Runtime: @unchecked Sendable {
                 continue
             }
             let outcome: JSONValue
-            do { outcome = try backend.call(backend: "eventkit", operation: "bridge_request_access", arguments: ["domain": .string(selected)]) }
+            do {
+                if selected == "contacts" {
+                    outcome = try backend.call(backend: "contacts", operation: "contacts_request_access", arguments: ["domain": .string(selected)])
+                } else {
+                    outcome = try backend.call(backend: "eventkit", operation: "bridge_request_access", arguments: ["domain": .string(selected)])
+                }
+            }
             catch let error as ToolError { outcome = error.result() }
             catch { outcome = ToolError(code: "permission_request_failed", message: "Native permission request failed.").result() }
             var attempt: [String: JSONValue] = ["domain": .string(selected), "requested": .bool(true)]
@@ -203,7 +217,21 @@ public final class Runtime: @unchecked Sendable {
 
     private func readPermissionStatus(_ domains: [String]) -> JSONValue {
         do {
-            let status = try backend.call(backend: "eventkit", operation: "bridge_status", arguments: [:])
+            var status: JSONValue
+            if domains == ["contacts"] {
+                status = try backend.call(backend: "contacts", operation: "contacts_status", arguments: [:])
+            } else {
+                status = try backend.call(backend: "eventkit", operation: "bridge_status", arguments: [:])
+                if domains.contains("contacts") {
+                    let contacts = try backend.call(backend: "contacts", operation: "contacts_status", arguments: [:])
+                    if let entry = contacts["permissions"]?.object?["contacts"],
+                       var object = status.object, var permissions = object["permissions"]?.object {
+                        permissions["contacts"] = entry
+                        object["permissions"] = .object(permissions)
+                        status = .object(object)
+                    }
+                }
+            }
             guard status.object?["ok"]?.bool != nil else {
                 throw ToolError(code: "permission_status_invalid", message: "The native helper did not return a valid permission status.")
             }

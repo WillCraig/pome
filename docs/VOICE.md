@@ -27,7 +27,7 @@ App names stay the Apple names. Mode names stay the catalog names.
 - A local write as proof of iCloud delivery. A readback on this Mac shows local persistence. Another device has to be checked before claiming propagation. `icloud_sync_verified` in `pm doctor` stays false.
 - `pm doctor` as a reader of app contents. It reports setup and permission status and does not prompt.
 - Installation or a skill refresh as a permission grant. Calendar, Reminders, and Notes Automation are separate, explicit steps.
-- Contacts or Mail as shipped tools. They are not in the current catalog. Maps is in the catalog for place lookup and written directions. It does not start navigation, save favorites, or read location history.
+- Mail as a shipped tool. It is not in the current catalog. Contacts is in the catalog for list/search/get/create/update/delete; contact notes, photos, and group-membership writes are not. Maps is in the catalog for place lookup and written directions. It does not start navigation, save favorites, or read location history.
 - A model API, an Apple ID password, a listening port, or a subscription. Pome does not use them. Say that as a limit, not as a feature list for a service that does not exist.
 
 ## Where the artwork lives
@@ -48,3 +48,5 @@ The mark is a cut pomegranate: rind, pith, seeds, and calyx. It does not include
 Match the privacy strings in `native/Info.plist`: direct, specific, and limited to the Mac the person is using. “Let Pome read and manage the calendars you authorize on this Mac.”
 
 Prefer the command, the mode, and the app over a slogan. If a sentence would still be true after deleting the product name, it is probably too vague to publish.
+
+A pass of the public pages against this list is recorded in [VOICE-AUDIT.md](VOICE-AUDIT.md). A copyright line in a license file is the legal notice. It is not a name for the README, the skill, the demo page, or the privacy strings.

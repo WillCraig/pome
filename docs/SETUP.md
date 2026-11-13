@@ -54,7 +54,17 @@ Notes uses Apple Events. The first real Notes operation may ask for **Automation
 "$HOME/.local/bin/pm" call notes_list_accounts --json '{}'
 ```
 
-Review **System Settings → Privacy & Security → Automation** if macOS reports a denial. Grant the host macOS shows. Approval for Terminal does not guarantee approval for Dots, Grok, or another client. These operations do not need Accessibility permission.
+That is the only prompt in the default Notes setup. `doctor` does not send a Notes Apple Event. It reports `notes_automation: not_tested`. Review **System Settings → Privacy & Security → Automation** if macOS reports a denial. Grant the host macOS shows. Approval for Terminal does not guarantee approval for Dots, Grok, or another client. These operations do not need Accessibility permission, and they do not need Full Disk Access.
+
+Checklist lines are stored as ordinary `[ ]` and `[x]` text. Native circles are optional. Run this once when you want them:
+
+```sh
+"$HOME/.local/bin/pm" setup notes-shortcut
+```
+
+Shortcuts.app opens only for that import. Click **Add Shortcut**. If macOS warns that the shortcut is unsigned, confirm the add. Do not run the shortcut from the app. Then run `doctor`. It runs `shortcuts list` and reports `notes_shortcut.status` as `installed`, `not_installed`, or `unknown`. It does not create the shortcut and it does not open Shortcuts. If the name is already installed, `setup notes-shortcut` leaves Shortcuts closed.
+
+The first later conversion may ask **Shortcuts** for permission to control Notes. Allow it. `shortcuts run` does not open the Shortcuts window. Without the shortcut, writes keep the placeholder lines and say so. Do not grant Full Disk Access for this setup. Pome does not read or write `NoteStore.sqlite`.
 
 ## Resolve your iCloud destinations
 
@@ -91,6 +101,8 @@ For another local client, pass an absolute destination ending in `pome`, for exa
 For that destination, an existing skill is backed up under `~/.grok/skill-backups/pome`, outside skill discovery. The installer copies skill files only; it does not edit Grok or MCP configuration, grant computer access, or access Apple app contents.
 
 For Grok Bot, give it [skills/pome/SKILL.md](../skills/pome/SKILL.md) and ask it to save a private `pome` skill, as described in [GROK.md](GROK.md). That file is self-contained and resolves the binary under the logged-in account's `$HOME`. The bot can use it only when that chat is allowed to run commands on this Mac. The binary has to be installed first.
+
+Hermes Agent and OpenClaw use the same `skills/pome` directory. Fresh-Mac steps, including Calendar authorization before the first event write, are in [HERMES.md](HERMES.md) and [OPENCLAW.md](OPENCLAW.md). Those guides do not grant permission by copying the skill.
 
 ## Local MCP clients
 

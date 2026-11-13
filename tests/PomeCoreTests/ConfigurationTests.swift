@@ -73,6 +73,24 @@ final class ConfigurationTests: XCTestCase {
         }
         XCTAssertNoThrow(try Runtime(mode: "read-only", stateDirectory: directory, backend: ConfigurationBackend(), environment: ["POME_MODE": "invalid"]))
     }
+
+    func testDoctorReportsShortcutStatusWithoutCallingNotes() throws {
+        XCTAssertEqual(NotesShortcutStatus.presence(in: "Starter\nPome Notes Checklists\n"), .installed)
+        XCTAssertEqual(NotesShortcutStatus.presence(in: "Starter\n"), .notInstalled)
+        let runtime = try Runtime(
+            mode: "read-only", stateDirectory: directory, backend: ConfigurationBackend(),
+            shortcutList: { "Morning\n" }
+        )
+        let health = runtime.call(name: "pome_health", arguments: [:])
+        XCTAssertEqual(health["notes_automation"], .string("not_tested"))
+        XCTAssertEqual(health["notes_shortcut"]?["name"], .string("Pome Notes Checklists"))
+        XCTAssertEqual(health["notes_shortcut"]?["status"], .string("not_installed"))
+        let unknown = try Runtime(
+            mode: "read-only", stateDirectory: directory, backend: ConfigurationBackend(),
+            shortcutList: { nil }
+        )
+        XCTAssertEqual(unknown.call(name: "pome_health", arguments: [:])["notes_shortcut"]?["status"], .string("unknown"))
+    }
 }
 
 private final class ConfigurationBackend: AppleBackend, @unchecked Sendable {

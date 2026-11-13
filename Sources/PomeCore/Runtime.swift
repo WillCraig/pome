@@ -21,11 +21,13 @@ public final class Runtime: @unchecked Sendable {
     private let mode: String
     private let stateDirectory: URL
     private let backend: any AppleBackend
+    private let shortcutList: @Sendable () -> String?
 
     public init(
         mode: String?, stateDirectory: URL?, backend: any AppleBackend,
         environment: [String: String] = ProcessInfo.processInfo.environment,
-        homeDirectory: URL = FileManager.default.homeDirectoryForCurrentUser
+        homeDirectory: URL = FileManager.default.homeDirectoryForCurrentUser,
+        shortcutList: @escaping @Sendable () -> String? = { NotesShortcutStatus.systemList() }
     ) throws {
         let resolved = mode ?? environment["POME_MODE"] ?? "read-only"
         guard resolved == "read-only" || resolved == "read-write" || resolved == "full" else {
@@ -34,6 +36,7 @@ public final class Runtime: @unchecked Sendable {
         self.mode = resolved
         self.stateDirectory = stateDirectory ?? defaultStateDirectory(environment: environment, homeDirectory: homeDirectory)
         self.backend = backend
+        self.shortcutList = shortcutList
     }
 
     public func call(name: String, arguments: [String: JSONValue]) -> JSONValue {
@@ -102,10 +105,18 @@ public final class Runtime: @unchecked Sendable {
     }
 
     private func health() -> JSONValue {
-        let permission: JSONValue
+        var permission: JSONValue
         do { permission = try backend.call(backend: "eventkit", operation: "bridge_status", arguments: [:]) }
         catch let error as ToolError { permission = error.result() }
         catch { permission = ToolError(code: "eventkit_error", message: error.localizedDescription).result() }
+        if let contacts = try? backend.call(backend: "contacts", operation: "contacts_status", arguments: [:]),
+           let entry = contacts["permissions"]?.object?["contacts"] {
+            var object = permission.object ?? [:]
+            var permissions = object["permissions"]?.object ?? [:]
+            permissions["contacts"] = entry
+            object["permissions"] = .object(permissions)
+            permission = .object(object)
+        }
         return .object([
             "ok": .bool(true),
             "version": .string(pomeVersion),
@@ -113,6 +124,8 @@ public final class Runtime: @unchecked Sendable {
             "platform": .string("Darwin"),
             "native_built": .bool(true),
             "notes_script_present": .bool(true),
+            "notes_automation": .string("not_tested"),
+            "notes_shortcut": shortcutHealth(),
             "permission_status": permission,
             "tool_count": .int(Int64(loadCatalog().count)),
             "state_directory": .string(stateDirectory.path),
@@ -120,9 +133,23 @@ public final class Runtime: @unchecked Sendable {
             "icloud_sync_verified": .bool(false),
             "limitations": .array([
                 "App data is read from this Mac; cloud propagation is not observable here.",
-                "Notes Automation access is tested only by an explicit Notes operation.",
+                "Notes Automation access is not tested by doctor. The first Notes command may ask the app that launched pm for permission to control Notes.",
+                "Native checklist circles are an optional shortcut. pm setup notes-shortcut opens Shortcuts once to import it. doctor only runs shortcuts list.",
                 "No Reminders tags/subtasks or Calendar invitation mutation; see docs/CAPABILITIES.md."
             ].map(JSONValue.string))
+        ])
+    }
+
+    private func shortcutHealth() -> JSONValue {
+        let status: NotesShortcutPresence
+        if let output = shortcutList() {
+            status = NotesShortcutStatus.presence(in: output)
+        } else {
+            status = .unknown
+        }
+        return .object([
+            "name": .string(NotesShortcutStatus.name),
+            "status": .string(status.rawValue)
         ])
     }
 
@@ -150,7 +177,13 @@ public final class Runtime: @unchecked Sendable {
                 continue
             }
             let outcome: JSONValue
-            do { outcome = try backend.call(backend: "eventkit", operation: "bridge_request_access", arguments: ["domain": .string(selected)]) }
+            do {
+                if selected == "contacts" {
+                    outcome = try backend.call(backend: "contacts", operation: "contacts_request_access", arguments: ["domain": .string(selected)])
+                } else {
+                    outcome = try backend.call(backend: "eventkit", operation: "bridge_request_access", arguments: ["domain": .string(selected)])
+                }
+            }
             catch let error as ToolError { outcome = error.result() }
             catch { outcome = ToolError(code: "permission_request_failed", message: "Native permission request failed.").result() }
             var attempt: [String: JSONValue] = ["domain": .string(selected), "requested": .bool(true)]
@@ -184,7 +217,21 @@ public final class Runtime: @unchecked Sendable {
 
     private func readPermissionStatus(_ domains: [String]) -> JSONValue {
         do {
-            let status = try backend.call(backend: "eventkit", operation: "bridge_status", arguments: [:])
+            var status: JSONValue
+            if domains == ["contacts"] {
+                status = try backend.call(backend: "contacts", operation: "contacts_status", arguments: [:])
+            } else {
+                status = try backend.call(backend: "eventkit", operation: "bridge_status", arguments: [:])
+                if domains.contains("contacts") {
+                    let contacts = try backend.call(backend: "contacts", operation: "contacts_status", arguments: [:])
+                    if let entry = contacts["permissions"]?.object?["contacts"],
+                       var object = status.object, var permissions = object["permissions"]?.object {
+                        permissions["contacts"] = entry
+                        object["permissions"] = .object(permissions)
+                        status = .object(object)
+                    }
+                }
+            }
             guard status.object?["ok"]?.bool != nil else {
                 throw ToolError(code: "permission_status_invalid", message: "The native helper did not return a valid permission status.")
             }

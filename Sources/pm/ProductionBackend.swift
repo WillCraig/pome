@@ -6,6 +6,7 @@ import AppleBridge
 import PomeCore
 import NotesBridge
 import MapsBridge
+import ContactsBridge
 
 /// In-process Calendar/Reminders calls, a fresh process for permission prompts,
 /// and the embedded Notes script through osascript.
@@ -22,9 +23,24 @@ final class ProductionBackend: AppleBackend, @unchecked Sendable {
             return try eventKit(operation: operation, arguments: arguments, timeout: 120)
         case "notes":
             let runner = OSAscriptRunner(source: NotesScript.source)
-            return JSONCodec.fromNotes(invokeNotes(operation: operation, arguments: JSONCodec.notesObject(arguments), runner: runner, timeout: 60))
+            let invoke: (String, [String: NotesValue]) -> NotesValue = { operation, arguments in
+                invokeNotes(operation: operation, arguments: arguments, runner: runner, timeout: 60)
+            }
+            let notesArguments = JSONCodec.notesObject(arguments)
+            if ["notes_create_note", "notes_update_note", "notes_append_note"].contains(operation) {
+                return JSONCodec.fromNotes(NotesChecklistSession.perform(
+                    operation: operation,
+                    arguments: notesArguments,
+                    invoke: invoke,
+                    shortcutPresence: { NotesShortcutStatus.currentPresence() },
+                    runShortcut: { payload in try NotesShortcutRunner.run(payload: payload) }
+                ))
+            }
+            return JSONCodec.fromNotes(invoke(operation, notesArguments))
         case "mapkit":
             return try mapKit(operation: operation, arguments: arguments, timeout: 30)
+        case "contacts":
+            return try contacts(operation: operation, arguments: arguments, timeout: 30)
         default:
             throw ToolError(code: "backend_unavailable", message: "Unknown backend \(backend).")
         }
@@ -49,6 +65,28 @@ final class ProductionBackend: AppleBackend, @unchecked Sendable {
             return try timeoutResult(operation)
         } catch {
             return ToolError(code: "eventkit_error", message: error.localizedDescription).result()
+        }
+    }
+
+    private func contacts(operation: String, arguments: [String: JSONValue], timeout: TimeInterval) throws -> JSONValue {
+        if operation == "contacts_status" {
+            return contactsStatusResult(store: ContactsStoreClient())
+        }
+        if operation == "contacts_request_access" {
+            do {
+                return try awaitMain(120) {
+                    await contactsRequestAccessResult(store: ContactsStoreClient())
+                }
+            } catch is MainActorTimeout {
+                throw ToolError(code: "permission_setup_timeout", message: "macOS contacts permission setup did not finish. No app contents were changed; review its consent prompt or Privacy & Security settings.", details: ["domain": .string("contacts")])
+            }
+        }
+        do {
+            return try awaitMain(timeout) {
+                contactsResult(operation: operation, arguments: arguments, store: ContactsStoreClient())
+            }
+        } catch is MainActorTimeout {
+            return try timeoutResult(operation)
         }
     }
 

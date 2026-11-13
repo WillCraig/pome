@@ -1,9 +1,9 @@
 ---
 name: pome
-description: Use Apple Calendar, Reminders, Notes, and Maps on the connected Mac. Use for personal planning, task capture, note editing, place lookup, directions, and coordination when this chat can run commands on that Mac.
+description: Use Apple Calendar, Reminders, Notes, Contacts, and Maps on the connected Mac. Start with Calendar. Use for personal planning, task capture, note editing, contact lookup and editing, place lookup, directions, and coordination when this chat can run commands on that Mac.
 ---
 
-Use Pome's Swift binary installed at `"$HOME/.local/bin/pm"` to access Calendar, Reminders, Notes, and Maps. Resolve it in the shell so `$HOME` is the logged-in account. A command the agent can run first: `test -x "$HOME/.local/bin/pm"`. For a custom installation, use the user's configured `POME_BIN` path instead. The bundled `scripts/pm` launcher resolves `${POME_BIN:-$HOME/.local/bin/pm}` and forwards arguments unchanged. Apple's apps and macOS own iCloud sync. This is not the full Apple UI.
+Use Pome's Swift binary installed at `"$HOME/.local/bin/pm"` to access Calendar, Reminders, Notes, Contacts, and Maps. Resolve it in the shell so `$HOME` is the logged-in account. A command the agent can run first: `test -x "$HOME/.local/bin/pm"`. For a custom installation, use the user's configured `POME_BIN` path instead. The bundled `scripts/pm` launcher resolves `${POME_BIN:-$HOME/.local/bin/pm}` and forwards arguments unchanged. Apple's apps and macOS own iCloud sync. This is not the full Apple UI.
 
 ## Where this runs
 
@@ -18,14 +18,14 @@ Put `--mode` before the subcommand. The default is `read-only`. `POME_MODE` sets
 ```sh
 "$HOME/.local/bin/pm" doctor
 "$HOME/.local/bin/pm" call calendar_list_calendars --json '{}'
-"$HOME/.local/bin/pm" --mode read-write call reminders_create_reminder --json '{"list_id":"REPLACE_WITH_LIST_ID","title":"Book bike service","dry_run":true}'
+"$HOME/.local/bin/pm" --mode read-write call calendar_create_event --json '{"calendar_id":"REPLACE_WITH_CALENDAR_ID","title":"Dentist","start":"2026-10-08T15:00:00-04:00","end":"2026-10-08T15:30:00-04:00","time_zone":"America/New_York","dry_run":true}'
 ```
 
-`doctor` reports setup and permission status. It does not prompt and does not read app contents. The reminder command is only a preview until `list_id` comes from `reminders_list_lists`.
+`doctor` reports setup and permission status. It does not prompt and does not read app contents. The event command is only a preview until `calendar_id` comes from `calendar_list_calendars`. The timestamp is a placeholder; resolve the user's date in their timezone. Calendar is the first workflow. Use Reminders, Notes, or Maps when the request is about that app.
 
 Pass private or long content with `--file /absolute/path.json` or `--file -` (JSON on stdin). Do not put that content in the command string.
 
-`"$HOME/.local/bin/pm" tools` prints the catalog for all 38 tools. Use those schemas. Do not guess parameter names from another Apple server. Run `"$HOME/.local/bin/pm" request-access` only when the user asked to authorize this Mac, with `--domain calendar`, `reminders`, or `all`. Maps does not use that command. Place lookup and directions do not read this Mac's location.
+`"$HOME/.local/bin/pm" tools` prints the catalog for all 44 tools: 11 Calendar, 10 Reminders, 13 Notes, 2 Maps, 6 Contacts, and 2 setup tools. There is no Mail tool. Use those schemas. Do not guess parameter names from another Apple server. Run `"$HOME/.local/bin/pm" request-access` only when the user asked to authorize this Mac, with `--domain calendar`, `reminders`, `contacts`, or `all`. `all` means Calendar and Reminders only; request Contacts separately with `--domain contacts`. Maps does not use that command. Place lookup and directions do not read this Mac's location.
 
 ## Resolve the request
 
@@ -79,7 +79,7 @@ Use the schema's text or HTML field, not both. Plain text is not a lossless copy
 
 Append a meeting summary or journal entry when the note is plain text or basic formatting. For a replacement, fetch the note and keep unrelated content. Pass the note's returned modification time as `expected_modified` when the tool supports it. On conflict, re-read and reconcile; do not discard the newer body. That check is not a cross-app transaction. A title-only update can still be valid when a body rewrite is not, because it does not replace the body.
 
-Body append and replacement accept paragraphs, headings, basic inline styles, links, and ordinary lists. They reject native checklists, tables, attachments, and unrecognized rich markup. A textual checkbox is not a native checklist. If the body edit is refused, create a separate text note when that fits, or leave the rich note in the Notes app. You cannot edit tags, pins, sharing, scans, drawings, or attachment bytes here. Attachment metadata, when returned, is not the file.
+Body append and replacement accept paragraphs, headings, basic inline styles, links, and ordinary lists. Write a checklist item as its own line, `[ ] item` or `[x] item` (Markdown `- [ ]` / `- [x]` is the same). Pome stores those as placeholder text. When the shortcut `Pome Notes Checklists` is installed, a later headless `shortcuts run` turns them into native checklist items and keeps checked state. If it is not installed, leave the placeholders and say so. Do not open Shortcuts.app yourself. The user runs `pm setup notes-shortcut` once; that is the only step that opens Shortcuts. Tables, attachments, and unrecognized rich markup are still rejected. You cannot edit tags, pins, sharing, scans, drawings, or attachment bytes here. Attachment metadata, when returned, is not the file. AppleScript HTML does not show whether a native circle is checked.
 
 Folder rename/delete and note moves need current IDs. Folder moves are not supported. Deleting a folder can remove its contents; inspect the result and the items before an authorized delete. Cross-account note moves are refused. Shared or password-protected notes and folders cannot be changed here.
 
@@ -96,6 +96,16 @@ Search with `maps_search_places`, then copy latitude and longitude into `maps_di
 Pome does not start a turn-by-turn navigation session. It does not read this Mac's location or significant-location history. It cannot save a favorite, guide, or other place, because MapKit has no public write for those. Do not request location permission for these tools. `pm doctor` does not start a location session.
 
 Report the place name, coordinates, and the travel time or the step instructions the tool returned. An empty `places` array means the search found nothing. A `not_found` error means MapKit returned no route.
+
+## Contacts
+
+Search with `contacts_list_contacts` and page with `limit` and `offset`. Every page is capped at 100 contacts; a page is not the whole address book. Page through results before claiming nobody matches. Use `contacts_list_groups` for group IDs and pass one as `group_id` to filter a listing. Fetch the exact `contact_id` with `contacts_get_contact` before editing or deleting. A shared name does not identify a person; distinguish matches by organization, email, or phone.
+
+Create needs a write-capable mode and a given name, family name, or organization. New contacts go to the default Contacts account; there is no account argument, so say so when the destination account matters and is not the default. On update, omitted fields stay unchanged, `null` clears a single field, and replacing `emails`, `phone_numbers`, `postal_addresses`, or `urls` replaces the whole list, so send back every entry you mean to keep. Delete needs `full` mode.
+
+Groups are a filter only: no group creation, renaming, or membership changes. The Contacts note field is not read or written here — it needs a special entitlement this binary does not hold — and photos are not returned or set. Relations, social profiles, and vCard import/export are not supported.
+
+Report the name, organization, and the verified change.
 
 ## Coordination
 

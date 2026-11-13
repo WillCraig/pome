@@ -4,17 +4,18 @@ Local tools so agents can use Calendar, Reminders, and Notes on your Mac.
 
 <p><img src="site/brand/mark.svg" alt="" width="72" height="86"></p>
 
-Pome 0.2.0 is a self-contained macOS command, `pm`, plus a local stdio MCP server and a paste-ready `pome` skill. It uses EventKit and AppleScript against the Apple accounts already signed in to macOS, and MapKit for place lookup and directions. Apple performs its normal iCloud sync. Running the installed binary does not need this repo, Python, or a second helper.
+Pome 0.2.0 is a self-contained macOS command, `pm`, plus a local stdio MCP server and a paste-ready `pome` skill. It uses EventKit and AppleScript against the Apple accounts already signed in to macOS, the Contacts framework for contacts, and MapKit for place lookup and directions. Apple performs its normal iCloud sync. Running the installed binary does not need this repo, Python, or a second helper.
 
-The package includes **38 structured tools**. It contains no model API calls, Apple password handling, listening network service, or subscription dependency. An agent on this Mac reaches the apps through the JSON CLI, the `pome` MCP server (`pm serve` on stdin and stdout), or the `pome` skill.
+The package includes **44 structured tools**. It contains no model API calls, Apple password handling, listening network service, or subscription dependency. An agent on this Mac reaches the apps through the JSON CLI, the `pome` MCP server (`pm serve` on stdin and stdout), or the `pome` skill.
 
 ```sh
 "$HOME/.local/bin/pm" doctor
-"$HOME/.local/bin/pm" --mode read-write call reminders_create_reminder \
-  --json '{"list_id":"ID_FROM_LIST_LISTS","title":"Book bike service","dry_run":true,"request_id":"bike-2026-10-06"}'
+"$HOME/.local/bin/pm" call calendar_list_calendars --json '{}'
+"$HOME/.local/bin/pm" --mode read-write call calendar_create_event \
+  --json '{"calendar_id":"ID_FROM_LIST_CALENDARS","title":"Dentist","start":"2026-10-08T15:00:00-04:00","end":"2026-10-08T15:30:00-04:00","time_zone":"America/New_York","dry_run":true}'
 ```
 
-`doctor` reports setup and permission status and does not read app contents. The reminder command is a dry run: it checks schema and mode and does not write. Identifiers in examples are placeholders. The [demo page](site/index.html) plays this session, including the default `read-only` gate on deletes. Names, the tagline, and the words to avoid are in [voice](docs/VOICE.md).
+`doctor` reports setup and permission status and does not read app contents. The event command is a dry run: it checks schema and mode and does not write. The date is illustrative. Identifiers in examples are placeholders. Calendar is the first workflow; Reminders, Notes, and Maps are the same catalog when the request is about those apps. The [quick start](docs/QUICKSTART.md) is the short path. Fresh-Mac steps for [Hermes Agent](docs/HERMES.md) and [OpenClaw](docs/OPENCLAW.md) are separate. The [demo page](site/index.html) plays a scripted session, including the default `read-only` gate on deletes. Names, the tagline, and the words to avoid are in [voice](docs/VOICE.md).
 
 | App | Included workflows |
 | --- | --- |
@@ -27,7 +28,7 @@ Apple's public APIs do not expose every native feature. Tags/subtasks, Notes che
 
 ## Start
 
-Building requires macOS 14+ and Swift 6 command-line tools. There is no Python requirement. The installed command is `"$HOME/.local/bin/pm"`. Run these commands from your checkout:
+The [quick start](docs/QUICKSTART.md) is Calendar on a Mac you already use: build, `doctor`, list calendars, then a dry-run event. Building requires macOS 14+ and Swift 6 command-line tools. There is no Python requirement. The installed command is `"$HOME/.local/bin/pm"`. Run these commands from your checkout:
 
 ```sh
 ./scripts/build.sh
@@ -41,15 +42,15 @@ To refresh the skill separately, run `./scripts/install-skill.sh` from this chec
 ```sh
 "$HOME/.local/bin/pm" tools
 "$HOME/.local/bin/pm" call calendar_list_calendars --json '{}'
-"$HOME/.local/bin/pm" --mode read-write call reminders_create_reminder \
-  --json '{"list_id":"ID_FROM_LIST_LISTS","title":"Buy coffee","request_id":"coffee-2026-10-02"}'
+"$HOME/.local/bin/pm" --mode read-write call calendar_create_event \
+  --json '{"calendar_id":"ID_FROM_LIST_CALENDARS","title":"Dentist","start":"2026-10-08T15:00:00-04:00","end":"2026-10-08T15:30:00-04:00","time_zone":"America/New_York","request_id":"dentist-2026-10-08"}'
 ```
 
 Use `--file /absolute/path/arguments.json` or `--file -` for private or lengthy content rather than putting it in the command string. Dates in the examples are illustrative; agents resolve relative dates using the user's current timezone.
 
 ## Agent entrypoints
 
-- [Skill instructions](skills/pome/SKILL.md). Invoke `$pome` in Codex or `/pome` in Grok Build; see the Grok guide for saving a Bot skill. It calls `"$HOME/.local/bin/pm"` and does not need this repo open.
+- [Skill instructions](skills/pome/SKILL.md). Invoke `$pome` in Codex or `/pome` in Grok Build; see the Grok guide for saving a Bot skill. It calls `"$HOME/.local/bin/pm"` and does not need this repo open. [Hermes Agent](docs/HERMES.md) and [OpenClaw](docs/OPENCLAW.md) use the same skill directory.
 - [Copyable Dots instructions](docs/DOTS.md) and [cross-app workflows](docs/WORKFLOWS.md).
 - [Complete tool schemas](docs/TOOLS.md), also returned by MCP `tools/list` and `pm tools`.
 - [Local MCP configuration example](examples/mcp.local.json).

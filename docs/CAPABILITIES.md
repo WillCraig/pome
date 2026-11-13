@@ -1,6 +1,6 @@
 # Capability boundaries
 
-The current machine-readable catalog from `"$HOME/.local/bin/pm" tools` is the authoritative tool/schema list. [TOOLS.md](TOOLS.md) describes that catalog for humans. This table describes the package's intended automation surface and the native app features that still need the Apple UI.
+The current machine-readable catalog from `"$HOME/.local/bin/pm" tools` is the authoritative tool/schema list. On this tree it is 44 tools: 11 Calendar, 10 Reminders, 13 Notes, 2 Maps, 6 Contacts, and the two setup tools `pome_health` and `pome_request_access`. Mail is not registered. [TOOLS.md](TOOLS.md) describes that catalog for humans. This table describes the package's intended automation surface and the native app features that still need the Apple UI.
 
 | Area | Structured operations | Boundary |
 | --- | --- | --- |
@@ -12,13 +12,14 @@ The current machine-readable catalog from `"$HOME/.local/bin/pm" tools` is the a
 | Reminders containers | List sources/lists; create, edit, delete supported lists | Existing writable sources; no account sign-in or smart-list rule administration |
 | Reminders tasks | Listing/search/get, create, patch, complete/reopen, move, delete | Returned IDs and list writability determine actual scope |
 | Reminder scheduling | Date-only or timed due dates, notes, URL, priority, supported alarms and recurrence | Saved data does not prove notification delivery; Apple's recurring-task behavior remains authoritative |
-| Advanced Reminders UI | — | Tags, subtasks, sections, smart lists, assignments, and native flags are not structured-write controls here |
+| Advanced Reminders UI | — | Tags, subtasks, sections, smart lists, assignments, and native flags are not structured-write controls here. The findings matrix is [research/reminders-capabilities.md](research/reminders-capabilities.md) |
 | Notes organization | Accounts/folders/metadata; create, rename, delete folders; move supported notes | AppleScript account/folder behavior applies; shared and protected content may fail |
-| Note text | Search/get, create, append or replace supported basic text/HTML, title-only updates, delete; HTML/text export | Body writes reject native checklists, tables, attachments, and unrecognized rich markup; title-only edits do not rewrite the body |
+| Note text | Search/get, create, append or replace supported basic text/HTML, title-only updates, delete; HTML/text export | Checklist lines are written as `[ ]` / `[x]` placeholders. Native circles are an optional shortcut conversion. Tables, attachments, and unrecognized rich markup are still rejected. Title-only edits do not rewrite the body |
 | Note attachments | Metadata where Notes scripting exposes it | No attachment bytes, importing attachments, OCR of scans, or drawing edits |
-| Advanced Notes UI | — | Lock/unlock, sharing controls, tag/pin controls, native checklist state, table editing, scans, and drawings require Apple UI |
+| Advanced Notes UI | Optional `pm setup notes-shortcut` imports one shortcut that can turn placeholders into native checklist items | Lock/unlock, sharing controls, tag/pin controls, tables, scans, and drawings require Apple UI. AppleScript HTML still does not show checked state |
 | Maps places | Search by name or address, with an optional region the caller supplies | Apple's Maps service answers the query. Pome does not read this Mac's location. There is no saved-place, favorite, or guide write in the public MapKit API |
 | Maps directions | Driving, walking, and cycling steps between two coordinates, or a transit travel time | No turn-by-turn navigation session. Transit results have no steps. Pome does not read significant-location history |
+| Contacts | Bounded list/name search (at most 100 per call) with an optional group filter, get by ID, group ID/name discovery, create, patch, and delete for names, organization, job fields, birthday, emails, phone numbers, postal addresses, and URLs | The Contacts note field needs the `com.apple.developer.contacts.notes` entitlement, which this binary does not hold, so notes on contacts are neither read nor written. Photo data (only `has_image` is reported), relations, social profiles, and dates other than birthday are not exposed. Groups are a read/filter surface: no group or membership writes. There is no account/container selection — creates go to the default Contacts account — and no vCard import/export, merge, or duplicate detection |
 | iCloud | Uses macOS stores and Notes accounts that already sync | No iCloud authentication, force-sync tool, propagation guarantee, or remote acceptance check |
 | Agent connection | Local CLI and stdio MCP; paste-ready skill that calls `"$HOME/.local/bin/pm"` | No cloud connector, HTTP broker, public tunnel, or background scheduler |
 

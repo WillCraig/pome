@@ -815,6 +815,599 @@ Patch an event. Omitted fields stay unchanged; null clears nullable fields. Recu
 }
 ```
 
+## contacts_create_contact
+
+Create a contact in the default Contacts account. Requires given_name, family_name, or organization. Contact notes and photos are not supported.
+
+```json
+{
+  "additionalProperties": false,
+  "properties": {
+    "birthday": {
+      "description": "YYYY-MM-DD, or --MM-DD when the year is unknown. null clears on update.",
+      "maxLength": 20,
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "contact_type": {
+      "description": "",
+      "enum": [
+        "person",
+        "organization"
+      ],
+      "type": "string"
+    },
+    "department": {
+      "description": "",
+      "maxLength": 1000,
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "dry_run": {
+      "default": false,
+      "description": "Validate arguments and policy without accessing or changing app data. This is a request preview, not a live feasibility check.",
+      "type": "boolean"
+    },
+    "emails": {
+      "description": "Email addresses with an optional label such as home or work. null or [] clears on update.",
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "label": {
+            "description": "",
+            "maxLength": 100,
+            "type": "string"
+          },
+          "value": {
+            "description": "",
+            "maxLength": 500,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "value"
+        ],
+        "type": "object"
+      },
+      "maxItems": 20,
+      "type": [
+        "array",
+        "null"
+      ]
+    },
+    "family_name": {
+      "description": "Family (last) name. null clears on update.",
+      "maxLength": 1000,
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "given_name": {
+      "description": "Given (first) name. null clears on update.",
+      "maxLength": 1000,
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "job_title": {
+      "description": "",
+      "maxLength": 1000,
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "middle_name": {
+      "description": "",
+      "maxLength": 1000,
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "name_prefix": {
+      "description": "",
+      "maxLength": 200,
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "name_suffix": {
+      "description": "",
+      "maxLength": 200,
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "nickname": {
+      "description": "",
+      "maxLength": 1000,
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "organization": {
+      "description": "",
+      "maxLength": 1000,
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "phone_numbers": {
+      "description": "Phone numbers with an optional label such as mobile, home, or work. null or [] clears on update.",
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "label": {
+            "description": "",
+            "maxLength": 100,
+            "type": "string"
+          },
+          "value": {
+            "description": "",
+            "maxLength": 100,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "value"
+        ],
+        "type": "object"
+      },
+      "maxItems": 20,
+      "type": [
+        "array",
+        "null"
+      ]
+    },
+    "postal_addresses": {
+      "description": "Postal addresses; each needs a street, city, state, postal_code, or country. null or [] clears on update.",
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "city": {
+            "description": "",
+            "maxLength": 1000,
+            "type": "string"
+          },
+          "country": {
+            "description": "",
+            "maxLength": 1000,
+            "type": "string"
+          },
+          "label": {
+            "description": "",
+            "maxLength": 100,
+            "type": "string"
+          },
+          "postal_code": {
+            "description": "",
+            "maxLength": 1000,
+            "type": "string"
+          },
+          "state": {
+            "description": "",
+            "maxLength": 1000,
+            "type": "string"
+          },
+          "street": {
+            "description": "",
+            "maxLength": 1000,
+            "type": "string"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "maxItems": 10,
+      "type": [
+        "array",
+        "null"
+      ]
+    },
+    "request_id": {
+      "description": "Optional unique request key. Reuse only for an identical retry; persisted results prevent duplicate changes.",
+      "maxLength": 200,
+      "minLength": 1,
+      "type": "string"
+    },
+    "urls": {
+      "description": "URLs with an optional label. null or [] clears on update.",
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "label": {
+            "description": "",
+            "maxLength": 100,
+            "type": "string"
+          },
+          "value": {
+            "description": "",
+            "maxLength": 2000,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "value"
+        ],
+        "type": "object"
+      },
+      "maxItems": 20,
+      "type": [
+        "array",
+        "null"
+      ]
+    }
+  },
+  "required": [],
+  "type": "object"
+}
+```
+
+## contacts_delete_contact
+
+Delete a contact by exact ID. Requires full mode.
+
+```json
+{
+  "additionalProperties": false,
+  "properties": {
+    "contact_id": {
+      "description": "Exact identifier returned by a discovery or get tool.",
+      "minLength": 1,
+      "type": "string"
+    },
+    "dry_run": {
+      "default": false,
+      "description": "Validate arguments and policy without accessing or changing app data. This is a request preview, not a live feasibility check.",
+      "type": "boolean"
+    },
+    "request_id": {
+      "description": "Optional unique request key. Reuse only for an identical retry; persisted results prevent duplicate changes.",
+      "maxLength": 200,
+      "minLength": 1,
+      "type": "string"
+    }
+  },
+  "required": [
+    "contact_id"
+  ],
+  "type": "object"
+}
+```
+
+## contacts_get_contact
+
+Read one contact by exact ID from contacts_list_contacts.
+
+```json
+{
+  "additionalProperties": false,
+  "properties": {
+    "contact_id": {
+      "description": "Exact identifier returned by a discovery or get tool.",
+      "minLength": 1,
+      "type": "string"
+    }
+  },
+  "required": [
+    "contact_id"
+  ],
+  "type": "object"
+}
+```
+
+## contacts_list_contacts
+
+List or search contacts in one bounded page. Results are always capped: limit is at most 100 and has_more says whether to page with offset. query matches contact names, or name/organization fields when group_id also filters the page. Returns no contact notes, photos, relations, or social profiles.
+
+```json
+{
+  "additionalProperties": false,
+  "properties": {
+    "group_id": {
+      "description": "Exact identifier returned by a discovery or get tool.",
+      "minLength": 1,
+      "type": "string"
+    },
+    "limit": {
+      "default": 50,
+      "maximum": 100,
+      "minimum": 1,
+      "type": "integer"
+    },
+    "offset": {
+      "default": 0,
+      "maximum": 100000,
+      "minimum": 0,
+      "type": "integer"
+    },
+    "query": {
+      "description": "Name search text.",
+      "maxLength": 200,
+      "type": "string"
+    }
+  },
+  "required": [],
+  "type": "object"
+}
+```
+
+## contacts_list_groups
+
+Discover contact group IDs and names for use as a contacts_list_contacts filter. Group membership and group edits are not supported here.
+
+```json
+{
+  "additionalProperties": false,
+  "properties": {},
+  "required": [],
+  "type": "object"
+}
+```
+
+## contacts_update_contact
+
+Patch a contact by exact ID. Omitted fields stay unchanged; null clears a nullable field and null or [] clears a list field. Contact notes and photos are not supported.
+
+```json
+{
+  "additionalProperties": false,
+  "properties": {
+    "birthday": {
+      "description": "YYYY-MM-DD, or --MM-DD when the year is unknown. null clears on update.",
+      "maxLength": 20,
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "contact_id": {
+      "description": "Exact identifier returned by a discovery or get tool.",
+      "minLength": 1,
+      "type": "string"
+    },
+    "contact_type": {
+      "description": "",
+      "enum": [
+        "person",
+        "organization"
+      ],
+      "type": "string"
+    },
+    "department": {
+      "description": "",
+      "maxLength": 1000,
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "dry_run": {
+      "default": false,
+      "description": "Validate arguments and policy without accessing or changing app data. This is a request preview, not a live feasibility check.",
+      "type": "boolean"
+    },
+    "emails": {
+      "description": "Email addresses with an optional label such as home or work. null or [] clears on update.",
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "label": {
+            "description": "",
+            "maxLength": 100,
+            "type": "string"
+          },
+          "value": {
+            "description": "",
+            "maxLength": 500,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "value"
+        ],
+        "type": "object"
+      },
+      "maxItems": 20,
+      "type": [
+        "array",
+        "null"
+      ]
+    },
+    "family_name": {
+      "description": "Family (last) name. null clears on update.",
+      "maxLength": 1000,
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "given_name": {
+      "description": "Given (first) name. null clears on update.",
+      "maxLength": 1000,
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "job_title": {
+      "description": "",
+      "maxLength": 1000,
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "middle_name": {
+      "description": "",
+      "maxLength": 1000,
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "name_prefix": {
+      "description": "",
+      "maxLength": 200,
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "name_suffix": {
+      "description": "",
+      "maxLength": 200,
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "nickname": {
+      "description": "",
+      "maxLength": 1000,
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "organization": {
+      "description": "",
+      "maxLength": 1000,
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "phone_numbers": {
+      "description": "Phone numbers with an optional label such as mobile, home, or work. null or [] clears on update.",
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "label": {
+            "description": "",
+            "maxLength": 100,
+            "type": "string"
+          },
+          "value": {
+            "description": "",
+            "maxLength": 100,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "value"
+        ],
+        "type": "object"
+      },
+      "maxItems": 20,
+      "type": [
+        "array",
+        "null"
+      ]
+    },
+    "postal_addresses": {
+      "description": "Postal addresses; each needs a street, city, state, postal_code, or country. null or [] clears on update.",
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "city": {
+            "description": "",
+            "maxLength": 1000,
+            "type": "string"
+          },
+          "country": {
+            "description": "",
+            "maxLength": 1000,
+            "type": "string"
+          },
+          "label": {
+            "description": "",
+            "maxLength": 100,
+            "type": "string"
+          },
+          "postal_code": {
+            "description": "",
+            "maxLength": 1000,
+            "type": "string"
+          },
+          "state": {
+            "description": "",
+            "maxLength": 1000,
+            "type": "string"
+          },
+          "street": {
+            "description": "",
+            "maxLength": 1000,
+            "type": "string"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "maxItems": 10,
+      "type": [
+        "array",
+        "null"
+      ]
+    },
+    "request_id": {
+      "description": "Optional unique request key. Reuse only for an identical retry; persisted results prevent duplicate changes.",
+      "maxLength": 200,
+      "minLength": 1,
+      "type": "string"
+    },
+    "urls": {
+      "description": "URLs with an optional label. null or [] clears on update.",
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "label": {
+            "description": "",
+            "maxLength": 100,
+            "type": "string"
+          },
+          "value": {
+            "description": "",
+            "maxLength": 2000,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "value"
+        ],
+        "type": "object"
+      },
+      "maxItems": 20,
+      "type": [
+        "array",
+        "null"
+      ]
+    }
+  },
+  "required": [
+    "contact_id"
+  ],
+  "type": "object"
+}
+```
+
 ## maps_directions
 
 Written directions, or a transit travel time, between two coordinates from maps_search_places. Transit returns travel time only. This does not start turn-by-turn navigation or read the Mac's location.
@@ -943,7 +1536,7 @@ Look up places by name or address through Apple Maps. Pass region when the area 
 
 ## notes_append_note
 
-Append text/basic HTML to a plain/basic note. Body edits reject protected notes, attachments, native checklists/tables, and unknown markup; native rich-content fidelity is not guaranteed.
+Append text/basic HTML to a plain/basic note. Checklist lines are [ ] / [x] placeholders and are converted only when the Pome shortcut is installed. Body edits reject protected notes, attachments, tables, and unknown markup.
 
 ```json
 {
@@ -954,7 +1547,7 @@ Append text/basic HTML to a plain/basic note. Body edits reject protected notes,
       "type": "string"
     },
     "body_text": {
-      "description": "Plain text escaped safely into Notes HTML.",
+      "description": "Plain text escaped into Notes HTML. A line that is `[ ] item` or `[x] item`, or a Markdown task line, is a checklist placeholder.",
       "type": "string"
     },
     "dry_run": {
@@ -1031,7 +1624,7 @@ Create a Notes folder in an explicit account, optionally nested.
 
 ## notes_create_note
 
-Create a note in an explicit folder; content can be plain text or Notes HTML.
+Create a note in an explicit folder. The body is AppleScript HTML. Checklist lines are stored as [ ] / [x] placeholders, then converted by the optional Pome Notes Checklists shortcut when it is installed.
 
 ```json
 {
@@ -1042,7 +1635,7 @@ Create a note in an explicit folder; content can be plain text or Notes HTML.
       "type": "string"
     },
     "body_text": {
-      "description": "Plain text escaped safely into Notes HTML.",
+      "description": "Plain text escaped into Notes HTML. A line that is `[ ] item` or `[x] item`, or a Markdown task line, is a checklist placeholder.",
       "type": "string"
     },
     "dry_run": {
@@ -1350,7 +1943,7 @@ Rename a Notes folder.
 
 ## notes_update_note
 
-Rename or replace plain/basic note content, guarded by an optional modified timestamp. Body edits reject attachments, native checklists/tables, and unknown markup. Title-only updates use the name property.
+Rename or replace plain/basic note content, guarded by an optional modified timestamp. Checklist lines are [ ] / [x] placeholders and are converted only when the Pome shortcut is installed. Body edits reject attachments, tables, and unknown markup. Title-only updates use the name property.
 
 ```json
 {
@@ -1361,7 +1954,7 @@ Rename or replace plain/basic note content, guarded by an optional modified time
       "type": "string"
     },
     "body_text": {
-      "description": "Plain text escaped safely into Notes HTML.",
+      "description": "Plain text escaped into Notes HTML. A line that is `[ ] item` or `[x] item`, or a Markdown task line, is a checklist placeholder.",
       "type": "string"
     },
     "dry_run": {
@@ -1413,7 +2006,7 @@ Inspect local setup, safety mode, and native permission status without prompting
 
 ## pome_request_access
 
-Explicitly request macOS Calendar/Reminders permission. Requests each domain in its own helper process, skips granted access, and verifies saved status. May display separate system prompts; call only during user-authorized setup.
+Explicitly request macOS Calendar, Reminders, or Contacts permission. Calendar and Reminders are each requested in their own helper process and Contacts in-process; granted access is skipped and saved status is verified. all means Calendar and Reminders only; request contacts separately. May display separate system prompts; call only during user-authorized setup.
 
 ```json
 {
@@ -1424,6 +2017,7 @@ Explicitly request macOS Calendar/Reminders permission. Requests each domain in 
       "enum": [
         "calendar",
         "reminders",
+        "contacts",
         "all"
       ],
       "type": "string"

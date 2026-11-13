@@ -23,15 +23,13 @@ concurrency:
 
 jobs:
   build:
-    # Self-hosted runner on Will's Mac. GitHub-hosted runners are not used.
-    runs-on: [self-hosted, macOS, ARM64, pome]
+    # Site/Pages CI runs on ubuntu-latest. This job only uploads the static
+    # site/ folder and does not need macOS.
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-      - name: Check tools
-        run: |
-          # upload-pages-artifact archives with gtar on macOS runners.
-          command -v gtar >/dev/null || brew install gnu-tar
       - name: Configure Pages
         uses: actions/configure-pages@v5
       - name: Upload site
@@ -42,7 +40,7 @@ jobs:
   deploy:
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     needs: build
-    runs-on: [self-hosted, macOS, ARM64, pome]
+    runs-on: ubuntu-latest
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}

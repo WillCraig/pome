@@ -4,6 +4,12 @@ Local tools so agents can use Calendar, Reminders, and Notes on your Mac.
 
 <p><img src="site/brand/mark.svg" alt="" width="72" height="86"></p>
 
+<img src="docs/images/cli-flow.svg" alt="An agent uses pm call, the JSON CLI, or pm serve, the pome MCP server on stdin and stdout. Both reach Calendar, Reminders, Notes, Maps, and Contacts." width="720">
+
+<img src="docs/images/terminal-demo.png" alt="Terminal screenshot of a dry run. The command is pm --mode read-write call calendar_create_event. The JSON gives calendar id CALENDAR_ID, title Dentist, a start and end on 8 October 2026, and dry_run true. The response has ok true and says validation is schema and mode only." width="840">
+
+An agent on this Mac uses `pm call` or `pm serve`. Both reach Calendar, Reminders, Notes, Maps, and Contacts. The screenshot is a real dry run. `CALENDAR_ID` is a placeholder. It checks the schema and the mode, and it does not read or write an event.
+
 Pome 0.2.0 is a self-contained macOS command, `pm`, plus a local stdio MCP server and a paste-ready `pome` skill. It uses EventKit and AppleScript against the Apple accounts already signed in to macOS, the Contacts framework for contacts, and MapKit for place lookup and directions. Apple performs its normal iCloud sync. Running the installed binary does not need this repo, Python, or a second helper.
 
 The package includes **44 structured tools**. It contains no model API calls, Apple password handling, listening network service, or subscription dependency. An agent on this Mac reaches the apps through the JSON CLI, the `pome` MCP server (`pm serve` on stdin and stdout), or the `pome` skill.
@@ -15,7 +21,7 @@ The package includes **44 structured tools**. It contains no model API calls, Ap
   --json '{"calendar_id":"ID_FROM_LIST_CALENDARS","title":"Dentist","start":"2026-10-08T15:00:00-04:00","end":"2026-10-08T15:30:00-04:00","time_zone":"America/New_York","dry_run":true}'
 ```
 
-`doctor` reports setup and permission status and does not read app contents. The event command is a dry run: it checks schema and mode and does not write. The date is illustrative. Identifiers in examples are placeholders. Calendar is the first workflow; Reminders, Notes, and Maps are the same catalog when the request is about those apps. The [quick start](docs/QUICKSTART.md) is the short path. Fresh-Mac steps for [Hermes Agent](docs/HERMES.md) and [OpenClaw](docs/OPENCLAW.md) are separate. The [demo page](site/index.html) plays a scripted session, including the default `read-only` gate on deletes. Names, the tagline, and the words to avoid are in [voice](docs/VOICE.md).
+`doctor` reports setup and permission status and does not read app contents. The event command is a dry run: it checks schema and mode and does not write. The date is illustrative. Identifiers in examples are placeholders. Calendar is the first workflow; Reminders, Notes, Maps, and Contacts are the same catalog when the request is about those apps. The [quick start](docs/QUICKSTART.md) is the short path. Fresh-Mac steps for [Hermes Agent](docs/HERMES.md) and [OpenClaw](docs/OPENCLAW.md) are separate. The [demo page](site/index.html) plays a scripted session, including the default `read-only` gate on deletes. Names, the tagline, and the words to avoid are in [voice](docs/VOICE.md).
 
 | App | Included workflows |
 | --- | --- |

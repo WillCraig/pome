@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="156" viewBox="0 0 800 156" role="img">
+  <title>CLI and MCP flow</title>
+  <desc>An agent uses pm call, the JSON CLI, or pm serve, the pome MCP server on stdin and stdout. Both reach Calendar, Reminders, Notes, Maps, and Contacts.</desc>
+  <rect width="800" height="156" rx="16" fill="#F6F0E6"/>
+  <rect x="0.5" y="0.5" width="799" height="155" rx="16" fill="none" stroke="#E3D4C2"/>
+
+  <rect x="24" y="42" width="124" height="72" rx="12" fill="#FFFAF3" stroke="#C9B39F"/>
+  <text x="86" y="84" text-anchor="middle" font-family="Iowan Old Style, Palatino, Georgia, serif" font-size="22" fill="#2A1612">Agent</text>
+
+  <path d="M160 78 H188" stroke="#8C1D33" stroke-width="1.5" fill="none"/>
+  <path d="M182 72.5 L190 78 L182 83.5" fill="none" stroke="#8C1D33" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <rect x="202" y="28" width="252" height="100" rx="12" fill="#FFFAF3" stroke="#C9B39F"/>
+  <line x1="218" y1="78" x2="438" y2="78" stroke="#E3D4C2"/>
+  <text x="218" y="58" font-family="ui-monospace, Menlo, monospace" font-size="15" fill="#8C1D33">pm call</text>
+  <text x="292" y="58" font-family="Iowan Old Style, Palatino, Georgia, serif" font-size="14" fill="#5E463C">JSON CLI</text>
+  <text x="218" y="108" font-family="ui-monospace, Menlo, monospace" font-size="15" fill="#8C1D33">pm serve</text>
+  <text x="300" y="108" font-family="Iowan Old Style, Palatino, Georgia, serif" font-size="14" fill="#5E463C">MCP stdio</text>
+
+  <path d="M466 78 H494" stroke="#8C1D33" stroke-width="1.5" fill="none"/>
+  <path d="M488 72.5 L496 78 L488 83.5" fill="none" stroke="#8C1D33" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <rect x="508" y="28" width="268" height="100" rx="12" fill="#FFFAF3" stroke="#C9B39F"/>
+  <text x="642" y="62" text-anchor="middle" font-family="Iowan Old Style, Palatino, Georgia, serif" font-size="15" fill="#2A1612">Calendar · Reminders · Notes</text>
+  <text x="642" y="90" text-anchor="middle" font-family="Iowan Old Style, Palatino, Georgia, serif" font-size="15" fill="#2A1612">Maps · Contacts</text>
+</svg>

@@ -7,7 +7,9 @@ public enum NotesChecklistSession {
         arguments: [String: NotesValue],
         invoke: (String, [String: NotesValue]) -> NotesValue,
         shortcutPresence: () -> NotesShortcutPresence,
-        runShortcut: (String) throws -> Void
+        runShortcut: (String) throws -> Void,
+        tableShortcutPresence: () -> NotesShortcutPresence = { .notInstalled },
+        runTableShortcut: (String) throws -> Void = { _ in }
     ) -> NotesValue {
         guard ["notes_create_note", "notes_update_note", "notes_append_note"].contains(operation) else {
             return invoke(operation, arguments)
@@ -16,27 +18,46 @@ public enum NotesChecklistSession {
             return invoke(operation, arguments)
         }
         let plan = NotesPlaceholder.plan(html: bodyHTML)
-        guard !plan.items.isEmpty else {
+        guard !plan.items.isEmpty || !plan.tables.isEmpty else {
             return invoke(operation, arguments)
         }
-        switch shortcutPresence() {
-        case .notInstalled:
-            return attach(invoke(operation, arguments), report(
-                status: "placeholders_retained",
-                reason: "shortcut_not_installed",
-                count: plan.items.count,
-                message: "Checklist lines were saved as [ ] and [x] placeholders. Native circles need the Pome Notes Checklists shortcut. Run `pm setup notes-shortcut` once; Shortcuts.app opens only for that import. `pm doctor` then checks the name with `shortcuts list`."
-            ))
-        case .unknown:
-            return attach(invoke(operation, arguments), report(
-                status: "placeholders_retained",
-                reason: "shortcut_status_unknown",
-                count: plan.items.count,
-                message: "`shortcuts list` did not report whether Pome Notes Checklists is installed, so the note kept [ ] and [x] placeholders."
-            ))
-        case .installed:
-            return convert(operation: operation, arguments: arguments, bodyHTML: bodyHTML, plan: plan, invoke: invoke, runShortcut: runShortcut)
+        let checklistPresence = plan.items.isEmpty ? NotesShortcutPresence.notInstalled : shortcutPresence()
+        let tablePresence = plan.tables.isEmpty ? NotesShortcutPresence.notInstalled : tableShortcutPresence()
+        let convertChecklists = checklistPresence == .installed
+        let convertTables = tablePresence == .installed
+        if !convertChecklists && !convertTables {
+            var response = invoke(operation, arguments)
+            if !plan.items.isEmpty {
+                response = attach(response, key: "checklist_conversion", checklistReport(
+                    status: "placeholders_retained",
+                    reason: retainedReason(checklistPresence),
+                    count: plan.items.count,
+                    message: checklistRetainedMessage(checklistPresence)
+                ))
+            }
+            if !plan.tables.isEmpty {
+                response = attach(response, key: "table_conversion", tableReport(
+                    status: "placeholders_retained",
+                    reason: retainedReason(tablePresence),
+                    count: plan.tables.count,
+                    message: tableRetainedMessage(tablePresence)
+                ))
+            }
+            return response
         }
+        return convert(
+            operation: operation,
+            arguments: arguments,
+            bodyHTML: bodyHTML,
+            plan: plan,
+            convertChecklists: convertChecklists,
+            convertTables: convertTables,
+            checklistPresence: checklistPresence,
+            tablePresence: tablePresence,
+            invoke: invoke,
+            runShortcut: runShortcut,
+            runTableShortcut: runTableShortcut
+        )
     }
 
     private static func convert(
@@ -44,8 +65,13 @@ public enum NotesChecklistSession {
         arguments: [String: NotesValue],
         bodyHTML: String,
         plan: NotesPlaceholder.Plan,
+        convertChecklists: Bool,
+        convertTables: Bool,
+        checklistPresence: NotesShortcutPresence,
+        tablePresence: NotesShortcutPresence,
         invoke: (String, [String: NotesValue]) -> NotesValue,
-        runShortcut: (String) throws -> Void
+        runShortcut: (String) throws -> Void,
+        runTableShortcut: (String) throws -> Void
     ) -> NotesValue {
         let isAppend = operation == "notes_append_note"
         var rollback: String?
@@ -61,7 +87,7 @@ public enum NotesChecklistSession {
                   let previous = NotesPlaceholder.rollbackBody(storedHTML: stored, title: title) else {
                 return failure(
                     "INVALID_RESPONSE",
-                    "The note HTML did not start with its title, so checklist conversion did not change it."
+                    "The note HTML did not start with its title, so placeholder conversion did not change it."
                 )
             }
             rollback = previous
@@ -87,7 +113,7 @@ public enum NotesChecklistSession {
             first = invoke("notes_get_note", ["note_id": .string(noteID)])
             if first["ok"] != .bool(true) { return first }
         } else {
-            return failure("INVALID_RESPONSE", "Checklist conversion did not receive a note id.")
+            return failure("INVALID_RESPONSE", "Placeholder conversion did not receive a note id.")
         }
 
         guard let noteID = first["data"]?["id"]?.string ?? arguments["note_id"]?.string,
@@ -102,31 +128,56 @@ public enum NotesChecklistSession {
                 title: first["data"]?["title"]?.string ?? arguments["title"]?.string,
                 bodyHTML: isAppend ? rollback : bodyHTML,
                 invoke: invoke,
-                succeededSteps: 0,
+                plan: plan,
+                checklistSteps: 0,
+                tableSteps: 0,
                 message: "The note id could not be passed to the shortcut as one line. Placeholder lines were kept when the previous body was still available."
             )
         }
 
         var latest = first
-        var succeededSteps = 0
+        var checklistSteps = 0
+        var tableSteps = 0
+        func appendFragment(_ html: String) throws {
+            let trimmed = html.trimmingCharacters(in: .whitespacesAndNewlines)
+            if trimmed.isEmpty { return }
+            let appended = invoke("notes_append_note", [
+                "note_id": .string(noteID),
+                "body_html": .string(trimmed)
+            ])
+            if appended["ok"] != .bool(true) {
+                throw NotesShortcutFailure(message: "AppleScript could not append the HTML that follows a checklist or table.")
+            }
+            latest = appended
+        }
         do {
             for step in plan.following {
                 switch step {
                 case .shortcut(let text, let kind, let state):
-                    if text.contains("\n") || text.contains("\u{0}") {
-                        throw NotesShortcutFailure(message: "A checklist line contained a newline.")
+                    if !convertChecklists {
+                        let html = kind == "checklist"
+                            ? NotesPlaceholder.placeholderDiv(text: text, checked: state == "checked")
+                            : "<div>\(NotesPlaceholder.escape(text))</div>"
+                        try appendFragment(html)
+                    } else {
+                        if text.contains("\n") || text.contains("\u{0}") {
+                            throw NotesShortcutFailure(message: "A checklist line contained a newline.")
+                        }
+                        checklistSteps += 1
+                        try runShortcut(NotesPlaceholder.payload(noteID: noteID, text: text, kind: kind, state: state))
                     }
-                    succeededSteps += 1
-                    try runShortcut(NotesPlaceholder.payload(noteID: noteID, text: text, kind: kind, state: state))
+                case .table(let csv, let placeholderHTML):
+                    if !convertTables {
+                        try appendFragment(placeholderHTML)
+                    } else {
+                        if csv.contains("\u{0}") || csv.contains(NotesTable.rowSeparator) {
+                            throw NotesShortcutFailure(message: "A table cell contained a character the shortcut uses as a row break.")
+                        }
+                        tableSteps += 1
+                        try runTableShortcut(NotesTable.payload(noteID: noteID, csv: csv))
+                    }
                 case .appendHTML(let html):
-                    let appended = invoke("notes_append_note", [
-                        "note_id": .string(noteID),
-                        "body_html": .string(html)
-                    ])
-                    if appended["ok"] != .bool(true) {
-                        throw NotesShortcutFailure(message: "AppleScript could not append the HTML that follows a checklist.")
-                    }
-                    latest = appended
+                    try appendFragment(html)
                 }
             }
         } catch {
@@ -137,17 +188,48 @@ public enum NotesChecklistSession {
                 title: title,
                 bodyHTML: isAppend ? rollback : bodyHTML,
                 invoke: invoke,
-                succeededSteps: succeededSteps,
-                message: detail + " The note was restored to [ ] and [x] placeholders when that body was still known."
+                plan: plan,
+                checklistSteps: checklistSteps,
+                tableSteps: tableSteps,
+                message: detail + " The note was restored to placeholder text when that body was still known."
             )
         }
-        return attach(latest, report(
-            status: "converted",
-            reason: nil,
-            count: plan.items.count,
-            message: "Placeholder lines were handed to `shortcuts run \"Pome Notes Checklists\"` with no Shortcuts window. Checklist lines use Append Checklist Item and Set Checklist Items Checked. Plain lines that follow a checklist use Append to Note with Interpret as Markdown. HTML readback does not include native checklist state.",
-            nativeItemsMayRemain: false
-        ))
+        var response = latest
+        if !plan.items.isEmpty {
+            if convertChecklists {
+                response = attach(response, key: "checklist_conversion", checklistReport(
+                    status: "converted",
+                    reason: nil,
+                    count: plan.items.count,
+                    message: "Placeholder lines were handed to `shortcuts run \"Pome Notes Checklists\"` with no Shortcuts window. Checklist lines use Append Checklist Item and Set Checklist Items Checked. Plain lines that follow a checklist use Append to Note with Interpret as Markdown. HTML readback does not include native checklist state."
+                ))
+            } else {
+                response = attach(response, key: "checklist_conversion", checklistReport(
+                    status: "placeholders_retained",
+                    reason: retainedReason(checklistPresence),
+                    count: plan.items.count,
+                    message: checklistRetainedMessage(checklistPresence)
+                ))
+            }
+        }
+        if !plan.tables.isEmpty {
+            if convertTables {
+                response = attach(response, key: "table_conversion", tableReport(
+                    status: "converted",
+                    reason: nil,
+                    count: plan.tables.count,
+                    message: "Markdown tables were handed to `shortcuts run \"Pome Notes Tables\"` with no Shortcuts window. The shortcut calls Add Table to Note with CSV. HTML readback does not include table cells."
+                ))
+            } else {
+                response = attach(response, key: "table_conversion", tableReport(
+                    status: "placeholders_retained",
+                    reason: retainedReason(tablePresence),
+                    count: plan.tables.count,
+                    message: tableRetainedMessage(tablePresence)
+                ))
+            }
+        }
+        return response
     }
 
     private static func restore(
@@ -155,13 +237,15 @@ public enum NotesChecklistSession {
         title: String?,
         bodyHTML: String?,
         invoke: (String, [String: NotesValue]) -> NotesValue,
-        succeededSteps: Int,
+        plan: NotesPlaceholder.Plan,
+        checklistSteps: Int,
+        tableSteps: Int,
         message: String
     ) -> NotesValue {
         guard let noteID, let title, let bodyHTML else {
             return failure(
                 "outcome_unknown",
-                "Checklist conversion failed before the placeholder body could be restored. Inspect the note before retrying."
+                "Placeholder conversion failed before the previous body could be restored. Inspect the note before retrying."
             )
         }
         let fields: [String: NotesValue] = [
@@ -171,17 +255,31 @@ public enum NotesChecklistSession {
         ]
         let restored = invoke("notes_update_note", fields)
         if restored["ok"] == .bool(true) {
-            return attach(restored, report(
-                status: "placeholders_retained",
-                reason: "conversion_failed",
-                count: 0,
-                message: message,
-                nativeItemsMayRemain: succeededSteps > 0
-            ))
+            var response = restored
+            if !plan.items.isEmpty {
+                response = attach(response, key: "checklist_conversion", checklistReport(
+                    status: "placeholders_retained",
+                    reason: "conversion_failed",
+                    count: 0,
+                    message: message,
+                    nativeItemsMayRemain: checklistSteps > 0
+                ))
+            }
+            if !plan.tables.isEmpty {
+                response = attach(response, key: "table_conversion", tableReport(
+                    status: "placeholders_retained",
+                    reason: "conversion_failed",
+                    count: 0,
+                    message: message,
+                    nativeTablesMayRemain: tableSteps > 0
+                ))
+            }
+            return response
         }
+        let label = plan.tables.isEmpty ? "Checklist" : (plan.items.isEmpty ? "Table" : "Placeholder")
         return failure(
             "outcome_unknown",
-            "Checklist conversion failed and the placeholder body could not be restored. Inspect the note before retrying."
+            "\(label) conversion failed and the placeholder body could not be restored. Inspect the note before retrying."
         )
     }
 
@@ -212,13 +310,31 @@ public enum NotesChecklistSession {
         return copy
     }
 
-    private static func attach(_ response: NotesValue, _ conversion: NotesValue) -> NotesValue {
+    private static func attach(_ response: NotesValue, key: String, _ conversion: NotesValue) -> NotesValue {
         guard response["ok"] == .bool(true), var object = response.object else { return response }
-        object["checklist_conversion"] = conversion
+        object[key] = conversion
         return .object(object)
     }
 
-    private static func report(
+    private static func retainedReason(_ presence: NotesShortcutPresence) -> String {
+        presence == .unknown ? "shortcut_status_unknown" : "shortcut_not_installed"
+    }
+
+    private static func checklistRetainedMessage(_ presence: NotesShortcutPresence) -> String {
+        if presence == .unknown {
+            return "`shortcuts list` did not report whether Pome Notes Checklists is installed, so the note kept [ ] and [x] placeholders."
+        }
+        return "Checklist lines were saved as [ ] and [x] placeholders. Native circles need the Pome Notes Checklists shortcut. Run `pm setup notes-shortcut` once; Shortcuts.app opens only for that import. `pm doctor` then checks the name with `shortcuts list`."
+    }
+
+    private static func tableRetainedMessage(_ presence: NotesShortcutPresence) -> String {
+        if presence == .unknown {
+            return "`shortcuts list` did not report whether Pome Notes Tables is installed, so the note kept the Markdown table text."
+        }
+        return "Markdown tables were saved as text. Native tables need the Pome Notes Tables shortcut. Run `pm setup notes-tables-shortcut` once; Shortcuts.app opens only for that import."
+    }
+
+    private static func checklistReport(
         status: String,
         reason: String?,
         count: Int,
@@ -234,6 +350,25 @@ public enum NotesChecklistSession {
         ]
         if let reason { fields["reason"] = .string(reason) }
         if nativeItemsMayRemain { fields["native_items_may_remain"] = .bool(true) }
+        return .object(fields)
+    }
+
+    private static func tableReport(
+        status: String,
+        reason: String?,
+        count: Int,
+        message: String,
+        nativeTablesMayRemain: Bool = false
+    ) -> NotesValue {
+        var fields: [String: NotesValue] = [
+            "status": .string(status),
+            "shortcut_name": .string(NotesShortcutStatus.tableName),
+            "table_count": .int(Int64(count)),
+            "order": .string("document"),
+            "message": .string(message)
+        ]
+        if let reason { fields["reason"] = .string(reason) }
+        if nativeTablesMayRemain { fields["native_tables_may_remain"] = .bool(true) }
         return .object(fields)
     }
 

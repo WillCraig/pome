@@ -1536,7 +1536,7 @@ Look up places by name or address through Apple Maps. Pass region when the area 
 
 ## notes_append_note
 
-Append text/basic HTML to a plain/basic note. Checklist lines are [ ] / [x] placeholders and are converted only when the Pome shortcut is installed. Body edits reject protected notes, attachments, tables, and unknown markup.
+Append text/basic HTML to a plain/basic note. Checklist lines are [ ] / [x] placeholders and are converted only when the Pome shortcut is installed. A pipe table is a placeholder converted only when Pome Notes Tables is installed. Body edits reject protected notes, attachments, HTML table elements, and unknown markup.
 
 ```json
 {
@@ -1547,7 +1547,7 @@ Append text/basic HTML to a plain/basic note. Checklist lines are [ ] / [x] plac
       "type": "string"
     },
     "body_text": {
-      "description": "Plain text escaped into Notes HTML. A line that is `[ ] item` or `[x] item`, or a Markdown task line, is a checklist placeholder.",
+      "description": "Plain text escaped into Notes HTML. A line that is `[ ] item` or `[x] item`, or a Markdown task line, is a checklist placeholder. A GitHub-style pipe table is a table placeholder.",
       "type": "string"
     },
     "dry_run": {
@@ -1624,7 +1624,7 @@ Create a Notes folder in an explicit account, optionally nested.
 
 ## notes_create_note
 
-Create a note in an explicit folder. The body is AppleScript HTML. Checklist lines are stored as [ ] / [x] placeholders, then converted by the optional Pome Notes Checklists shortcut when it is installed.
+Create a note in an explicit folder. The body is AppleScript HTML. Checklist lines are stored as [ ] / [x] placeholders, then converted by the optional Pome Notes Checklists shortcut when it is installed. A pipe table is stored as text and converted by the optional Pome Notes Tables shortcut when that shortcut is installed. HTML table elements are still rejected.
 
 ```json
 {
@@ -1635,7 +1635,7 @@ Create a note in an explicit folder. The body is AppleScript HTML. Checklist lin
       "type": "string"
     },
     "body_text": {
-      "description": "Plain text escaped into Notes HTML. A line that is `[ ] item` or `[x] item`, or a Markdown task line, is a checklist placeholder.",
+      "description": "Plain text escaped into Notes HTML. A line that is `[ ] item` or `[x] item`, or a Markdown task line, is a checklist placeholder. A GitHub-style pipe table is a table placeholder.",
       "type": "string"
     },
     "dry_run": {
@@ -1943,7 +1943,7 @@ Rename a Notes folder.
 
 ## notes_update_note
 
-Rename or replace plain/basic note content, guarded by an optional modified timestamp. Checklist lines are [ ] / [x] placeholders and are converted only when the Pome shortcut is installed. Body edits reject attachments, tables, and unknown markup. Title-only updates use the name property.
+Rename or replace plain/basic note content, guarded by an optional modified timestamp. Checklist lines are [ ] / [x] placeholders and are converted only when the Pome shortcut is installed. A pipe table is a placeholder converted only when Pome Notes Tables is installed. Body edits reject attachments, HTML table elements, and unknown markup. Title-only updates use the name property.
 
 ```json
 {
@@ -1954,7 +1954,7 @@ Rename or replace plain/basic note content, guarded by an optional modified time
       "type": "string"
     },
     "body_text": {
-      "description": "Plain text escaped into Notes HTML. A line that is `[ ] item` or `[x] item`, or a Markdown task line, is a checklist placeholder.",
+      "description": "Plain text escaped into Notes HTML. A line that is `[ ] item` or `[x] item`, or a Markdown task line, is a checklist placeholder. A GitHub-style pipe table is a table placeholder.",
       "type": "string"
     },
     "dry_run": {

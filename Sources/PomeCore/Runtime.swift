@@ -117,6 +117,7 @@ public final class Runtime: @unchecked Sendable {
             object["permissions"] = .object(permissions)
             permission = .object(object)
         }
+        let listed = shortcutList()
         return .object([
             "ok": .bool(true),
             "version": .string(pomeVersion),
@@ -125,7 +126,8 @@ public final class Runtime: @unchecked Sendable {
             "native_built": .bool(true),
             "notes_script_present": .bool(true),
             "notes_automation": .string("not_tested"),
-            "notes_shortcut": shortcutHealth(),
+            "notes_shortcut": shortcutHealth(name: NotesShortcutStatus.name, listed: listed),
+            "notes_table_shortcut": shortcutHealth(name: NotesShortcutStatus.tableName, listed: listed),
             "permission_status": permission,
             "tool_count": .int(Int64(loadCatalog().count)),
             "state_directory": .string(stateDirectory.path),
@@ -135,20 +137,21 @@ public final class Runtime: @unchecked Sendable {
                 "App data is read from this Mac; cloud propagation is not observable here.",
                 "Notes Automation access is not tested by doctor. The first Notes command may ask the app that launched pm for permission to control Notes.",
                 "Native checklist circles are an optional shortcut. pm setup notes-shortcut opens Shortcuts once to import it. doctor only runs shortcuts list.",
+                "Native Notes tables are an optional shortcut. pm setup notes-tables-shortcut opens Shortcuts once to import it. doctor only runs shortcuts list.",
                 "No Reminders tags/subtasks or Calendar invitation mutation; see docs/CAPABILITIES.md."
             ].map(JSONValue.string))
         ])
     }
 
-    private func shortcutHealth() -> JSONValue {
+    private func shortcutHealth(name: String, listed: String?) -> JSONValue {
         let status: NotesShortcutPresence
-        if let output = shortcutList() {
-            status = NotesShortcutStatus.presence(in: output)
+        if let listed {
+            status = NotesShortcutStatus.presence(of: name, in: listed)
         } else {
             status = .unknown
         }
         return .object([
-            "name": .string(NotesShortcutStatus.name),
+            "name": .string(name),
             "status": .string(status.rawValue)
         ])
     }

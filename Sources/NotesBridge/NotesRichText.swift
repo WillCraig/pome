@@ -6,7 +6,8 @@ import Foundation
 ///
 /// `basicHTML` is the fragment the AppleScript body whitelist can carry.
 /// Checklist rows are placeholder lines, `<div>[ ] …</div>` and `<div>[x] …</div>`,
-/// in document order. Tables and images stay out of that HTML. `markdown` keeps
+/// in document order. Images stay out of that HTML. Pipe tables are placeholders
+/// on the production `body_text` path, not in this experimental planner. `markdown` keeps
 /// `- [ ]` / `- [x]` for the shortcut's Interpret as Markdown action.
 enum NotesRichText {
     static func plan(markdown source: String) -> NotesRichTextPlan {

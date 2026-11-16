@@ -28,12 +28,17 @@ final class ProductionBackend: AppleBackend, @unchecked Sendable {
             }
             let notesArguments = JSONCodec.notesObject(arguments)
             if ["notes_create_note", "notes_update_note", "notes_append_note"].contains(operation) {
+                let shortcuts = ShortcutListing()
                 return JSONCodec.fromNotes(NotesChecklistSession.perform(
                     operation: operation,
                     arguments: notesArguments,
                     invoke: invoke,
-                    shortcutPresence: { NotesShortcutStatus.currentPresence() },
-                    runShortcut: { payload in try NotesShortcutRunner.run(payload: payload) }
+                    shortcutPresence: { shortcuts.presence(of: NotesShortcutStatus.name) },
+                    runShortcut: { payload in try NotesShortcutRunner.run(payload: payload) },
+                    tableShortcutPresence: { shortcuts.presence(of: NotesShortcutStatus.tableName) },
+                    runTableShortcut: { payload in
+                        try NotesShortcutRunner.run(payload: payload, shortcut: NotesShortcutStatus.tableName)
+                    }
                 ))
             }
             return JSONCodec.fromNotes(invoke(operation, notesArguments))
@@ -268,6 +273,21 @@ struct OSAscriptRunner: NotesScriptRunning {
             throw NotesScriptFailure(kind: .failedToStart)
         }
         return script
+    }
+}
+
+/// One `shortcuts list` for both shortcut names. The process is not started until a placeholder needs it.
+private final class ShortcutListing: @unchecked Sendable {
+    private var loaded = false
+    private var output: String?
+
+    func presence(of name: String) -> NotesShortcutPresence {
+        if !loaded {
+            output = NotesShortcutStatus.systemList()
+            loaded = true
+        }
+        guard let output else { return .unknown }
+        return NotesShortcutStatus.presence(of: name, in: output)
     }
 }
 

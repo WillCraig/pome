@@ -13,7 +13,8 @@ public enum NotesPlaceholder {
     public struct Plan: Equatable {
         public var placeholderHTML: String
         public var items: [NotesChecklistItem]
-        /// HTML before the first placeholder. Empty when the body starts with a checklist line.
+        public var tables: [NotesTable.Placeholder]
+        /// HTML before the first checklist or table. Empty when the body starts with one of those.
         public var prefixHTML: String
         public var following: [Step]
     }
@@ -21,6 +22,8 @@ public enum NotesPlaceholder {
     public enum Step: Equatable {
         /// One headless shortcut input: checklist append, or a plain line appended as Markdown.
         case shortcut(text: String, kind: String, state: String)
+        /// One Markdown table. `placeholderHTML` is what stays in the note when the table shortcut is absent.
+        case table(csv: String, placeholderHTML: String)
         /// Rich HTML that stays on the AppleScript append path.
         case appendHTML(String)
     }
@@ -43,45 +46,88 @@ public enum NotesPlaceholder {
     }
 
     public static func plan(html: String) -> Plan {
+        let tables = NotesTable.spans(in: html)
         let pattern = "<(div|p)>\\[([ xX])\\] ([^<\\n]+)</\\1>"
         guard let expression = try? NSRegularExpression(pattern: pattern, options: [.caseInsensitive]) else {
-            return Plan(placeholderHTML: html, items: [], prefixHTML: html, following: [])
+            return Plan(placeholderHTML: html, items: [], tables: [], prefixHTML: html, following: [])
+        }
+        var anchors: [Anchor] = tables.map {
+            Anchor(range: $0.range, kind: .table($0.placeholder))
         }
         let range = NSRange(html.startIndex..., in: html)
-        let matches = expression.matches(in: html, options: [], range: range)
-        var items: [NotesChecklistItem] = []
-        var prefix = html
-        var following: [Step] = []
-        var cursor = html.startIndex
-        var sawChecklist = false
-        for match in matches {
+        for match in expression.matches(in: html, options: [], range: range) {
             guard let whole = Range(match.range, in: html),
                   let mark = Range(match.range(at: 2), in: html),
                   let textRange = Range(match.range(at: 3), in: html) else { continue }
-            let raw = String(html[textRange])
-            let text = unescape(raw)
+            if tables.contains(where: { $0.range.overlaps(whole) }) { continue }
+            let text = unescape(String(html[textRange]))
             if text.trimmingCharacters(in: .whitespaces).isEmpty || text.contains("\n") { continue }
             let checked = html[mark].lowercased() == "x"
-            let chunk = String(html[cursor..<whole.lowerBound])
-            if !sawChecklist {
+            anchors.append(Anchor(range: whole, kind: .checklist(text: text, checked: checked)))
+        }
+        anchors.sort { $0.range.lowerBound < $1.range.lowerBound }
+        if anchors.isEmpty {
+            return Plan(placeholderHTML: html, items: [], tables: [], prefixHTML: html, following: [])
+        }
+
+        var items: [NotesChecklistItem] = []
+        var following: [Step] = []
+        var prefix = ""
+        var cursor = html.startIndex
+        var sawAnchor = false
+        var sawChecklist = false
+        for anchor in anchors {
+            let chunk = String(html[cursor..<anchor.range.lowerBound])
+            if !sawAnchor {
                 prefix = chunk.trimmingCharacters(in: .whitespacesAndNewlines)
-                sawChecklist = true
-            } else {
+                sawAnchor = true
+            } else if sawChecklist {
                 following.append(contentsOf: steps(inHTMLChunk: chunk))
+            } else if let trimmed = nonempty(chunk) {
+                following.append(.appendHTML(trimmed))
             }
-            items.append(NotesChecklistItem(text: text, checked: checked))
-            following.append(.shortcut(
-                text: text,
-                kind: "checklist",
-                state: checked ? "checked" : "unchecked"
-            ))
-            cursor = whole.upperBound
+            switch anchor.kind {
+            case .checklist(let text, let checked):
+                items.append(NotesChecklistItem(text: text, checked: checked))
+                following.append(.shortcut(
+                    text: text,
+                    kind: "checklist",
+                    state: checked ? "checked" : "unchecked"
+                ))
+                sawChecklist = true
+            case .table(let placeholder):
+                following.append(.table(csv: placeholder.csv, placeholderHTML: placeholder.placeholderHTML))
+            }
+            cursor = anchor.range.upperBound
         }
-        if !sawChecklist {
-            return Plan(placeholderHTML: html, items: [], prefixHTML: html, following: [])
+        let tail = String(html[cursor...])
+        if sawChecklist {
+            following.append(contentsOf: steps(inHTMLChunk: tail))
+        } else if let trimmed = nonempty(tail) {
+            following.append(.appendHTML(trimmed))
         }
-        following.append(contentsOf: steps(inHTMLChunk: String(html[cursor...])))
-        return Plan(placeholderHTML: html, items: items, prefixHTML: prefix, following: following)
+        return Plan(
+            placeholderHTML: html,
+            items: items,
+            tables: tables.map(\.placeholder),
+            prefixHTML: prefix,
+            following: following
+        )
+    }
+
+    private struct Anchor {
+        var range: Range<String.Index>
+        var kind: Kind
+
+        enum Kind {
+            case checklist(text: String, checked: Bool)
+            case table(NotesTable.Placeholder)
+        }
+    }
+
+    private static func nonempty(_ chunk: String) -> String? {
+        let trimmed = chunk.trimmingCharacters(in: .whitespacesAndNewlines)
+        return trimmed.isEmpty ? nil : trimmed
     }
 
     /// Four lines for `shortcuts run`: note id, item text, kind, state.

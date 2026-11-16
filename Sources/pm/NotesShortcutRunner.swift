@@ -5,7 +5,7 @@ import PomeCore
 /// Runs the installed shortcut. The process arguments are the shortcut name and file paths.
 /// Note text stays in the input file. This does not open Shortcuts.app and does not touch NoteStore.sqlite.
 enum NotesShortcutRunner {
-    static func run(payload: String) throws {
+    static func run(payload: String, shortcut name: String = NotesShortcutStatus.name) throws {
         let directory = FileManager.default.temporaryDirectory
         let input = directory.appendingPathComponent("pome-shortcut-\(UUID().uuidString).txt")
         let output = directory.appendingPathComponent("pome-shortcut-\(UUID().uuidString).out")
@@ -18,7 +18,7 @@ enum NotesShortcutRunner {
         let process = Process()
         process.executableURL = URL(fileURLWithPath: "/usr/bin/shortcuts")
         process.arguments = [
-            "run", NotesShortcutStatus.name,
+            "run", name,
             "--input-path", input.path,
             "--output-path", output.path,
             "--output-type", "public.plain-text"

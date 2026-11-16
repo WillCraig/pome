@@ -60,7 +60,7 @@ Public copy uses the project name Pome only. It does not use the maintainer's re
 | --- | --- | --- |
 | Logo and icon ([#8](https://github.com/WillCraig/pome/issues/8)) | done | `site/brand/mark.svg`, `site/brand/icon-512.png`, `site/brand/icon.html`, `site/favicon-32.png`, `site/apple-touch-icon.png` |
 | Name and tagline ([#9](https://github.com/WillCraig/pome/issues/9)) | done | `docs/VOICE.md` fixes the name, the command, the skill name, and the tagline |
-| README hero ([#10](https://github.com/WillCraig/pome/issues/10)) | hero done, terminal demo open | Mark at the top of `README.md`; no recording anywhere in the tree, and `site/index.html` plays a scripted session instead |
+| README hero ([#10](https://github.com/WillCraig/pome/issues/10)) | done | `README.md` opens with the name, the tagline, and `docs/images/cli-flow.svg`. `docs/images/terminal-demo.png` is a real `calendar_create_event` dry run with placeholder id `CALENDAR_ID` |
 | Consistent voice and copy ([#11](https://github.com/WillCraig/pome/issues/11)) | audited | `docs/VOICE.md` is the standard. [VOICE-AUDIT.md](VOICE-AUDIT.md) records the pass against the public pages. |
 | Social preview image ([#12](https://github.com/WillCraig/pome/issues/12)) | done | `site/og.png` at 1200x630, laid out in `site/brand/og.html` |
 | Demo-site visual identity ([#13](https://github.com/WillCraig/pome/issues/13)) | done | `site/index.html` and `site/styles.css` on the shared brand assets |

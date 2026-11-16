@@ -42,7 +42,7 @@ The stacked Notes work was consolidated from pull requests #20, #21, #23, and #3
 | [#23](https://github.com/WillCraig/pome/pull/23) | Convert Notes checklist placeholders with an optional shortcut | [#25](https://github.com/WillCraig/pome/issues/25) |
 | [#34](https://github.com/WillCraig/pome/pull/34) | Look up Notes checklist targets by note id | [#25](https://github.com/WillCraig/pome/issues/25) |
 
-Two Notes issues have no branch: [#22](https://github.com/WillCraig/pome/issues/22) reads native checklists from a copy of `NoteStore.sqlite`, and [#26](https://github.com/WillCraig/pome/issues/26) covers native tables. Both sit behind the boundary already stated in `docs/CAPABILITIES.md`: body writes reject tables and attachments today; checklist lines are placeholders converted only by the optional shortcut.
+[#22](https://github.com/WillCraig/pome/issues/22) still has no implementation: it would read native checklist state from a copy of `NoteStore.sqlite`. [#26](https://github.com/WillCraig/pome/issues/26) writes a pipe table as placeholder text and can hand it to an optional `Pome Notes Tables` shortcut. HTML `<table>` elements stay refused, cell readback is not available, and that shortcut has not been run on a live note. Checklist lines stay placeholders converted only by their own optional shortcut.
 
 ## Still open
 
@@ -50,7 +50,7 @@ Two Notes issues have no branch: [#22](https://github.com/WillCraig/pome/issues/
 - [ ] **Public release.** [#7](https://github.com/WillCraig/pome/issues/7). Notarization is a blocker here, not a polish item: macOS 26 reportedly will not raise EventKit prompts for an ad-hoc signed binary. The binary is ad-hoc signed today, has no Developer ID, and copying it to another Mac is outside the current setup (`docs/SETUP.md`, `docs/VALIDATION.md`).
 - [ ] **Demo site for Contacts and Mail.** [#16](https://github.com/WillCraig/pome/issues/16). Contacts has shipped; still blocked on Mail.
 
-Intentionally outside this checklist, and already documented as boundaries in `docs/CAPABILITIES.md`: Reminders tags, subtasks, sections, and smart lists; Notes checklists, tables, attachment bytes, lock, and sharing controls; Calendar invitation editing and attendee writes; Maps saved places, favorites, and location history.
+Intentionally outside this checklist, and already documented as boundaries in `docs/CAPABILITIES.md`: Reminders tags, subtasks, sections, and smart lists; Notes checklist readback, table cell readback and cell edits, attachment bytes, lock, and sharing controls; Calendar invitation editing and attendee writes; Maps saved places, favorites, and location history.
 
 ## Branding
 

@@ -66,6 +66,14 @@ Shortcuts.app opens only for that import. Click **Add Shortcut**. If macOS warns
 
 The first later conversion may ask **Shortcuts** for permission to control Notes. Allow it. `shortcuts run` does not open the Shortcuts window. Without the shortcut, writes keep the placeholder lines and say so. Do not grant Full Disk Access for this setup. Pome does not read or write `NoteStore.sqlite`.
 
+A Markdown pipe table is stored as text the same way. Native tables are a second optional shortcut:
+
+```sh
+"$HOME/.local/bin/pm" setup notes-tables-shortcut
+```
+
+That import is separate from the checklist shortcut. `doctor` reports `notes_table_shortcut` from the same `shortcuts list`. Without `Pome Notes Tables`, the pipe rows stay in the note. The shortcut calls Add Table to Note. It was not run against a live note in the change that added it, so a converted result does not by itself prove the cells. See [notes-tables.md](research/notes-tables.md).
+
 ## Resolve your iCloud destinations
 
 ```sh

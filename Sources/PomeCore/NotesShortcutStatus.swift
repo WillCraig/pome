@@ -10,12 +10,17 @@ public enum NotesShortcutPresence: String, Equatable, Sendable {
 
 public enum NotesShortcutStatus {
     public static let name = "Pome Notes Checklists"
+    public static let tableName = "Pome Notes Tables"
 
-    public static func presence(in listOutput: String) -> NotesShortcutPresence {
+    public static func presence(of name: String, in listOutput: String) -> NotesShortcutPresence {
         let names = listOutput.split(whereSeparator: \.isNewline).map {
             $0.trimmingCharacters(in: .whitespaces)
         }
         return names.contains(name) ? .installed : .notInstalled
+    }
+
+    public static func presence(in listOutput: String) -> NotesShortcutPresence {
+        presence(of: name, in: listOutput)
     }
 
     /// `nil` means `shortcuts list` did not finish. An empty string is a successful list with no shortcuts.
@@ -40,8 +45,16 @@ public enum NotesShortcutStatus {
         return String(data: output.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8)
     }
 
-    public static func currentPresence() -> NotesShortcutPresence {
+    public static func currentPresence(of name: String) -> NotesShortcutPresence {
         guard let output = systemList() else { return .unknown }
-        return presence(in: output)
+        return presence(of: name, in: output)
+    }
+
+    public static func currentPresence() -> NotesShortcutPresence {
+        currentPresence(of: name)
+    }
+
+    public static func currentTablePresence() -> NotesShortcutPresence {
+        currentPresence(of: tableName)
     }
 }

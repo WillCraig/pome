@@ -49,8 +49,23 @@ struct PomeCLI {
                 let domain = try accessDomain(arguments)
                 return emit(try runtime(mode).call(name: "pome_request_access", arguments: ["domain": .string(domain)]))
             case "setup":
-                guard arguments == ["notes-shortcut"] else { return usage() }
-                return emit(setupNotesShortcut())
+                if arguments == ["notes-shortcut"] {
+                    return emit(setupShortcut(
+                        name: NotesShortcutStatus.name,
+                        presence: { NotesShortcutStatus.currentPresence() },
+                        prepare: NotesShortcutSetup.prepareImport,
+                        opening: "Shortcuts.app is opening so you can add Pome Notes Checklists. Shortcuts.app opens only for this import. Click Add Shortcut. If macOS warns that the shortcut is unsigned, confirm the add. Do not run it from the app. Then run pm doctor, which checks the name with shortcuts list. The first later conversion may ask Shortcuts for permission to control Notes. Default Notes use, without this command, stays the one Automation prompt."
+                    ))
+                }
+                if arguments == ["notes-tables-shortcut"] {
+                    return emit(setupShortcut(
+                        name: NotesShortcutStatus.tableName,
+                        presence: { NotesShortcutStatus.currentTablePresence() },
+                        prepare: NotesShortcutSetup.prepareTableImport,
+                        opening: "Shortcuts.app is opening so you can add Pome Notes Tables. Click Add Shortcut. If macOS warns that the shortcut is unsigned, confirm the add. Do not run it from the app. Then run pm doctor, which checks the name with shortcuts list. The first later conversion may ask Shortcuts for permission to control Notes. This does not import Pome Notes Checklists."
+                    ))
+                }
+                return usage()
             case "call":
                 guard let tool = arguments.first else { return usage() }
                 let payload = try callPayload(Array(arguments.dropFirst()))
@@ -65,17 +80,22 @@ struct PomeCLI {
         }
     }
 
-    private func setupNotesShortcut() -> JSONValue {
+    private func setupShortcut(
+        name: String,
+        presence: () -> NotesShortcutPresence,
+        prepare: (URL, (URL) throws -> Void) throws -> URL,
+        opening: String
+    ) -> JSONValue {
         let directory = FileManager.default.homeDirectoryForCurrentUser
             .appendingPathComponent("Library/Application Support/pome", isDirectory: true)
-        switch NotesShortcutStatus.currentPresence() {
+        switch presence() {
         case .installed:
             return .object([
                 "ok": .bool(true),
-                "shortcut_name": .string(NotesShortcutStatus.name),
+                "shortcut_name": .string(name),
                 "status": .string(NotesShortcutPresence.installed.rawValue),
                 "opened_shortcuts": .bool(false),
-                "message": .string("Pome Notes Checklists is already installed. Shortcuts.app was not opened.")
+                "message": .string("\(name) is already installed. Shortcuts.app was not opened.")
             ])
         case .unknown:
             return ToolError(
@@ -84,7 +104,7 @@ struct PomeCLI {
             ).result()
         case .notInstalled:
             do {
-                let file = try NotesShortcutSetup.prepareImport(directory: directory) { url in
+                let file = try prepare(directory) { url in
                     let process = Process()
                     process.executableURL = URL(fileURLWithPath: "/usr/bin/open")
                     process.arguments = [url.path]
@@ -96,11 +116,11 @@ struct PomeCLI {
                 }
                 return .object([
                     "ok": .bool(true),
-                    "shortcut_name": .string(NotesShortcutStatus.name),
+                    "shortcut_name": .string(name),
                     "status": .string(NotesShortcutPresence.notInstalled.rawValue),
                     "opened_shortcuts": .bool(true),
                     "shortcut_path": .string(file.path),
-                    "message": .string("Shortcuts.app is opening so you can add Pome Notes Checklists. This is the only setup step that opens Shortcuts. Click Add Shortcut. If macOS warns that the shortcut is unsigned, confirm the add. Do not run it from the app. Then run pm doctor, which checks the name with shortcuts list. The first later conversion may ask Shortcuts for permission to control Notes. Default Notes use, without this command, stays the one Automation prompt.")
+                    "message": .string(opening)
                 ])
             } catch {
                 return ToolError(code: "shortcut_import_failed", message: "Could not open the bundled shortcut in Shortcuts.app. No note was changed.").result()
@@ -161,6 +181,7 @@ struct PomeCLI {
           call <tool> [--json '{...}' | --file <path> | --file -]
           request-access [--domain calendar|reminders|contacts|all]
           setup notes-shortcut
+          setup notes-tables-shortcut
           serve
         """
         FileHandle.standardError.write(Data((message + "\n").utf8))

@@ -4,7 +4,7 @@ import XCTest
 final class CatalogAnnotationTests: XCTestCase {
     func testDestructiveHintsCoverRemovalNotPureAdds() {
         let tools = publicTools()
-        XCTAssertEqual(tools.count, 44)
+        XCTAssertEqual(tools.count, 52)
         var hints: [String: Bool] = [:]
         for tool in tools {
             guard case .object(let object) = tool,
@@ -33,7 +33,10 @@ final class CatalogAnnotationTests: XCTestCase {
             "reminders_update_list",
             "reminders_update_reminder",
             "contacts_delete_contact",
-            "contacts_update_contact"
+            "contacts_update_contact",
+            "mail_delete_message",
+            "mail_move_message",
+            "mail_send_message"
         ]
         let nonDestructive = [
             "calendar_availability",
@@ -63,9 +66,14 @@ final class CatalogAnnotationTests: XCTestCase {
             "contacts_create_contact",
             "contacts_get_contact",
             "contacts_list_contacts",
-            "contacts_list_groups"
+            "contacts_list_groups",
+            "mail_create_draft",
+            "mail_get_message",
+            "mail_list_accounts",
+            "mail_list_mailboxes",
+            "mail_list_messages"
         ]
-        XCTAssertEqual(destructive.count + nonDestructive.count, 44)
+        XCTAssertEqual(destructive.count + nonDestructive.count, 52)
         XCTAssertEqual(Set(destructive + nonDestructive), Set(hints.keys))
         for name in destructive {
             XCTAssertEqual(hints[name], true, name)

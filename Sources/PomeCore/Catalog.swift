@@ -115,7 +115,7 @@ private var catalog: [String: ToolDefinition] = [:]
 
 private func add(_ name: String, _ description: String, _ properties: [String: JSONValue] = [:], required: [String] = [], access: String = "read", backend: String = "eventkit") {
     var fields = properties
-    if access == "write" || access == "delete" {
+    if access == "write" || access == "delete" || access == "send" {
         for (key, value) in mutationFields { fields[key] = value }
     }
     catalog[name] = ToolDefinition(name: name, description: description, schema: obj(fields, required: required), access: access, backend: backend)
@@ -261,6 +261,51 @@ func loadCatalog() -> [String: ToolDefinition] {
     add("contacts_create_contact", "Create a contact in the default Contacts account. Requires given_name, family_name, or organization. Contact notes and photos are not supported.", contactFields, access: "write", backend: "contacts")
     add("contacts_update_contact", "Patch a contact by exact ID. Omitted fields stay unchanged; null clears a nullable field and null or [] clears a list field. Contact notes and photos are not supported.", merge(["contact_id": idSchema], contactFields), required: ["contact_id"], access: "write", backend: "contacts")
     add("contacts_delete_contact", "Delete a contact by exact ID. Requires full mode.", ["contact_id": idSchema], required: ["contact_id"], access: "delete", backend: "contacts")
+
+    func addresses(_ description: String, minimum: Int64 = 0) -> JSONValue {
+        var fields: [String: JSONValue] = [
+            "type": .string("array"),
+            "maxItems": .int(50),
+            "items": string("One email address.", minLength: 3, maxLength: 320),
+            "description": .string(description)
+        ]
+        if minimum > 0 { fields["minItems"] = .int(minimum) }
+        return .object(fields)
+    }
+    let mailCompose: [String: JSONValue] = [
+        "subject": string("One-line subject. Provide subject or body.", minLength: 1, maxLength: 998),
+        "body": string("Plain-text body. Mail HTML is not composed. Provide subject or body.", minLength: 1, maxLength: 100000),
+        "to": addresses("To recipients. Sending requires at least one."),
+        "cc": addresses("Cc recipients."),
+        "bcc": addresses("Bcc recipients."),
+        "from": string("Sender address. It must belong to an enabled Mail account. Omit it to let Mail choose.", minLength: 3, maxLength: 320)
+    ]
+    add("mail_list_accounts", "List Mail account names, whether each is enabled, and its email addresses. Does not read passwords, server names, ports, or messages.", backend: "mail")
+    add("mail_list_mailboxes", "List mailboxes for one account, or for every account when account_id is omitted. Ids are passed to the other Mail tools. Rules, VIP, and smart mailboxes are not listed.", [
+        "account_id": idSchema
+    ], backend: "mail")
+    add("mail_list_messages", "List message metadata in one mailbox, in Mail's order, one bounded page. query matches the subject or sender, not the body. include_body defaults to false. scan_limited means the walk stopped before the mailbox ended, and has_more is then null. Does not send or delete mail.", [
+        "mailbox_id": idSchema,
+        "query": string("Subject or sender text. At most 200 characters.", maxLength: 200),
+        "unread_only": .object(["type": .string("boolean"), "description": .string("When true, only unread messages are returned.")]),
+        "include_body": .object(["type": .string("boolean"), "description": .string("When true, include plain content for the page. Reading content can mark a message read; Pome tries to restore an unread state.")]),
+        "limit": integer(minimum: 1, maximum: 100, default: 25),
+        "offset": integer(minimum: 0, maximum: 100000, default: 0)
+    ], required: ["mailbox_id"], backend: "mail")
+    add("mail_get_message", "Read one message by the id from mail_list_messages, including plain content and attachment names. Does not return raw source or attachment bytes. Reading content can mark the message read; Pome tries to restore an unread state and reports whether that restore succeeded.", [
+        "message_id": idSchema
+    ], required: ["message_id"], backend: "mail")
+    add("mail_move_message", "File one message into another mailbox. Requires read-write mode. Does not send mail.", [
+        "message_id": idSchema,
+        "mailbox_id": idSchema
+    ], required: ["message_id", "mailbox_id"], access: "write", backend: "mail")
+    add("mail_create_draft", "Create an unsent plain-text message. Requires read-write mode. This tool never sends. Mail may later autosave the compose into Drafts; a draft id is not available until Mail does that, and this tool does not delete mail by subject.", mailCompose, access: "write", backend: "mail")
+    var sendCompose = mailCompose
+    sendCompose["to"] = addresses("To recipients. At least one is required.", minimum: 1)
+    add("mail_send_message", "Send a new plain-text message. Requires full mode and explicit user intent. Does not send an existing draft, because Mail's send command only accepts a new outgoing message. accepted true means Mail accepted the send, not that the remote server delivered it. Mail may also leave an autosaved copy in Drafts.", sendCompose, required: ["to"], access: "send", backend: "mail")
+    add("mail_delete_message", "Move one message to Trash. Requires full mode and explicit user intent. Refuses a message that is already in Trash; Pome does not permanently delete mail. Does not send mail.", [
+        "message_id": idSchema
+    ], required: ["message_id"], access: "delete", backend: "mail")
     return catalog
 }
 
@@ -285,7 +330,7 @@ public func publicTools() -> [JSONValue] {
 
 private func destructiveHint(_ tool: ToolDefinition) -> Bool {
     switch tool.access {
-    case "delete":
+    case "delete", "send":
         return true
     case "write":
         return !tool.name.contains("_create_") && tool.name != "notes_append_note"

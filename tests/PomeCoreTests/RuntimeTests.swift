@@ -210,7 +210,7 @@ final class RuntimeTests: XCTestCase {
 
     func testCatalogOmitsInternalKeys() {
         let tools = publicTools()
-        XCTAssertEqual(tools.count, 44)
+        XCTAssertEqual(tools.count, 52)
         for tool in tools {
             XCTAssertNil(tool.object?["backend"])
             XCTAssertNil(tool.object?["access"])

@@ -6,6 +6,7 @@ The SwiftPM package is `Pome`; its executable product is `pm` and current releas
 
 - `Sources/PomeCore`: tool catalog, validation, journal, and MCP.
 - `Sources/NotesBridge`: Notes argument safety and the embedded AppleScript source.
+- `Sources/MailBridge`: Mail argument safety and the embedded AppleScript source. Keep `MailScript.swift` synchronized with `scripts/mail.applescript`. Tests use a fake runner and do not send mail.
 - `Sources/AppleBridge`: EventKit, called in-process by the pm executable.
 - `Sources/MapsBridge`: MapKit place lookup and directions. Tests use a fixture client and do not call Apple's network or read this Mac's location.
 - `Sources/pm`: the command-line entry point.
@@ -31,7 +32,7 @@ Use the canonical `pm` command, `pome` server and skill, and `POME_*` settings t
 
 The server uses a finite JSON Schema subset (type, enum, required, additionalProperties, numeric/string/array bounds, recursive properties/items). Extend validation when adding another schema keyword. Tool inputs are never interpolated into a shell command or into AppleScript source.
 
-Keep operation names and field semantics aligned across the catalog, the EventKit bridge, and the Notes bridge. `docs/TOOLS.md` is generated from the catalog; do not hand-edit it. After catalog changes, regenerate `docs/TOOLS.md` and `examples/tools.json`. Use the actual absolute installed binary path in client JSON configuration; clients do not necessarily expand shell variables.
+Keep operation names and field semantics aligned across the catalog, the EventKit bridge, the Notes bridge, and the Mail bridge. `docs/TOOLS.md` is generated from the catalog; do not hand-edit it. After catalog changes, regenerate `docs/TOOLS.md` and `examples/tools.json`. Use the actual absolute installed binary path in client JSON configuration; clients do not necessarily expand shell variables.
 
 ## Retry invariants
 

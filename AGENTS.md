@@ -2,11 +2,12 @@
 
 ## Project Structure & Module Organization
 
-The Pome Swift package exposes Apple Calendar, Reminders, Notes, and Maps through the `pm` JSON CLI and the `pome` stdio MCP server.
+The Pome Swift package exposes Apple Calendar, Reminders, Notes, Contacts, Maps, and Mail through the `pm` JSON CLI and the `pome` stdio MCP server.
 
 - `Sources/PomeCore/`: catalog, JSON validation, retry journal, process support, and MCP protocol.
 - `Sources/AppleBridge/`: EventKit operations and native self-tests.
 - `Sources/NotesBridge/`: Notes validation and embedded AppleScript; keep `NotesScript.swift` synchronized with `scripts/notes.applescript`.
+- `Sources/MailBridge/`: Mail validation and embedded AppleScript; keep `MailScript.swift` synchronized with `scripts/mail.applescript`. Tests must not send mail.
 - `Sources/pm/`: executable entry point and production backend.
 - `tests/PomeCoreTests/` and `tests/NotesBridgeTests/`: XCTest suites; preserve tracked directory casing.
 - `native/Info.plist`: embedded identity `local.pome.cli` and privacy descriptions. `skills/pome/` (launcher `scripts/pm`), `docs/`, and `examples/` contain agent instructions, documentation, and schemas.
@@ -16,7 +17,7 @@ The Pome Swift package exposes Apple Calendar, Reminders, Notes, and Maps throug
 Use macOS 14+ and Swift 6 tools; the package currently uses Swift 5 language mode.
 
 - `swift build`: compile locally without installation.
-- `swift test`: run both XCTest suites.
+- `swift test`: run the XCTest suites.
 - `swift test --filter JournalTests`: run focused regressions.
 - `swift run pm --self-test`: run native checks without app access or permission prompts.
 - `swift run pm doctor`: inspect setup and authorization status without reading app contents.

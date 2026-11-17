@@ -10,6 +10,7 @@ This directory is the maintained source for verifying the user-facing behavior o
 - Run `.cursor/skills/verify-pome/scripts/verify-pome doctor` and require `worth_driving=yes`.
 - Drive Reminders reads only when `reminders_worth_driving=yes`. Drive Calendar reads only when `calendar_worth_driving=yes`.
 - Never drive an Apple store from a second verification run at the same time.
+- Do not drive `mail_*` tools. Do not send or delete mail. Live Mail checks are `docs/MAIL-ACCEPTANCE.md`, run by a person at the Mac.
 
 ## Driving conventions
 

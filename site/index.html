@@ -18,7 +18,7 @@
     })();
   </script>
   <title>Pome: local tools for Calendar, Reminders, and Notes</title>
-  <meta name="description" content="Pome 0.2.0 is a macOS command, a local MCP server, and an agent skill. It gives agents 44 structured tools for Apple Calendar, Reminders, Notes, Contacts, and Maps on the Mac you already use.">
+  <meta name="description" content="Pome 0.2.0 is a macOS command, a local MCP server, and an agent skill. It gives agents 52 structured tools for Apple Calendar, Reminders, Notes, Contacts, Maps, and Mail on the Mac you already use.">
   <meta name="theme-color" content="#f6f0e6" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#16110f" media="(prefers-color-scheme: dark)">
   <link rel="canonical" href="https://willcraig.github.io/pome/">
@@ -51,7 +51,7 @@
       "operatingSystem": "macOS 14 or later",
       "description": "Local tools so agents can use Calendar, Reminders, and Notes on your Mac.",
       "featureList": [
-        "44 structured tools",
+        "52 structured tools",
         "pm JSON command",
         "local stdio MCP server named pome",
         "pome agent skill",
@@ -88,7 +88,7 @@
           <p class="eyebrow">Version 0.2.0 · macOS 14+</p>
           <h1 id="pome-title">Pome</h1>
           <p class="tagline">Local tools so agents can use Calendar, Reminders, and Notes on your Mac.</p>
-          <p class="lede">One command, <code>pm</code>, talks to the Apple apps already signed in on this Mac. It exposes 44 structured tools, a local stdio MCP server named <code>pome</code>, and a <code>pome</code> skill. No model API, no Apple ID password, and no listening network port.</p>
+          <p class="lede">One command, <code>pm</code>, talks to the Apple apps already signed in on this Mac. It exposes 52 structured tools, a local stdio MCP server named <code>pome</code>, and a <code>pome</code> skill. No model API, no Apple ID password, and no listening network port.</p>
           <div class="actions">
             <a class="button" href="#install">Install on this Mac</a>
             <a class="button button-quiet" href="https://github.com/WillCraig/pome">Source repository</a>
@@ -108,7 +108,8 @@
 <span class="key">ok</span>                     <span class="bool">true</span>
 <span class="key">version</span>                <span class="str">0.2.0</span>
 <span class="key">mode</span>                   <span class="str">read-only</span>
-<span class="key">tool_count</span>             <span class="bool">44</span>
+<span class="key">tool_count</span>             <span class="bool">52</span>
+<span class="key">mail_automation</span>       <span class="str">not_tested</span>
 <span class="key">platform</span>               <span class="str">Darwin</span>
 <span class="key">icloud_sync_verified</span>   <span class="bool">false</span>
 <span class="key">calendar</span>               <span class="str">not_determined</span>
@@ -144,15 +145,15 @@
       <ul class="facts">
         <li>
           <strong>On this Mac</strong>
-          <span>EventKit for Calendar and Reminders. AppleScript for Notes. MapKit for places and directions. No second helper.</span>
+          <span>EventKit for Calendar and Reminders. AppleScript for Notes and Mail. The Contacts framework. MapKit for places and directions. No second helper.</span>
         </li>
         <li>
           <strong>Read-only first</strong>
-          <span>The default mode browses. Ordinary changes need read-write. Deletes need full.</span>
+          <span>The default mode browses. Ordinary changes need read-write. Deletes and sending mail need full.</span>
         </li>
         <li>
-          <strong>44 tools</strong>
-          <span>11 Calendar, 10 Reminders, 13 Notes, 2 Maps, 6 Contacts, and 2 setup tools. Schemas come from <code>pm tools</code>.</span>
+          <strong>52 tools</strong>
+          <span>11 Calendar, 10 Reminders, 13 Notes, 2 Maps, 6 Contacts, 8 Mail, and 2 setup tools. Schemas come from <code>pm tools</code>.</span>
         </li>
         <li>
           <strong>Local is local</strong>
@@ -162,7 +163,7 @@
 
       <section class="section reveal" id="apps" aria-labelledby="apps-title">
         <p class="kicker">Shipped</p>
-        <h2 id="apps-title">Five Apple apps, one catalog</h2>
+        <h2 id="apps-title">Six Apple apps, one catalog</h2>
         <p class="section-lead">Pome 0.2.0 uses the accounts already signed in to macOS. It does not sign in, subscribe calendars, or administer iCloud sharing. Apple performs its normal sync.</p>
         <div class="cards">
           <article class="card">
@@ -226,8 +227,21 @@
             </ul>
             <p class="boundary"><strong>Boundary.</strong> Contact notes and photos are not read or written. Groups are a filter only: no group-membership writes. New contacts go to the default Contacts account.</p>
           </article>
+          <article class="card">
+            <p class="kicker">8 tools · AppleScript</p>
+            <h3>Mail</h3>
+            <p class="mechanism">The Mail app on this Mac. The first real Mail call may ask for Automation permission. <code>doctor</code> does not.</p>
+            <ul>
+              <li>List account names and mailboxes. List one page of messages in Mail's order.</li>
+              <li>Read one message as plain text, plus attachment names. No raw source and no attachment bytes.</li>
+              <li>File a message, or save an unsent draft, in read-write mode.</li>
+              <li>Send a new message only in <code>full</code> mode, and only when you asked to send.</li>
+              <li>Move a message to Trash in <code>full</code> mode. A message already in Trash is refused.</li>
+            </ul>
+            <p class="boundary"><strong>Boundary.</strong> No rules, VIP, plugins, or account passwords. Mail's accept is not proof the remote server delivered the message. Reading a body can mark it read; Pome tries to restore an unread state.</p>
+          </article>
         </div>
-        <p class="closing">Deletes, including calendars, lists, folders, events, reminders, notes, and contacts, require <code>full</code> mode. Notes may keep a deleted note in Recently Deleted. Apple’s public APIs do not expose every native feature. These tools report that boundary instead of simulating it.</p>
+        <p class="closing">Deletes, including calendars, lists, folders, events, reminders, notes, contacts, and mail moved to Trash, require <code>full</code> mode. Sending mail requires <code>full</code> mode too. Notes may keep a deleted note in Recently Deleted. Apple’s public APIs do not expose every native feature. These tools report that boundary instead of simulating it.</p>
       </section>
 
       <section class="section reveal" id="agents" aria-labelledby="agents-title">
@@ -335,7 +349,7 @@
             <span class="num">3</span>
             <div>
               <strong>Authorize only when you mean to.</strong>
-              <p>Run <code>"$HOME/.local/bin/pm" request-access --domain all</code> on this Mac and accept the system prompts. <code>--domain</code> is <code>calendar</code>, <code>reminders</code>, or <code>all</code>. If a domain is already denied, the command reports Settings instead of prompting again. The first Notes call may separately ask for Automation permission.</p>
+              <p>Run <code>"$HOME/.local/bin/pm" request-access --domain all</code> on this Mac and accept the system prompts. <code>--domain</code> is <code>calendar</code>, <code>reminders</code>, <code>contacts</code>, or <code>all</code>. <code>all</code> is Calendar and Reminders. If a domain is already denied, the command reports Settings instead of prompting again. The first Notes or Mail call may separately ask for Automation permission. There is no Mail domain.</p>
             </div>
           </li>
           <li>
@@ -355,24 +369,20 @@
 
       <section class="section reveal" id="roadmap" aria-labelledby="roadmap-title">
         <p class="kicker">What is next</p>
-        <h2 id="roadmap-title">Mail is still open</h2>
-        <p class="section-lead">There is no <code>mail_*</code> tool. <code>maps_search_places</code> and <code>maps_directions</code> are in the catalog. <code>pome_request_access</code> accepts <code>calendar</code>, <code>reminders</code>, <code>contacts</code>, or <code>all</code>. Maps does not use that command.</p>
+        <h2 id="roadmap-title">A public release is still open</h2>
+        <p class="section-lead">Mail is in the catalog: eight tools for finding, reading, filing, drafts, sending, and Trash. <code>pome_request_access</code> accepts <code>calendar</code>, <code>reminders</code>, <code>contacts</code>, or <code>all</code>. Maps and Mail do not use that command. The first Mail command may ask for Automation permission.</p>
         <ol class="road">
           <li>
             <span class="state">Shipped</span>
-            <p>Calendar, Reminders, Notes, Contacts, and Maps. The <code>pm</code> command, the <code>pome</code> MCP server, and the <code>pome</code> skill.</p>
+            <p>Calendar, Reminders, Notes, Contacts, Maps, and Mail. The <code>pm</code> command, the <code>pome</code> MCP server, and the <code>pome</code> skill.</p>
           </li>
           <li>
             <span class="state">Shipped</span>
-            <p>Mode gates, the retry journal, Calendar, Reminders, and Contacts permission setup, and the generated 44-tool reference.</p>
+            <p>Mode gates, the retry journal, Calendar, Reminders, and Contacts permission setup, and the generated 52-tool reference. Sending mail and moving a message to Trash need <code>full</code>.</p>
           </li>
           <li>
             <span class="state state-next">Next</span>
-            <p>Mail, only for the mailbox operations the public API actually allows.</p>
-          </li>
-          <li>
-            <span class="state state-next">Later</span>
-            <p>A public documentation pass for whatever the catalog actually ships, then a public release. Today the repository install path is a local build, not a notarized download.</p>
+            <p>A public release. Today the repository install path is a local build, not a notarized download.</p>
           </li>
         </ol>
       </section>

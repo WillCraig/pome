@@ -105,7 +105,7 @@ final class ContactsRuntimeTests: XCTestCase {
         let health = runtime.call(name: "pome_health", arguments: [:])
         XCTAssertEqual(health["permission_status"]?["permissions"]?["contacts"]?["status"], .string("not_determined"))
         XCTAssertEqual(health["permission_status"]?["permissions"]?["calendar"]?["status"], .string("full_access"))
-        XCTAssertEqual(health["tool_count"], .int(44))
+        XCTAssertEqual(health["tool_count"], .int(52))
         XCTAssertFalse(calls.contains { $0.1.hasPrefix("contacts_list") || $0.1 == "contacts_get_contact" })
     }
 

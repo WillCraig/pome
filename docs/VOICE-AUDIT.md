@@ -4,7 +4,7 @@ Checked against [VOICE.md](VOICE.md) on 2026-11-07. The standard was already wri
 
 The tagline stays: "Local tools so agents can use Calendar, Reminders, and Notes on your Mac." Maps is named where the catalog is listed. At audit time Contacts and Mail stayed unshipped.
 
-> Consolidation update (2026-11-11): the catalog is now 44 tools and Contacts is shipped. The counts and "Contacts and Mail stay unshipped" below describe the audit-time 38-tool state and are kept as the dated record of that pass. Current counts live in `docs/CAPABILITIES.md`.
+> Consolidation update (2026-11-11): the catalog is now 44 tools and Contacts is shipped. The counts and "Contacts and Mail stay unshipped" below describe the audit-time 38-tool state and are kept as the dated record of that pass. Mail later joined the catalog. Current counts live in `docs/CAPABILITIES.md`.
 
 ## What changed
 

@@ -161,15 +161,22 @@ private func validateMailCompose(name: String, arguments: [String: JSONValue]) t
             throw ToolError(code: "invalid_argument", message: "subject must be nonempty.")
         }
     }
-    if let body = arguments["body"]?.string, body.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-        throw ToolError(code: "invalid_argument", message: "body must be nonempty.")
+    if let body = arguments["body"]?.string {
+        if body.utf8.contains(0) {
+            throw ToolError(code: "invalid_argument", message: "body cannot contain NUL characters.")
+        }
+        if body.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            throw ToolError(code: "invalid_argument", message: "body must be nonempty.")
+        }
     }
     if (trimmed("subject") ?? "").isEmpty && (trimmed("body") ?? "").isEmpty {
         throw ToolError(code: "invalid_argument", message: "subject or body is required.")
     }
     for key in ["to", "cc", "bcc"] {
         for entry in arguments[key]?.array ?? [] {
-            guard let value = entry.string else { continue }
+            guard let value = entry.string else {
+                throw ToolError(code: "invalid_argument", message: "\(key) entries must be text.")
+            }
             try checkMailAddress(value, key)
         }
     }

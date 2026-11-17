@@ -50,6 +50,7 @@ final class MailRuntimeTests: XCTestCase {
             ("mail_get_message", ["message_id": .string(" ")]),
             ("mail_create_draft", [:]),
             ("mail_create_draft", ["subject": .string("two\nlines")]),
+            ("mail_create_draft", ["body": .string("a\u{0}b")]),
             ("mail_send_message", ["subject": .string("Hello")]),
             ("mail_send_message", ["subject": .string("Hello"), "to": .array([.string("not-an-email")])]),
             ("mail_send_message", ["body": .string("Hello"), "to": .array([])]),
@@ -109,7 +110,73 @@ final class MailRuntimeTests: XCTestCase {
         let root = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
         let plist = try String(contentsOf: root.appendingPathComponent("native/Info.plist"), encoding: .utf8)
-        XCTAssertTrue(plist.contains("Let Pome manage Apple Notes and Mail through those apps on this Mac. Mail access is used to find, read, and file messages, to save drafts, and to send or delete a message only when you ask in full mode."))
+        XCTAssertTrue(plist.contains("Let Pome manage Apple Notes and Mail through those apps on this Mac. Mail access is used to find, read, and file messages, to save drafts, and to send a message or move one to Trash only when you ask in full mode."))
+    }
+
+    func testReadWriteMoveCarriesAModeThatCannotTrashAndFullDeleteRunsOnce() throws {
+        let readWrite = try makeRuntime(mode: "read-write") { _, _, _ in .object(["ok": .bool(true)]) }
+        let preview = readWrite.call(name: "mail_move_message", arguments: ids.merging(["dry_run": .bool(true)]) { _, new in new })
+        XCTAssertEqual(preview["dry_run"], .bool(true))
+        XCTAssertNil(preview["arguments"]?["pome_mode"])
+        XCTAssertTrue(calls.isEmpty)
+        XCTAssertEqual(readWrite.call(name: "mail_move_message", arguments: ids)["ok"], .bool(true))
+        XCTAssertEqual(calls.last?.2["pome_mode"], .string("read-write"))
+
+        let full = try makeRuntime(mode: "full") { _, operation, arguments in
+            XCTAssertEqual(operation, "mail_delete_message")
+            XCTAssertEqual(arguments["pome_mode"], .string("full"))
+            XCTAssertNil(arguments["request_id"])
+            return .object(["ok": .bool(true), "data": .object([
+                "deleted": .bool(true), "trashed": .bool(true), "permanent": .bool(false), "sent": .bool(false)
+            ])])
+        }
+        let deleted = full.call(name: "mail_delete_message", arguments: ["message_id": .string("m-1")])
+        XCTAssertEqual(deleted["data"]?["trashed"], .bool(true))
+        XCTAssertEqual(deleted["data"]?["permanent"], .bool(false))
+        XCTAssertEqual(calls.filter { $0.1 == "mail_delete_message" }.count, 1)
+    }
+
+    func testSendAndDeleteReplayAndAPendingSendDoesNotRunTwice() throws {
+        let runtime = try makeRuntime(mode: "full") { _, operation, _ in
+            if operation == "mail_delete_message" {
+                return .object(["ok": .bool(true), "data": .object([
+                    "deleted": .bool(true), "trashed": .bool(true), "permanent": .bool(false), "sent": .bool(false), "message_id": .string("m-1")
+                ])])
+            }
+            return .object(["ok": .bool(true), "data": .object([
+                "sent": .bool(true), "accepted": .bool(true), "remote_delivery_confirmed": .bool(false), "subject": .string("Synthetic")
+            ])])
+        }
+        let send = sendArguments.merging(["request_id": .string("mail-send-1")]) { _, new in new }
+        XCTAssertEqual(runtime.call(name: "mail_send_message", arguments: send)["ok"], .bool(true))
+        XCTAssertEqual(runtime.call(name: "mail_send_message", arguments: send)["replayed"], .bool(true))
+        let conflict = send.merging(["subject": .string("Other")]) { _, new in new }
+        XCTAssertEqual(runtime.call(name: "mail_send_message", arguments: conflict)["error"]?["code"], .string("request_id_conflict"))
+        XCTAssertEqual(calls.filter { $0.1 == "mail_send_message" }.count, 1)
+
+        let delete: [String: JSONValue] = ["message_id": .string("m-1"), "request_id": .string("mail-delete-1")]
+        XCTAssertEqual(runtime.call(name: "mail_delete_message", arguments: delete)["data"]?["trashed"], .bool(true))
+        XCTAssertEqual(runtime.call(name: "mail_delete_message", arguments: delete)["replayed"], .bool(true))
+        let changed = runtime.call(name: "mail_delete_message", arguments: ["message_id": .string("gone"), "request_id": .string("mail-delete-1")])
+        XCTAssertEqual(changed["error"]?["code"], .string("request_id_conflict"))
+        XCTAssertEqual(calls.filter { $0.1 == "mail_delete_message" }.count, 1)
+
+        let notFoundRuntime = try makeRuntime(mode: "full") { _, _, _ in
+            .object(["ok": .bool(false), "error": .object(["code": .string("NOT_FOUND"), "message": .string("Missing.")])])
+        }
+        let notFound: [String: JSONValue] = ["message_id": .string("m-9"), "request_id": .string("mail-delete-missing-real")]
+        XCTAssertEqual(notFoundRuntime.call(name: "mail_delete_message", arguments: notFound)["error"]?["code"], .string("NOT_FOUND"))
+        XCTAssertEqual(notFoundRuntime.call(name: "mail_delete_message", arguments: notFound)["error"]?["code"], .string("NOT_FOUND"))
+        XCTAssertEqual(calls.filter { $0.1 == "mail_delete_message" && $0.2["message_id"] == .string("m-9") }.count, 2)
+
+        let before = calls.filter { $0.1 == "mail_send_message" }.count
+        let pending = try makeRuntime(mode: "full") { _, _, _ in
+            .object(["ok": .bool(false), "error": .object(["code": .string("outcome_unknown"), "message": .string("uncertain")])])
+        }
+        let again = sendArguments.merging(["request_id": .string("mail-send-unknown")]) { _, new in new }
+        XCTAssertEqual(pending.call(name: "mail_send_message", arguments: again)["error"]?["code"], .string("outcome_unknown"))
+        XCTAssertEqual(pending.call(name: "mail_send_message", arguments: again)["error"]?["code"], .string("outcome_unknown"))
+        XCTAssertEqual(calls.filter { $0.1 == "mail_send_message" }.count, before + 1)
     }
 
     private var ids: [String: JSONValue] { ["message_id": .string("m-1"), "mailbox_id": .string("box")] }

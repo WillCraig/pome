@@ -80,7 +80,11 @@ public final class Runtime: @unchecked Sendable {
             }
             var result: JSONValue
             do {
-                result = try backend.call(backend: tool.backend, operation: name, arguments: args)
+                var invocation = args
+                if tool.backend == "mail" {
+                    invocation["pome_mode"] = .string(mode)
+                }
+                result = try backend.call(backend: tool.backend, operation: name, arguments: invocation)
             } catch let error as ToolError {
                 result = error.result()
             }

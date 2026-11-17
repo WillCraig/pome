@@ -19,6 +19,6 @@
     <key>NSContactsUsageDescription</key>
     <string>Let Pome read and manage the contacts you authorize on this Mac.</string>
     <key>NSAppleEventsUsageDescription</key>
-    <string>Let Pome manage Apple Notes and Mail through those apps on this Mac. Mail access is used to find, read, and file messages, to save drafts, and to send or delete a message only when you ask in full mode.</string>
+    <string>Let Pome manage Apple Notes and Mail through those apps on this Mac. Mail access is used to find, read, and file messages, to save drafts, and to send a message or move one to Trash only when you ask in full mode.</string>
 </dict>
 </plist>

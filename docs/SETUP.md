@@ -56,7 +56,7 @@ Notes uses Apple Events. The first real Notes operation may ask for **Automation
 
 That is the only prompt in the default Notes setup. `doctor` does not send a Notes Apple Event. It reports `notes_automation: not_tested`. Review **System Settings → Privacy & Security → Automation** if macOS reports a denial. Grant the host macOS shows. Approval for Terminal does not guarantee approval for Dots, Grok, or another client. These operations do not need Accessibility permission, and they do not need Full Disk Access.
 
-Mail uses the same Automation permission, for the Mail app. `doctor` does not send a Mail Apple Event. It reports `mail_automation: not_tested` and does not read or send mail. The first Mail command may ask the process that launches `pm` for permission to control Mail. The usage text is the `NSAppleEventsUsageDescription` in `native/Info.plist`, which names both Notes and Mail. There is no `request-access` domain for Mail. Sending a message and moving one to Trash need `--mode full`. A live checklist is [MAIL-ACCEPTANCE.md](MAIL-ACCEPTANCE.md).
+Mail uses the same Automation permission, for the Mail app. `doctor` does not send a Mail Apple Event. It reports `mail_automation: not_tested` and does not read or send mail. The first Mail command launches Mail and may ask the process that launches `pm` for permission to control Mail. The usage text is the `NSAppleEventsUsageDescription` in `native/Info.plist`, which names both Notes and Mail. There is no `request-access` domain for Mail. Sending a message and moving one to Trash need `--mode full`. A live checklist is [MAIL-ACCEPTANCE.md](MAIL-ACCEPTANCE.md).
 
 Checklist lines are stored as ordinary `[ ]` and `[x]` text. Native circles are optional. Run this once when you want them:
 

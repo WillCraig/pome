@@ -1,6 +1,8 @@
 -- Static AppleScriptObjC bridge. JSON is stdin data, never interpolated into code.
 -- Compile only: osacompile -o /tmp/mail.scpt scripts/mail.applescript
 -- The only Mail send command in this file is the one line in sendMessage.
+-- There is no delete command. Trash is the account's trash mailbox, compared as a Mail object.
+-- An argv payload is rejected so message text cannot land on the process list.
 use framework "Foundation"
 use scripting additions
 
@@ -14,14 +16,8 @@ property maxContentCharacters : 100000
 
 on run argv
     try
-        if (count argv) is 0 then
-            set inputData to current application's NSFileHandle's fileHandleWithStandardInput()'s readDataToEndOfFile()
-        else if (count argv) is 1 then
-            set inputText to NSString's stringWithString:(item 1 of argv)
-            set inputData to inputText's dataUsingEncoding:(current application's NSUTF8StringEncoding)
-        else
-            my failWith("INVALID_ARGUMENT", "Expected JSON on stdin or one JSON argument.")
-        end if
+        if (count argv) is not 0 then my failWith("INVALID_ARGUMENT", "Mail requests must be JSON on stdin.")
+        set inputData to current application's NSFileHandle's fileHandleWithStandardInput()'s readDataToEndOfFile()
         set {requestData, jsonError} to NSJSONSerialization's JSONObjectWithData:inputData options:0 |error|:(reference)
         if requestData is missing value then my failWith("INVALID_ARGUMENT", "Request is not valid JSON.")
         if not (requestData's isKindOfClass:(current application's NSDictionary)) as boolean then my failWith("INVALID_ARGUMENT", "Request must be a JSON object.")
@@ -42,6 +38,8 @@ on run argv
                 set errorCode to text 1 thru (delimiterIndex - 1) of errorMessage
                 set errorMessage to text (delimiterIndex + 2) thru -1 of errorMessage
             end if
+        else
+            set errorMessage to "Mail returned an AppleEvent error."
         end if
         set detailData to NSMutableDictionary's dictionary()
         detailData's setObject:errorCode forKey:"code"
@@ -95,28 +93,41 @@ on listMailboxes(requestData)
     end if
     repeat with accountRef in accountRefs
         tell application "Mail" to set accountName to name of accountRef
+        set trashRef to my trashMailbox(accountRef)
         tell application "Mail" to set childRefs to every mailbox of accountRef
         repeat with childRef in childRefs
-            my collectMailbox(childRef, accountName, {}, outputData)
+            my collectMailbox(childRef, accountName, {}, outputData, trashRef)
         end repeat
     end repeat
     return my collectionResult("mailboxes", outputData)
 end listMailboxes
 
-on collectMailbox(mailboxRef, accountName, parentNames, outputData)
+on collectMailbox(mailboxRef, accountName, parentNames, outputData, trashRef)
     tell application "Mail" to set boxName to name of mailboxRef
     set pathNames to parentNames & {boxName}
     set entryData to NSMutableDictionary's dictionary()
     tell application "Mail" to set unreadValue to unread count of mailboxRef
+    set isTrash to false
+    set trashKnown to trashRef is not missing value
+    if trashKnown then
+        set matched to my mailboxesMatch(mailboxRef, trashRef)
+        if matched is missing value then
+            set trashKnown to false
+        else
+            set isTrash to matched
+        end if
+    end if
     entryData's setObject:(my mailboxIdentifier(accountName, pathNames)) forKey:"id"
     entryData's setObject:(my accountIdentifier(accountName)) forKey:"account_id"
     entryData's setObject:accountName forKey:"account_name"
     entryData's setObject:boxName forKey:"name"
     entryData's setObject:unreadValue forKey:"unread_count"
+    entryData's setObject:isTrash forKey:"is_trash"
+    entryData's setObject:trashKnown forKey:"trash_identified"
     outputData's addObject:entryData
     tell application "Mail" to set childRefs to every mailbox of mailboxRef
     repeat with childRef in childRefs
-        my collectMailbox(childRef, accountName, pathNames, outputData)
+        my collectMailbox(childRef, accountName, pathNames, outputData, trashRef)
     end repeat
 end collectMailbox
 
@@ -142,12 +153,12 @@ on listMessages(requestData)
     set scanLimited to false
     set finished to true
     repeat with messageRef in messageRefs
-        set examined to examined + 1
-        if examined > maxMessagesExamined then
+        if examined is greater than or equal to maxMessagesExamined then
             set scanLimited to true
             set finished to false
             exit repeat
         end if
+        set examined to examined + 1
         tell application "Mail"
             set subjectText to subject of messageRef
             set senderText to sender of messageRef
@@ -197,15 +208,60 @@ on getMessage(requestData)
     return my messageDetail(messageRef, accountName, pathNames, mailboxID)
 end getMessage
 
+on trashMailbox(accountRef)
+    try
+        tell application "Mail" to set trashRef to trash mailbox of accountRef
+        if trashRef is missing value then return missing value
+        return trashRef
+    on error
+        return missing value
+    end try
+end trashMailbox
+
+on mailboxesMatch(leftRef, rightRef)
+    try
+        tell application "Mail" to set sameBox to (leftRef is rightRef)
+        return sameBox
+    on error
+        return missing value
+    end try
+end mailboxesMatch
+
+on requireSameMailbox(leftRef, rightRef)
+    set matched to my mailboxesMatch(leftRef, rightRef)
+    if matched is missing value then my failWith("UNSUPPORTED_OPERATION", "Mail could not compare a mailbox with Trash, so the message was left where it is.")
+    return matched
+end requireSameMailbox
+
+on serverMode(requestData)
+    set modeText to my optionalText(requestData, "pome_mode")
+    if modeText is missing value then return ""
+    return modeText
+end serverMode
+
+on mailboxOfMessage(messageRef)
+    tell application "Mail" to set boxRef to mailbox of messageRef
+    return boxRef
+end mailboxOfMessage
+
 on moveMessage(requestData)
     set messageID to my requiredText(requestData, "message_id")
     set destinationID to my requiredText(requestData, "mailbox_id")
+    set modeText to my serverMode(requestData)
     set found to my findMessage(messageID)
     set messageRef to item 1 of found
     set parsedDest to my parseMailbox(destinationID)
     set destAccount to item 1 of parsedDest
     set destPath to item 2 of parsedDest
     set destRef to my resolveMailbox(destAccount, destPath)
+    set destAccountRef to my findAccount(destAccount)
+    set trashRef to my trashMailbox(destAccountRef)
+    if trashRef is missing value then
+        if modeText is not "full" then my failWith("UNSUPPORTED_OPERATION", "Mail did not identify a Trash mailbox, so this move was refused. The message was not moved.")
+    else
+        set destinationIsTrash to my requireSameMailbox(destRef, trashRef)
+        if destinationIsTrash and modeText is not "full" then my failWith("UNSUPPORTED_OPERATION", "Moving a message to Trash requires full mode. The message was not moved.")
+    end if
     tell application "Mail" to set mailbox of messageRef to destRef
     tell application "Mail"
         set newNumeric to id of messageRef
@@ -250,8 +306,19 @@ on deleteMessage(requestData)
     set found to my findMessage(messageID)
     set messageRef to item 1 of found
     set mailboxRef to item 4 of found
-    if my isTrashMailbox(mailboxRef) then my failWith("UNSUPPORTED_OPERATION", "Pome does not permanently delete mail that is already in Trash.")
-    tell application "Mail" to delete messageRef
+    set accountRef to missing value
+    try
+        tell application "Mail" to set accountRef to account of mailboxRef
+    on error
+        my failWith("UNSUPPORTED_OPERATION", "Mail did not identify the account for this message, so it was not moved to Trash.")
+    end try
+    if accountRef is missing value then my failWith("UNSUPPORTED_OPERATION", "Mail did not identify the account for this message, so it was not moved to Trash.")
+    set trashRef to my trashMailbox(accountRef)
+    if trashRef is missing value then my failWith("UNSUPPORTED_OPERATION", "Mail did not identify a Trash mailbox for this account, so the message was not moved.")
+    if my requireSameMailbox(mailboxRef, trashRef) then my failWith("UNSUPPORTED_OPERATION", "Pome does not permanently delete mail that is already in Trash.")
+    tell application "Mail" to set mailbox of messageRef to trashRef
+    set landed to my mailboxesMatch(my mailboxOfMessage(messageRef), trashRef)
+    if landed is not true then my failWith("MAIL_ERROR", "Mail did not report the message in Trash. Inspect the mailbox before retrying.")
     set resultData to NSMutableDictionary's dictionary()
     resultData's setObject:true forKey:"deleted"
     resultData's setObject:true forKey:"trashed"
@@ -340,14 +407,16 @@ on resolveMailbox(accountName, pathNames)
             tell application "Mail" to set children to every mailbox of currentRef
         end if
         set foundRef to missing value
+        set matchCount to 0
         repeat with childRef in children
             tell application "Mail" to set childName to name of childRef
             if childName is wanted then
+                set matchCount to matchCount + 1
                 set foundRef to childRef
-                exit repeat
             end if
         end repeat
-        if foundRef is missing value then my failWith("NOT_FOUND", "Mailbox was not found.")
+        if matchCount is 0 then my failWith("NOT_FOUND", "Mailbox was not found.")
+        if matchCount is greater than 1 then my failWith("NOT_FOUND", "Mailbox name matched more than one mailbox.")
         set currentRef to foundRef
     end repeat
     return currentRef
@@ -423,24 +492,39 @@ on messageDetail(messageRef, accountName, pathNames, mailboxID)
 end messageDetail
 
 on addContent(entryData, messageRef, wasRead)
-    tell application "Mail" to set bodyText to content of messageRef as text
+    set bodyText to ""
+    try
+        tell application "Mail" to set bodyText to content of messageRef as text
+    on error errorMessage number errorNumber
+        my restoreUnread(messageRef, wasRead)
+        error errorMessage number errorNumber
+    end try
+    set restored to my restoreUnread(messageRef, wasRead)
     set truncated to false
     if (length of bodyText) > maxContentCharacters then
         set bodyText to text 1 thru maxContentCharacters of bodyText
         set truncated to true
     end if
-    set restored to true
-    if wasRead is false then
-        try
-            tell application "Mail" to set read status of messageRef to false
-        on error
-            set restored to false
-        end try
-    end if
     entryData's setObject:bodyText forKey:"content"
     entryData's setObject:truncated forKey:"content_truncated"
     entryData's setObject:restored forKey:"read_status_restored"
 end addContent
+
+on restoreUnread(messageRef, wasRead)
+    if wasRead is not false then return true
+    try
+        tell application "Mail" to set read status of messageRef to false
+    on error
+        return false
+    end try
+    try
+        tell application "Mail" to set nowRead to read status of messageRef
+        if nowRead is false then return true
+        return false
+    on error
+        return false
+    end try
+end restoreUnread
 
 on recipientArray(recipientRefs)
     set outputData to NSMutableArray's array()
@@ -485,17 +569,6 @@ on attachmentArray(attachmentRefs)
     end repeat
     return outputData
 end attachmentArray
-
-on isTrashMailbox(mailboxRef)
-    tell application "Mail" to set boxName to name of mailboxRef
-    set lowered to (NSString's stringWithString:(boxName as text))'s lowercaseString() as text
-    if lowered is "trash" or lowered is "deleted messages" or lowered is "deleted items" or lowered is "bin" then return true
-    try
-        tell application "Mail" to set trashName to name of trash mailbox
-        if (boxName as text) is (trashName as text) then return true
-    end try
-    return false
-end isTrashMailbox
 
 on composeEcho(requestData)
     set resultData to NSMutableDictionary's dictionary()
@@ -662,6 +735,7 @@ on addressList(requestData, fieldName)
         if not (entryValue's isKindOfClass:NSString) as boolean then my failWith("INVALID_ARGUMENT", fieldName & " entries must be text.")
         set addressText to entryValue as text
         if addressText is "" then my failWith("INVALID_ARGUMENT", fieldName & " entries must be nonempty.")
+        if my addressIsUnsafe(addressText) then my failWith("INVALID_ARGUMENT", fieldName & " must be an email address.")
         set end of output to addressText
     end repeat
     return output
@@ -684,14 +758,32 @@ end requiredText
 on optionalBoolean(requestData, fieldName, defaultValue)
     set fieldValue to requestData's objectForKey:fieldName
     if fieldValue is missing value then return defaultValue
-    return fieldValue as boolean
+    if fieldValue is true or fieldValue is false then return fieldValue as boolean
+    my failWith("INVALID_ARGUMENT", fieldName & " must be a boolean.")
 end optionalBoolean
 
 on optionalInteger(requestData, fieldName, defaultValue)
     set fieldValue to requestData's objectForKey:fieldName
     if fieldValue is missing value then return defaultValue
+    if fieldValue is true or fieldValue is false then my failWith("INVALID_ARGUMENT", fieldName & " must be an integer.")
+    if not (fieldValue's isKindOfClass:(current application's NSNumber)) as boolean then my failWith("INVALID_ARGUMENT", fieldName & " must be an integer.")
     return fieldValue as integer
 end optionalInteger
+
+on addressIsUnsafe(addressText)
+    if (length of addressText) < 3 or (length of addressText) > 320 then return true
+    if addressText contains " " or addressText contains tab or addressText contains return or addressText contains linefeed then return true
+    set quoteText to ASCII character 34
+    if addressText contains "<" or addressText contains ">" or addressText contains quoteText or addressText contains "," then return true
+    set atIndex to offset of "@" in addressText
+    if atIndex < 2 then return true
+    if atIndex is (length of addressText) then return true
+    set domainText to text (atIndex + 1) thru -1 of addressText
+    if domainText does not contain "." then return true
+    if text 1 thru 1 of domainText is "." then return true
+    if text -1 thru -1 of domainText is "." then return true
+    return false
+end addressIsUnsafe
 
 on replaceText(sourceText, targetText, replacementText)
     set value to NSString's stringWithString:sourceText

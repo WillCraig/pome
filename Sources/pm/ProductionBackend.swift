@@ -49,7 +49,14 @@ final class ProductionBackend: AppleBackend, @unchecked Sendable {
             return try contacts(operation: operation, arguments: arguments, timeout: 30)
         case "mail":
             let runner = MailProcessRunner(runner: OSAscriptRunner(source: MailScript.source, cachePrefix: "mail"))
-            return jsonFromMail(invokeMail(operation: operation, arguments: mailArguments(arguments), runner: runner, timeout: 120))
+            var fields = arguments
+            let mode: String
+            if case .string(let value) = fields.removeValue(forKey: "pome_mode") {
+                mode = value
+            } else {
+                mode = "read-only"
+            }
+            return jsonFromMail(invokeMail(operation: operation, arguments: mailArguments(fields), runner: runner, timeout: 120, mode: mode))
         default:
             throw ToolError(code: "backend_unavailable", message: "Unknown backend \(backend).")
         }
@@ -244,7 +251,12 @@ struct OSAscriptRunner: NotesScriptRunning {
         }
         if finished.wait(timeout: .now() + timeout) == .timedOut {
             process.terminate()
-            if finished.wait(timeout: .now() + 2) == .timedOut { kill(process.processIdentifier, SIGKILL) }
+            if finished.wait(timeout: .now() + 2) == .timedOut {
+                kill(process.processIdentifier, SIGKILL)
+                _ = finished.wait(timeout: .now() + 2)
+            }
+            capturedOut.finish(within: 2)
+            capturedErr.finish(within: 2)
             throw NotesScriptFailure(kind: .timedOut)
         }
         capturedOut.finish()

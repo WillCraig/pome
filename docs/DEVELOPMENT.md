@@ -30,7 +30,7 @@ Building needs macOS 14+ and Swift 6 command-line tools. Running the installed b
 
 Use the canonical `pm` command, `pome` server and skill, and `POME_*` settings throughout new code and documentation. The signing identifier is `local.pome.cli` and the default journal directory is `~/Library/Application Support/pome`. Check authorization after installing this new identity as described in [SETUP.md](SETUP.md).
 
-The server uses a finite JSON Schema subset (type, enum, required, additionalProperties, numeric/string/array bounds, recursive properties/items). Extend validation when adding another schema keyword. Tool inputs are never interpolated into a shell command or into AppleScript source.
+The server uses a finite JSON Schema subset (type, enum, required, additionalProperties, numeric/string/array bounds, recursive properties/items). Extend validation when adding another schema keyword. Tool inputs are never interpolated into a shell command or into AppleScript source. Mode is enforced only in `Runtime.call`. Backends do not apply a second mode gate. A Mail command receives that already-checked mode as `pome_mode` so the script can refuse a Trash destination outside full mode.
 
 Keep operation names and field semantics aligned across the catalog, the EventKit bridge, the Notes bridge, and the Mail bridge. `docs/TOOLS.md` is generated from the catalog; do not hand-edit it. After catalog changes, regenerate `docs/TOOLS.md` and `examples/tools.json`. Use the actual absolute installed binary path in client JSON configuration; clients do not necessarily expand shell variables.
 

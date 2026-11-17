@@ -1486,7 +1486,7 @@ Create an unsent plain-text message. Requires read-write mode. This tool never s
 
 ## mail_delete_message
 
-Move one message to Trash. Requires full mode and explicit user intent. Refuses a message that is already in Trash; Pome does not permanently delete mail. Does not send mail.
+Move one message onto the account Trash mailbox identified by Mail, not by the mailbox name. Requires full mode and explicit user intent. If Mail cannot identify that mailbox, the message stays put. Refuses a message that is already in that Trash mailbox; Pome does not permanently delete mail. Does not send mail.
 
 ```json
 {
@@ -1518,7 +1518,7 @@ Move one message to Trash. Requires full mode and explicit user intent. Refuses 
 
 ## mail_get_message
 
-Read one message by the id from mail_list_messages, including plain content and attachment names. Does not return raw source or attachment bytes. Reading content can mark the message read; Pome tries to restore an unread state and reports whether that restore succeeded.
+Read one message by the id from mail_list_messages, including plain content, rfc822_message_id, bcc, and attachment names. Does not return raw source or attachment bytes. Reading content can mark the message read; Pome tries to restore an unread state and reports read_status_restored only after it sees that state. A timeout can leave the message marked read.
 
 ```json
 {
@@ -1552,7 +1552,7 @@ List Mail account names, whether each is enabled, and its email addresses. Does 
 
 ## mail_list_mailboxes
 
-List mailboxes for one account, or for every account when account_id is omitted. Ids are passed to the other Mail tools. Rules, VIP, and smart mailboxes are not listed.
+List mailboxes for one account, or for every account when account_id is omitted. Ids are passed to the other Mail tools. Each mailbox reports is_trash and trash_identified from Mail's trash mailbox object, not from the mailbox name. Rules, VIP, and smart mailboxes are not listed.
 
 ```json
 {
@@ -1571,7 +1571,7 @@ List mailboxes for one account, or for every account when account_id is omitted.
 
 ## mail_list_messages
 
-List message metadata in one mailbox, in Mail's order, one bounded page. query matches the subject or sender, not the body. include_body defaults to false. scan_limited means the walk stopped before the mailbox ended, and has_more is then null. Does not send or delete mail.
+List message metadata in one mailbox, in Mail's order, one bounded page. query matches the subject or sender, not the body. include_body defaults to false. Each entry includes rfc822_message_id when Mail has one. scan_limited means the walk stopped before the mailbox ended, and has_more is then null. Mail may still load the mailbox message list before that cap, so a very large mailbox can hit the timeout. Does not send or delete mail.
 
 ```json
 {
@@ -1617,7 +1617,7 @@ List message metadata in one mailbox, in Mail's order, one bounded page. query m
 
 ## mail_move_message
 
-File one message into another mailbox. Requires read-write mode. Does not send mail.
+File one message into another mailbox. Requires read-write mode. A destination that is the account Trash mailbox requires full mode. If Mail cannot identify that Trash mailbox, a read-write move is refused and the message stays put. Does not send mail.
 
 ```json
 {

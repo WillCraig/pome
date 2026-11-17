@@ -281,10 +281,10 @@ func loadCatalog() -> [String: ToolDefinition] {
         "from": string("Sender address. It must belong to an enabled Mail account. Omit it to let Mail choose.", minLength: 3, maxLength: 320)
     ]
     add("mail_list_accounts", "List Mail account names, whether each is enabled, and its email addresses. Does not read passwords, server names, ports, or messages.", backend: "mail")
-    add("mail_list_mailboxes", "List mailboxes for one account, or for every account when account_id is omitted. Ids are passed to the other Mail tools. Rules, VIP, and smart mailboxes are not listed.", [
+    add("mail_list_mailboxes", "List mailboxes for one account, or for every account when account_id is omitted. Ids are passed to the other Mail tools. Each mailbox reports is_trash and trash_identified from Mail's trash mailbox object, not from the mailbox name. Rules, VIP, and smart mailboxes are not listed.", [
         "account_id": idSchema
     ], backend: "mail")
-    add("mail_list_messages", "List message metadata in one mailbox, in Mail's order, one bounded page. query matches the subject or sender, not the body. include_body defaults to false. scan_limited means the walk stopped before the mailbox ended, and has_more is then null. Does not send or delete mail.", [
+    add("mail_list_messages", "List message metadata in one mailbox, in Mail's order, one bounded page. query matches the subject or sender, not the body. include_body defaults to false. Each entry includes rfc822_message_id when Mail has one. scan_limited means the walk stopped before the mailbox ended, and has_more is then null. Mail may still load the mailbox message list before that cap, so a very large mailbox can hit the timeout. Does not send or delete mail.", [
         "mailbox_id": idSchema,
         "query": string("Subject or sender text. At most 200 characters.", maxLength: 200),
         "unread_only": .object(["type": .string("boolean"), "description": .string("When true, only unread messages are returned.")]),
@@ -292,10 +292,10 @@ func loadCatalog() -> [String: ToolDefinition] {
         "limit": integer(minimum: 1, maximum: 100, default: 25),
         "offset": integer(minimum: 0, maximum: 100000, default: 0)
     ], required: ["mailbox_id"], backend: "mail")
-    add("mail_get_message", "Read one message by the id from mail_list_messages, including plain content and attachment names. Does not return raw source or attachment bytes. Reading content can mark the message read; Pome tries to restore an unread state and reports whether that restore succeeded.", [
+    add("mail_get_message", "Read one message by the id from mail_list_messages, including plain content, rfc822_message_id, bcc, and attachment names. Does not return raw source or attachment bytes. Reading content can mark the message read; Pome tries to restore an unread state and reports read_status_restored only after it sees that state. A timeout can leave the message marked read.", [
         "message_id": idSchema
     ], required: ["message_id"], backend: "mail")
-    add("mail_move_message", "File one message into another mailbox. Requires read-write mode. Does not send mail.", [
+    add("mail_move_message", "File one message into another mailbox. Requires read-write mode. A destination that is the account Trash mailbox requires full mode. If Mail cannot identify that Trash mailbox, a read-write move is refused and the message stays put. Does not send mail.", [
         "message_id": idSchema,
         "mailbox_id": idSchema
     ], required: ["message_id", "mailbox_id"], access: "write", backend: "mail")
@@ -303,7 +303,7 @@ func loadCatalog() -> [String: ToolDefinition] {
     var sendCompose = mailCompose
     sendCompose["to"] = addresses("To recipients. At least one is required.", minimum: 1)
     add("mail_send_message", "Send a new plain-text message. Requires full mode and explicit user intent. Does not send an existing draft, because Mail's send command only accepts a new outgoing message. accepted true means Mail accepted the send, not that the remote server delivered it. Mail may also leave an autosaved copy in Drafts.", sendCompose, required: ["to"], access: "send", backend: "mail")
-    add("mail_delete_message", "Move one message to Trash. Requires full mode and explicit user intent. Refuses a message that is already in Trash; Pome does not permanently delete mail. Does not send mail.", [
+    add("mail_delete_message", "Move one message onto the account Trash mailbox identified by Mail, not by the mailbox name. Requires full mode and explicit user intent. If Mail cannot identify that mailbox, the message stays put. Refuses a message that is already in that Trash mailbox; Pome does not permanently delete mail. Does not send mail.", [
         "message_id": idSchema
     ], required: ["message_id"], access: "delete", backend: "mail")
     return catalog
@@ -319,13 +319,18 @@ public func publicTools() -> [JSONValue] {
             "description": .string(tool.description),
             "inputSchema": tool.schema,
             "annotations": .object([
-                "readOnlyHint": .bool(tool.access == "read"),
+                "readOnlyHint": .bool(readOnlyHint(tool)),
                 "destructiveHint": .bool(destructiveHint(tool)),
-                "idempotentHint": .bool(tool.access == "read"),
-                "openWorldHint": .bool(tool.backend == "mapkit")
+                "idempotentHint": .bool(readOnlyHint(tool)),
+                "openWorldHint": .bool(tool.backend == "mapkit" || tool.access == "send")
             ])
         ])
     }
+}
+
+private func readOnlyHint(_ tool: ToolDefinition) -> Bool {
+    if tool.name == "mail_get_message" { return false }
+    return tool.access == "read"
 }
 
 private func destructiveHint(_ tool: ToolDefinition) -> Bool {

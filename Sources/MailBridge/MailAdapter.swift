@@ -55,40 +55,44 @@ private let readOperations: Set<String> = [
 private let addressKeys = ["to", "cc", "bcc"]
 private let addressPattern = #"^[^\s@<>",]+@[^\s@<>",]+\.[^\s@<>",]+$"#
 
-public func invokeMail(operation: String, arguments: [String: MailValue], runner: any MailScriptRunning, timeout: TimeInterval = 120) -> MailValue {
-    let request: [String: MailValue]
+public func invokeMail(operation: String, arguments: [String: MailValue], runner: any MailScriptRunning, timeout: TimeInterval = 120, mode: String = "read-only") -> MailValue {
+    var request: [String: MailValue]
     do { request = try validateMailRequest(operation: operation, arguments: arguments) }
     catch let error as MailInput { return argumentError(error.description) }
     catch { return argumentError(error.localizedDescription) }
+    guard mode == "read-only" || mode == "read-write" || mode == "full" else {
+        return argumentError("Mode must be one of read-only, read-write, full.")
+    }
+    request["pome_mode"] = .string(mode)
     let payload = mailJSON(.object(request))
     if payload.lengthOfBytes(using: .utf8) > 1_500_000 {
-        return argumentError("Request exceeds the 1.5 MiB Mail body limit.")
+        return argumentError("Request exceeds the 1.5 MB Mail body limit.")
     }
     let stdout: String
     do { stdout = try runner.run(payload: payload, timeout: timeout) }
     catch let failure as MailScriptFailure {
         switch failure.kind {
         case .timedOut:
-            return uncertain(operation, "TIMEOUT", "Mail did not finish within the timeout.")
+            return uncertain(operation, "TIMEOUT", timeoutMessage(operation: operation, request: request))
         case .failedToStart:
             return error("APP_UNAVAILABLE", "Unable to start osascript.")
         case .process(let code, let stderr):
-            let message = stderr.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "osascript failed." : stderr.trimmingCharacters(in: .whitespacesAndNewlines)
-            if message.contains("(-1743)") {
-                return error("AUTOMATION_DENIED", message, ["process_exit_code": .int(Int64(code))])
+            if automationDenied(stderr) {
+                return error("AUTOMATION_DENIED", "Mail Automation was denied. (-1743)", ["process_exit_code": .int(Int64(code))])
             }
-            return uncertain(operation, "MAIL_ERROR", message, ["process_exit_code": .int(Int64(code))])
+            return uncertain(operation, "MAIL_ERROR", "Mail returned an error. (\(code))", ["process_exit_code": .int(Int64(code))])
         case .invalidOutput:
             return uncertain(operation, "INVALID_RESPONSE", "Mail bridge output was not one JSON object.")
         }
     }
     catch let caught {
-        return error("APP_UNAVAILABLE", "Unable to start osascript: \(caught.localizedDescription)")
+        _ = caught
+        return error("APP_UNAVAILABLE", "Unable to start osascript.")
     }
     guard let parsed = parseMailJSON(stdout), let response = parsed.object else {
         return uncertain(operation, "INVALID_RESPONSE", "Mail bridge output was not one JSON object.")
     }
-    return normalizeMailResponse(operation: operation, response: .object(response))
+    return normalizeMailResponse(operation: operation, response: .object(response), request: request)
 }
 
 func validateMailRequest(operation: String, arguments: [String: MailValue]) throws -> [String: MailValue] {
@@ -166,7 +170,7 @@ func validateMailRequest(operation: String, arguments: [String: MailValue]) thro
     return request
 }
 
-func normalizeMailResponse(operation: String, response: MailValue) -> MailValue {
+func normalizeMailResponse(operation: String, response: MailValue, request: [String: MailValue] = [:]) -> MailValue {
     guard response["ok"] == .bool(true) else {
         if response["ok"] == .bool(false), let detail = response["error"]?.object, let code = detail["code"]?.string, let message = detail["message"]?.string {
             if ["MAIL_ERROR", "TIMEOUT", "INVALID_RESPONSE"].contains(code) {
@@ -185,15 +189,43 @@ func normalizeMailResponse(operation: String, response: MailValue) -> MailValue 
     data.removeValue(forKey: "body")
     data.removeValue(forKey: "content")
     if operation == "mail_get_message" {
-        guard let original = response["data"]?.object, original["id"]?.string != nil, original["content"]?.string != nil else {
+        guard let original = response["data"]?.object else {
             return uncertain(operation, "INVALID_RESPONSE", "Mail bridge returned a malformed message.")
         }
-        return response
+        guard original["id"]?.string != nil, original["content"]?.string != nil, original["read_status_restored"]?.bool != nil, original["content_truncated"]?.bool != nil else {
+            return uncertain(operation, "INVALID_RESPONSE", "Mail bridge returned a malformed message.")
+        }
+        return .object(["ok": .bool(true), "data": .object(projected(original, keys: messageDetailKeys))])
     }
     if let key = ["mail_list_accounts": "accounts", "mail_list_mailboxes": "mailboxes", "mail_list_messages": "messages"][operation] {
-        guard let entries = data[key]?.array, entries.allSatisfy({ $0["id"]?.string != nil }) else {
+        guard let entries = data[key]?.array else {
             return uncertain(operation, "INVALID_RESPONSE", "Mail bridge returned malformed \(key).")
         }
+        let includeBody = request["include_body"] == .bool(true)
+        var cleaned: [MailValue] = []
+        for entry in entries {
+            guard let object = entry.object, object["id"]?.string != nil else {
+                return uncertain(operation, "INVALID_RESPONSE", "Mail bridge returned malformed \(key).")
+            }
+            if operation == "mail_list_mailboxes" {
+                guard object["is_trash"]?.bool != nil, object["trash_identified"]?.bool != nil else {
+                    return uncertain(operation, "INVALID_RESPONSE", "Mail bridge returned malformed \(key).")
+                }
+                cleaned.append(.object(projected(object, keys: mailboxKeys)))
+            } else if operation == "mail_list_messages" {
+                if includeBody {
+                    guard object["content"]?.string != nil, object["read_status_restored"]?.bool != nil, object["content_truncated"]?.bool != nil else {
+                        return uncertain(operation, "INVALID_RESPONSE", "Mail bridge returned a malformed message page.")
+                    }
+                    cleaned.append(.object(projected(object, keys: messageDetailKeys)))
+                } else {
+                    cleaned.append(.object(projected(object, keys: messageSummaryKeys)))
+                }
+            } else {
+                cleaned.append(.object(projected(object, keys: accountKeys)))
+            }
+        }
+        data[key] = .array(cleaned)
         if operation == "mail_list_messages" {
             guard data["scan_limited"]?.bool != nil, data["limit"]?.int != nil, data["offset"]?.int != nil, data["examined"]?.int != nil else {
                 return uncertain(operation, "INVALID_RESPONSE", "Mail bridge returned a malformed message page.")
@@ -205,7 +237,7 @@ func normalizeMailResponse(operation: String, response: MailValue) -> MailValue 
                 return uncertain(operation, "INVALID_RESPONSE", "Mail bridge returned a malformed message page.")
             }
         }
-        return response
+        return .object(["ok": .bool(true), "data": .object(data)])
     }
     switch operation {
     case "mail_create_draft":
@@ -279,6 +311,33 @@ private func checkAddress(_ value: String, _ key: String) throws {
     guard value.range(of: addressPattern, options: .regularExpression) != nil else {
         throw MailInput("\(key) must be an email address.")
     }
+}
+
+private let accountKeys = ["id", "name", "enabled", "email_addresses"]
+private let mailboxKeys = ["id", "account_id", "account_name", "name", "unread_count", "is_trash", "trash_identified"]
+private let messageSummaryKeys = ["id", "mailbox_id", "subject", "sender", "date_received", "date_sent", "read", "flagged", "rfc822_message_id"]
+private let messageDetailKeys = ["id", "mailbox_id", "subject", "sender", "date_received", "date_sent", "read", "flagged", "rfc822_message_id", "content", "content_truncated", "read_status_restored", "message_size", "to", "cc", "bcc", "attachments"]
+
+private func projected(_ object: [String: MailValue], keys: [String]) -> [String: MailValue] {
+    var result: [String: MailValue] = [:]
+    for key in keys {
+        if let value = object[key] { result[key] = value }
+    }
+    return result
+}
+
+private func timeoutMessage(operation: String, request: [String: MailValue]) -> String {
+    var message = "Mail did not finish within the timeout."
+    let readsContent = operation == "mail_get_message" || (operation == "mail_list_messages" && request["include_body"] == .bool(true))
+    if readsContent {
+        message += " Reading content can mark a message read, and a timeout can leave that mark in place."
+    }
+    return message
+}
+
+private func automationDenied(_ stderr: String) -> Bool {
+    let trimmed = stderr.trimmingCharacters(in: .whitespacesAndNewlines)
+    return trimmed.range(of: #"\(-1743\)\s*$"#, options: .regularExpression) != nil
 }
 
 private func uncertain(_ operation: String, _ code: String, _ message: String, _ extra: [String: MailValue] = [:]) -> MailValue {

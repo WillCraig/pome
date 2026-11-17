@@ -1539,7 +1539,7 @@
         "openWorldHint": false,
         "readOnlyHint": false
       },
-      "description": "Move one message to Trash. Requires full mode and explicit user intent. Refuses a message that is already in Trash; Pome does not permanently delete mail. Does not send mail.",
+      "description": "Move one message onto the account Trash mailbox identified by Mail, not by the mailbox name. Requires full mode and explicit user intent. If Mail cannot identify that mailbox, the message stays put. Refuses a message that is already in that Trash mailbox; Pome does not permanently delete mail. Does not send mail.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -1570,11 +1570,11 @@
     {
       "annotations": {
         "destructiveHint": false,
-        "idempotentHint": true,
+        "idempotentHint": false,
         "openWorldHint": false,
-        "readOnlyHint": true
+        "readOnlyHint": false
       },
-      "description": "Read one message by the id from mail_list_messages, including plain content and attachment names. Does not return raw source or attachment bytes. Reading content can mark the message read; Pome tries to restore an unread state and reports whether that restore succeeded.",
+      "description": "Read one message by the id from mail_list_messages, including plain content, rfc822_message_id, bcc, and attachment names. Does not return raw source or attachment bytes. Reading content can mark the message read; Pome tries to restore an unread state and reports read_status_restored only after it sees that state. A timeout can leave the message marked read.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -1614,7 +1614,7 @@
         "openWorldHint": false,
         "readOnlyHint": true
       },
-      "description": "List mailboxes for one account, or for every account when account_id is omitted. Ids are passed to the other Mail tools. Rules, VIP, and smart mailboxes are not listed.",
+      "description": "List mailboxes for one account, or for every account when account_id is omitted. Ids are passed to the other Mail tools. Each mailbox reports is_trash and trash_identified from Mail's trash mailbox object, not from the mailbox name. Rules, VIP, and smart mailboxes are not listed.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -1636,7 +1636,7 @@
         "openWorldHint": false,
         "readOnlyHint": true
       },
-      "description": "List message metadata in one mailbox, in Mail's order, one bounded page. query matches the subject or sender, not the body. include_body defaults to false. scan_limited means the walk stopped before the mailbox ended, and has_more is then null. Does not send or delete mail.",
+      "description": "List message metadata in one mailbox, in Mail's order, one bounded page. query matches the subject or sender, not the body. include_body defaults to false. Each entry includes rfc822_message_id when Mail has one. scan_limited means the walk stopped before the mailbox ended, and has_more is then null. Mail may still load the mailbox message list before that cap, so a very large mailbox can hit the timeout. Does not send or delete mail.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -1685,7 +1685,7 @@
         "openWorldHint": false,
         "readOnlyHint": false
       },
-      "description": "File one message into another mailbox. Requires read-write mode. Does not send mail.",
+      "description": "File one message into another mailbox. Requires read-write mode. A destination that is the account Trash mailbox requires full mode. If Mail cannot identify that Trash mailbox, a read-write move is refused and the message stays put. Does not send mail.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -1723,7 +1723,7 @@
       "annotations": {
         "destructiveHint": true,
         "idempotentHint": false,
-        "openWorldHint": false,
+        "openWorldHint": true,
         "readOnlyHint": false
       },
       "description": "Send a new plain-text message. Requires full mode and explicit user intent. Does not send an existing draft, because Mail's send command only accepts a new outgoing message. accepted true means Mail accepted the send, not that the remote server delivered it. Mail may also leave an autosaved copy in Drafts.",

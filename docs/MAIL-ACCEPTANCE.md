@@ -1,6 +1,6 @@
 # Mail live acceptance
 
-Checks for Mail on a Mac. The unit tests use a fake AppleScript runner and synthetic messages. They do not open Mail, and they do not send mail. This list was not run on the machine that added it. Do these steps yourself. Stop at the first failure.
+Checks for Mail on a Mac. The unit tests use a fake AppleScript runner and synthetic messages. They do not open Mail, and they do not send mail. This list was not run on the machine that added it, and it is still the only live check. Do these steps yourself. Stop at the first failure. A passing unit test is not live acceptance.
 
 Use a subject that starts with `pome-mail-acceptance-` plus a unique suffix. Do not read or change someone else's mail. Do not paste subjects, senders, or message text into an issue or a commit. The minimum path is the mode gates and the reads. The draft, send, and delete steps are optional and are marked that way.
 
@@ -50,7 +50,7 @@ Run this in a terminal you can see, and only when you are ready to answer the di
 
 The Automation dialog is for controlling Mail. Its usage text is the single `NSAppleEventsUsageDescription` in `native/Info.plist`, which also covers Notes:
 
-> Let Pome manage Apple Notes and Mail through those apps on this Mac. Mail access is used to find, read, and file messages, to save drafts, and to send or delete a message only when you ask in full mode.
+> Let Pome manage Apple Notes and Mail through those apps on this Mac. Mail access is used to find, read, and file messages, to save drafts, and to send a message or move one to Trash only when you ask in full mode.
 
 If you deny it, the command returns `AUTOMATION_DENIED` and this list stops. If you allow it, the JSON is `{ok:true,data:{accounts:[...]}}`. Each account has `id`, `name`, `enabled`, and `email_addresses`. It must not include a password, user name, server name, or port.
 
@@ -67,7 +67,29 @@ Use a `mailbox_id` from the mailbox list. The message page has one message at mo
 "$HOME/.local/bin/pm" call mail_get_message --json '{"message_id":"MESSAGE_ID"}'
 ```
 
-The result has plain `content` and attachment metadata (`name`, `mime_type`, `file_size`, `downloaded`). It has no raw source and no attachment bytes. If the message was unread, `read_status_restored` says whether Pome put it back. Look at that message in Mail and confirm the unread state matches what you expect.
+The result has plain `content`, `rfc822_message_id` when Mail has one, `bcc`, and attachment metadata (`name`, `mime_type`, `file_size`, `downloaded`). It has no raw source and no attachment bytes. If the message was unread, `read_status_restored` is true only when Pome saw it unread again after the restore attempt. Look at that message in Mail and confirm the unread state matches what you expect. A timeout, or another client reading the same message, can leave it marked read. That flag is not proof about other devices.
+
+A mailbox id that is not in the list, and a message id you invent, must be `NOT_FOUND` or `INVALID_ARGUMENT`. Neither call may move or send mail.
+
+```sh
+"$HOME/.local/bin/pm" call mail_get_message --json '{"message_id":"m~not-a-real-message"}'
+```
+
+## Optional move
+
+File one message you created between two mailboxes that are not Trash. Read-write is enough.
+
+```sh
+"$HOME/.local/bin/pm" --mode read-write call mail_move_message --json '{"message_id":"MESSAGE_ID","mailbox_id":"OTHER_MAILBOX_ID","request_id":"pome-mail-acceptance-move-UNIQUE"}'
+```
+
+Expect `moved: true` and `sent: false`. The message is in the destination mailbox. Repeat the same command with the same `request_id` and the same ids. The second result has `replayed: true` and Mail does not file a second copy. If Mail cannot identify the account Trash mailbox, this read-write move is refused and the message stays put. That refusal is fail-closed, not a successful file.
+
+Then try to file a message into the mailbox whose `is_trash` is true, still in read-write mode. That call is `UNSUPPORTED_OPERATION` and the message stays where it was. The same destination in `--mode full` is allowed and lands in Trash. Do not empty Trash.
+
+## Optional journal check
+
+After the draft or send below, if you passed `request_id`, open `$POME_STATE_DIR/requests.sqlite3` and confirm the stored result has the subject and does not contain the body text. Do not paste the row into an issue.
 
 ## Optional draft
 
@@ -97,7 +119,7 @@ Move a message you created, not a message you need. `full` is required.
 "$HOME/.local/bin/pm" --mode full call mail_delete_message --json '{"message_id":"MESSAGE_ID","request_id":"pome-mail-acceptance-delete-UNIQUE"}'
 ```
 
-Expect `deleted: true`, `trashed: true`, `permanent: false`, and `sent: false`. The message is in Trash. Call the tool again with the Trash copy's id. That second call is `UNSUPPORTED_OPERATION`. Pome does not permanently delete mail.
+Expect `deleted: true`, `trashed: true`, `permanent: false`, and `sent: false`. The message is in the account Trash mailbox, including when that mailbox has a custom or localized name. Call the tool again with the Trash copy's id. That second call is `UNSUPPORTED_OPERATION`. Pome does not permanently delete mail. If the first call says Mail could not identify Trash, the message must still be in the original mailbox. Do not retry it with another tool.
 
 ## Do not test these here
 

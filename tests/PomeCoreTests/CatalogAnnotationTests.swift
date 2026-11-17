@@ -89,7 +89,46 @@ final class CatalogAnnotationTests: XCTestCase {
                 XCTFail("Tool is missing an openWorldHint annotation")
                 continue
             }
-            XCTAssertEqual(openWorld, name.hasPrefix("maps_"), name)
+            XCTAssertEqual(openWorld, name.hasPrefix("maps_") || name == "mail_send_message", name)
+        }
+    }
+
+    func testMailHintsFollowAccessAndContentSideEffects() {
+        let tools = publicTools()
+        for tool in tools {
+            guard case .object(let object) = tool,
+                  case .string(let name) = object["name"],
+                  name.hasPrefix("mail_"),
+                  case .object(let annotations) = object["annotations"],
+                  case .object(let schema) = object["inputSchema"],
+                  case .object(let properties) = schema["properties"] else {
+                if case .object(let object) = tool, case .string(let name) = object["name"], name.hasPrefix("mail_") {
+                    XCTFail("Mail tool \(name) is missing annotations or a schema")
+                }
+                continue
+            }
+            let reads = ["mail_list_accounts", "mail_list_mailboxes", "mail_list_messages"]
+            let mutations = ["mail_move_message", "mail_create_draft", "mail_send_message", "mail_delete_message"]
+            if name == "mail_get_message" {
+                XCTAssertEqual(annotations["readOnlyHint"], .bool(false), name)
+                XCTAssertEqual(annotations["idempotentHint"], .bool(false), name)
+                XCTAssertEqual(annotations["openWorldHint"], .bool(false), name)
+            } else if reads.contains(name) {
+                XCTAssertEqual(annotations["readOnlyHint"], .bool(true), name)
+                XCTAssertEqual(annotations["idempotentHint"], .bool(true), name)
+                XCTAssertEqual(annotations["openWorldHint"], .bool(false), name)
+            }
+            if name == "mail_send_message" {
+                XCTAssertEqual(annotations["openWorldHint"], .bool(true), name)
+                XCTAssertEqual(annotations["destructiveHint"], .bool(true), name)
+            }
+            if mutations.contains(name) {
+                XCTAssertNotNil(properties["dry_run"], name)
+                XCTAssertNotNil(properties["request_id"], name)
+            } else {
+                XCTAssertNil(properties["dry_run"], name)
+                XCTAssertNil(properties["request_id"], name)
+            }
         }
     }
 }

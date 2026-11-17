@@ -39,7 +39,7 @@ App names stay the Apple names. Mode names stay the catalog names.
 | `site/apple-touch-icon.png` | Apple touch icon |
 | `site/favicon-32.png` | Small PNG favicon |
 | `site/og.png` | Open Graph and social preview, 1200×630 |
-| `site/brand/og.html` | Source layout for `site/og.png` |
+| `site/brand/og.html` | Source layout for `site/og.png`. The tool count is written by `pm generate-docs` from the catalog. |
 
 The mark is a cut pomegranate: rind, pith, seeds, and calyx. It does not include a personal name or photo.
 

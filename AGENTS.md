@@ -23,7 +23,7 @@ Use macOS 14+ and Swift 6 tools; the package currently uses Swift 5 language mod
 - `swift run pm doctor`: inspect setup and authorization status without reading app contents.
 - `swift run pm --mode read-only serve`: start the local stdio MCP server.
 - `./scripts/build.sh`: build and sign the release, install `~/.local/bin/pm`, and refresh the local Codex skill with a backup.
-- `swift run pm generate-docs`: regenerate `docs/TOOLS.md` and `examples/tools.json` from the catalog at the repository root. Do not hand-edit these generated files.
+- `swift run pm generate-docs`: regenerate `docs/TOOLS.md`, `examples/tools.json`, and the tool count in `site/brand/og.html` from the catalog at the repository root. Do not hand-edit these generated files. Re-render `site/og.png` when that count changes.
 
 ## Coding Style & Naming Conventions
 

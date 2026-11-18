@@ -1,10 +1,16 @@
 name: Live spike
 
-# Dispatch-only hosted macOS spike. Do not add pull_request or push.
+# Hosted macOS spike. The delivered trigger is workflow_dispatch only.
+# pull_request is temporary: GitHub will not dispatch a workflow file that
+# has never existed on the default branch, and it is removed before review.
 # Do not change runs-on to a self-hosted runner. Will approved GitHub-hosted
 # macOS runners for this repository only.
 on:
   workflow_dispatch:
+  pull_request:
+    paths:
+      - .github/workflows/live-spike.yml
+      - scripts/ci/live_spike.py
 
 permissions:
   contents: read

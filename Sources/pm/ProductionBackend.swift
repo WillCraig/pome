@@ -7,6 +7,7 @@ import PomeCore
 import NotesBridge
 import MapsBridge
 import ContactsBridge
+import MailBridge
 
 /// In-process Calendar/Reminders calls, a fresh process for permission prompts,
 /// and the embedded Notes script through osascript.
@@ -46,6 +47,16 @@ final class ProductionBackend: AppleBackend, @unchecked Sendable {
             return try mapKit(operation: operation, arguments: arguments, timeout: 30)
         case "contacts":
             return try contacts(operation: operation, arguments: arguments, timeout: 30)
+        case "mail":
+            let runner = MailProcessRunner(runner: OSAscriptRunner(source: MailScript.source, cachePrefix: "mail"))
+            var fields = arguments
+            let mode: String
+            if case .string(let value) = fields.removeValue(forKey: "pome_mode") {
+                mode = value
+            } else {
+                mode = "read-only"
+            }
+            return jsonFromMail(invokeMail(operation: operation, arguments: mailArguments(fields), runner: runner, timeout: 120, mode: mode))
         default:
             throw ToolError(code: "backend_unavailable", message: "Unknown backend \(backend).")
         }
@@ -212,6 +223,7 @@ private func operationHasReadAccess(_ operation: String) -> Bool {
 
 struct OSAscriptRunner: NotesScriptRunning {
     let source: String
+    var cachePrefix: String = "notes"
 
     func run(payload: String, timeout: TimeInterval) throws -> String {
         let compiled = try compiledScript()
@@ -239,7 +251,12 @@ struct OSAscriptRunner: NotesScriptRunning {
         }
         if finished.wait(timeout: .now() + timeout) == .timedOut {
             process.terminate()
-            if finished.wait(timeout: .now() + 2) == .timedOut { kill(process.processIdentifier, SIGKILL) }
+            if finished.wait(timeout: .now() + 2) == .timedOut {
+                kill(process.processIdentifier, SIGKILL)
+                _ = finished.wait(timeout: .now() + 2)
+            }
+            capturedOut.finish(within: 2)
+            capturedErr.finish(within: 2)
             throw NotesScriptFailure(kind: .timedOut)
         }
         capturedOut.finish()
@@ -259,9 +276,9 @@ struct OSAscriptRunner: NotesScriptRunning {
         let directory = defaultStateDirectory()
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: directory.path)
-        let script = directory.appendingPathComponent("notes-\(digest).scpt")
+        let script = directory.appendingPathComponent("\(cachePrefix)-\(digest).scpt")
         if FileManager.default.fileExists(atPath: script.path) { return script }
-        let sourceURL = directory.appendingPathComponent("notes-\(digest).applescript")
+        let sourceURL = directory.appendingPathComponent("\(cachePrefix)-\(digest).applescript")
         try source.write(to: sourceURL, atomically: true, encoding: .utf8)
         let compiler = Process()
         compiler.executableURL = URL(fileURLWithPath: "/usr/bin/osacompile")
@@ -273,6 +290,27 @@ struct OSAscriptRunner: NotesScriptRunning {
             throw NotesScriptFailure(kind: .failedToStart)
         }
         return script
+    }
+}
+
+private struct MailProcessRunner: MailScriptRunning {
+    let runner: OSAscriptRunner
+
+    func run(payload: String, timeout: TimeInterval) throws -> String {
+        do {
+            return try runner.run(payload: payload, timeout: timeout)
+        } catch let failure as NotesScriptFailure {
+            throw MailScriptFailure(kind: Self.mailKind(failure.kind))
+        }
+    }
+
+    private static func mailKind(_ kind: NotesScriptFailure.Kind) -> MailScriptFailure.Kind {
+        switch kind {
+        case .timedOut: return .timedOut
+        case .failedToStart: return .failedToStart
+        case .process(let code, let stderr): return .process(exitCode: code, stderr: stderr)
+        case .invalidOutput: return .invalidOutput
+        }
     }
 }
 

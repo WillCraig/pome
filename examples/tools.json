@@ -1456,6 +1456,354 @@
     {
       "annotations": {
         "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      },
+      "description": "Create an unsent plain-text message. Requires read-write mode. This tool never sends. Mail may later autosave the compose into Drafts; a draft id is not available until Mail does that, and this tool does not delete mail by subject.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "bcc": {
+            "description": "Bcc recipients.",
+            "items": {
+              "description": "One email address.",
+              "maxLength": 320,
+              "minLength": 3,
+              "type": "string"
+            },
+            "maxItems": 50,
+            "type": "array"
+          },
+          "body": {
+            "description": "Plain-text body. Mail HTML is not composed. Provide subject or body.",
+            "maxLength": 100000,
+            "minLength": 1,
+            "type": "string"
+          },
+          "cc": {
+            "description": "Cc recipients.",
+            "items": {
+              "description": "One email address.",
+              "maxLength": 320,
+              "minLength": 3,
+              "type": "string"
+            },
+            "maxItems": 50,
+            "type": "array"
+          },
+          "dry_run": {
+            "default": false,
+            "description": "Validate arguments and policy without accessing or changing app data. This is a request preview, not a live feasibility check.",
+            "type": "boolean"
+          },
+          "from": {
+            "description": "Sender address. It must belong to an enabled Mail account. Omit it to let Mail choose.",
+            "maxLength": 320,
+            "minLength": 3,
+            "type": "string"
+          },
+          "request_id": {
+            "description": "Optional unique request key. Reuse only for an identical retry; persisted results prevent duplicate changes.",
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          },
+          "subject": {
+            "description": "One-line subject. Provide subject or body.",
+            "maxLength": 998,
+            "minLength": 1,
+            "type": "string"
+          },
+          "to": {
+            "description": "To recipients. Sending requires at least one.",
+            "items": {
+              "description": "One email address.",
+              "maxLength": 320,
+              "minLength": 3,
+              "type": "string"
+            },
+            "maxItems": 50,
+            "type": "array"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "name": "mail_create_draft"
+    },
+    {
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      },
+      "description": "Move one message onto the account Trash mailbox identified by Mail, not by the mailbox name. Requires full mode and explicit user intent. If Mail cannot identify that mailbox, the message stays put. Refuses a message that is already in that Trash mailbox; Pome does not permanently delete mail. Does not send mail.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "dry_run": {
+            "default": false,
+            "description": "Validate arguments and policy without accessing or changing app data. This is a request preview, not a live feasibility check.",
+            "type": "boolean"
+          },
+          "message_id": {
+            "description": "Exact identifier returned by a discovery or get tool.",
+            "minLength": 1,
+            "type": "string"
+          },
+          "request_id": {
+            "description": "Optional unique request key. Reuse only for an identical retry; persisted results prevent duplicate changes.",
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "message_id"
+        ],
+        "type": "object"
+      },
+      "name": "mail_delete_message"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      },
+      "description": "Read one message by the id from mail_list_messages, including plain content, rfc822_message_id, bcc, and attachment names. Does not return raw source or attachment bytes. Reading content can mark the message read; Pome tries to restore an unread state and reports read_status_restored only after it sees that state. A timeout can leave the message marked read.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "message_id": {
+            "description": "Exact identifier returned by a discovery or get tool.",
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "message_id"
+        ],
+        "type": "object"
+      },
+      "name": "mail_get_message"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      },
+      "description": "List Mail account names, whether each is enabled, and its email addresses. Does not read passwords, server names, ports, or messages.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {},
+        "required": [],
+        "type": "object"
+      },
+      "name": "mail_list_accounts"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      },
+      "description": "List mailboxes for one account, or for every account when account_id is omitted. Ids are passed to the other Mail tools. Each mailbox reports is_trash and trash_identified from Mail's trash mailbox object, not from the mailbox name. Rules, VIP, and smart mailboxes are not listed.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "account_id": {
+            "description": "Exact identifier returned by a discovery or get tool.",
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "name": "mail_list_mailboxes"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      },
+      "description": "List message metadata in one mailbox, in Mail's order, one bounded page. query matches the subject or sender, not the body. include_body defaults to false. Each entry includes rfc822_message_id when Mail has one. scan_limited means the walk stopped before the mailbox ended, and has_more is then null. Mail may still load the mailbox message list before that cap, so a very large mailbox can hit the timeout. Does not send or delete mail.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "include_body": {
+            "description": "When true, include plain content for the page. Reading content can mark a message read; Pome tries to restore an unread state.",
+            "type": "boolean"
+          },
+          "limit": {
+            "default": 25,
+            "maximum": 100,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "mailbox_id": {
+            "description": "Exact identifier returned by a discovery or get tool.",
+            "minLength": 1,
+            "type": "string"
+          },
+          "offset": {
+            "default": 0,
+            "maximum": 100000,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "query": {
+            "description": "Subject or sender text. At most 200 characters.",
+            "maxLength": 200,
+            "type": "string"
+          },
+          "unread_only": {
+            "description": "When true, only unread messages are returned.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "mailbox_id"
+        ],
+        "type": "object"
+      },
+      "name": "mail_list_messages"
+    },
+    {
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      },
+      "description": "File one message into another mailbox. Requires read-write mode. A destination that is the account Trash mailbox requires full mode. If Mail cannot identify that Trash mailbox, a read-write move is refused and the message stays put. Does not send mail.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "dry_run": {
+            "default": false,
+            "description": "Validate arguments and policy without accessing or changing app data. This is a request preview, not a live feasibility check.",
+            "type": "boolean"
+          },
+          "mailbox_id": {
+            "description": "Exact identifier returned by a discovery or get tool.",
+            "minLength": 1,
+            "type": "string"
+          },
+          "message_id": {
+            "description": "Exact identifier returned by a discovery or get tool.",
+            "minLength": 1,
+            "type": "string"
+          },
+          "request_id": {
+            "description": "Optional unique request key. Reuse only for an identical retry; persisted results prevent duplicate changes.",
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "message_id",
+          "mailbox_id"
+        ],
+        "type": "object"
+      },
+      "name": "mail_move_message"
+    },
+    {
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "openWorldHint": true,
+        "readOnlyHint": false
+      },
+      "description": "Send a new plain-text message. Requires full mode and explicit user intent. Does not send an existing draft, because Mail's send command only accepts a new outgoing message. accepted true means Mail accepted the send, not that the remote server delivered it. Mail may also leave an autosaved copy in Drafts.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "bcc": {
+            "description": "Bcc recipients.",
+            "items": {
+              "description": "One email address.",
+              "maxLength": 320,
+              "minLength": 3,
+              "type": "string"
+            },
+            "maxItems": 50,
+            "type": "array"
+          },
+          "body": {
+            "description": "Plain-text body. Mail HTML is not composed. Provide subject or body.",
+            "maxLength": 100000,
+            "minLength": 1,
+            "type": "string"
+          },
+          "cc": {
+            "description": "Cc recipients.",
+            "items": {
+              "description": "One email address.",
+              "maxLength": 320,
+              "minLength": 3,
+              "type": "string"
+            },
+            "maxItems": 50,
+            "type": "array"
+          },
+          "dry_run": {
+            "default": false,
+            "description": "Validate arguments and policy without accessing or changing app data. This is a request preview, not a live feasibility check.",
+            "type": "boolean"
+          },
+          "from": {
+            "description": "Sender address. It must belong to an enabled Mail account. Omit it to let Mail choose.",
+            "maxLength": 320,
+            "minLength": 3,
+            "type": "string"
+          },
+          "request_id": {
+            "description": "Optional unique request key. Reuse only for an identical retry; persisted results prevent duplicate changes.",
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          },
+          "subject": {
+            "description": "One-line subject. Provide subject or body.",
+            "maxLength": 998,
+            "minLength": 1,
+            "type": "string"
+          },
+          "to": {
+            "description": "To recipients. At least one is required.",
+            "items": {
+              "description": "One email address.",
+              "maxLength": 320,
+              "minLength": 3,
+              "type": "string"
+            },
+            "maxItems": 50,
+            "minItems": 1,
+            "type": "array"
+          }
+        },
+        "required": [
+          "to"
+        ],
+        "type": "object"
+      },
+      "name": "mail_send_message"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": true,
         "readOnlyHint": true

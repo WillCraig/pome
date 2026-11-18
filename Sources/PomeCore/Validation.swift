@@ -93,6 +93,9 @@ func semanticValidation(name: String, arguments: [String: JSONValue]) throws {
             throw ToolError(code: "invalid_argument", message: "Create requires given_name, family_name, or organization.")
         }
     }
+    if name == "mail_create_draft" || name == "mail_send_message" {
+        try validateMailCompose(name: name, arguments: arguments)
+    }
     if name.contains("_update_") {
         var selectors: Set<String> = ["event_id", "occurrence_start", "span", "reminder_id", "note_id", "folder_id", "calendar_id", "list_id", "contact_id", "dry_run", "request_id", "expected_modified"]
         if name == "calendar_update_event" { selectors.remove("calendar_id") }
@@ -140,6 +143,57 @@ func semanticValidation(name: String, arguments: [String: JSONValue]) throws {
     let selectors = ["weekdays", "weekday_ordinals", "days_of_month", "months_of_year", "weeks_of_year", "days_of_year"]
     if recurrence["set_positions"] != nil && selectors.allSatisfy({ recurrence[$0] == nil }) {
         throw ToolError(code: "invalid_argument", message: "set_positions requires another recurrence selector.")
+    }
+}
+
+private let mailAddressPattern = #"^[^\s@<>",]+@[^\s@<>",]+\.[^\s@<>",]+$"#
+
+private func validateMailCompose(name: String, arguments: [String: JSONValue]) throws {
+    func trimmed(_ key: String) -> String? {
+        guard let value = arguments[key]?.string else { return nil }
+        return value.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+    if let subject = arguments["subject"]?.string {
+        if subject.utf8.contains(0) || subject.contains("\n") || subject.contains("\r") {
+            throw ToolError(code: "invalid_argument", message: "subject must fit on one line.")
+        }
+        if subject.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            throw ToolError(code: "invalid_argument", message: "subject must be nonempty.")
+        }
+    }
+    if let body = arguments["body"]?.string {
+        if body.utf8.contains(0) {
+            throw ToolError(code: "invalid_argument", message: "body cannot contain NUL characters.")
+        }
+        if body.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            throw ToolError(code: "invalid_argument", message: "body must be nonempty.")
+        }
+    }
+    if (trimmed("subject") ?? "").isEmpty && (trimmed("body") ?? "").isEmpty {
+        throw ToolError(code: "invalid_argument", message: "subject or body is required.")
+    }
+    for key in ["to", "cc", "bcc"] {
+        for entry in arguments[key]?.array ?? [] {
+            guard let value = entry.string else {
+                throw ToolError(code: "invalid_argument", message: "\(key) entries must be text.")
+            }
+            try checkMailAddress(value, key)
+        }
+    }
+    if let from = trimmed("from") {
+        try checkMailAddress(from, "from")
+    }
+    if name == "mail_send_message", (arguments["to"]?.array ?? []).isEmpty {
+        throw ToolError(code: "invalid_argument", message: "Sending mail requires at least one to address.")
+    }
+}
+
+private func checkMailAddress(_ value: String, _ key: String) throws {
+    if value.utf8.contains(0) || value.contains("\n") || value.contains("\r") {
+        throw ToolError(code: "invalid_argument", message: "\(key) cannot contain control characters.")
+    }
+    guard value.range(of: mailAddressPattern, options: .regularExpression) != nil else {
+        throw ToolError(code: "invalid_argument", message: "\(key) must be an email address.")
     }
 }
 

@@ -1,5 +1,7 @@
 # Validation record — October 2, 2026
 
+This file is the October record. Mail was not in that catalog. Live Mail checks are in [MAIL-ACCEPTANCE.md](MAIL-ACCEPTANCE.md), and they were not run for this record.
+
 Pome 0.2.0 uses the `pm` Swift command to build, check, and call tools. Run from the checkout:
 
 ```sh

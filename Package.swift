@@ -14,9 +14,10 @@ let package = Package(
         .target(name: "AppleBridge", path: "Sources/AppleBridge"),
         .target(name: "MapsBridge", dependencies: ["PomeCore"], path: "Sources/MapsBridge"),
         .target(name: "ContactsBridge", dependencies: ["PomeCore"], path: "Sources/ContactsBridge"),
+        .target(name: "MailBridge", dependencies: ["PomeCore"], path: "Sources/MailBridge"),
         .executableTarget(
             name: "pm",
-            dependencies: ["PomeCore", "NotesBridge", "AppleBridge", "MapsBridge", "ContactsBridge"],
+            dependencies: ["PomeCore", "NotesBridge", "AppleBridge", "MapsBridge", "ContactsBridge", "MailBridge"],
             path: "Sources/pm",
             linkerSettings: [.unsafeFlags([
                 "-Xlinker", "-sectcreate", "-Xlinker", "__TEXT", "-Xlinker", "__info_plist",
@@ -26,7 +27,8 @@ let package = Package(
         .testTarget(name: "PomeCoreTests", dependencies: ["PomeCore"], path: "tests/PomeCoreTests"),
         .testTarget(name: "NotesBridgeTests", dependencies: ["NotesBridge"], path: "tests/NotesBridgeTests"),
         .testTarget(name: "MapsBridgeTests", dependencies: ["MapsBridge", "PomeCore"], path: "tests/MapsBridgeTests"),
-        .testTarget(name: "ContactsBridgeTests", dependencies: ["ContactsBridge", "PomeCore"], path: "tests/ContactsBridgeTests")
+        .testTarget(name: "ContactsBridgeTests", dependencies: ["ContactsBridge", "PomeCore"], path: "tests/ContactsBridgeTests"),
+        .testTarget(name: "MailBridgeTests", dependencies: ["MailBridge", "PomeCore"], path: "tests/MailBridgeTests")
     ],
     swiftLanguageModes: [.v5]
 )

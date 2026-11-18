@@ -14,7 +14,7 @@ export POME_STATE_DIR="$(mktemp -d /tmp/pome-contacts.XXXXXX)"
 "$HOME/.local/bin/pm" doctor
 ```
 
-3. `doctor` must exit 0. In the JSON, `permission_status.permissions.contacts` is an object with `status` and `full_access`. This command must not show a Contacts prompt and must not print any contact name. `icloud_sync_verified` is false. `tool_count` is 44.
+3. `doctor` must exit 0. In the JSON, `permission_status.permissions.contacts` is an object with `status` and `full_access`. This command must not show a Contacts prompt and must not print any contact name. `icloud_sync_verified` is false. `tool_count` is 52.
 4. If Calendar status fails, `permissions.contacts` must still be present. That merge is covered by `testHealthKeepsContactsStatusWhenEventKitStatusFails` against a fake backend. A live EventKit failure is not required for this list.
 
 ## Mode gates, still with no prompt

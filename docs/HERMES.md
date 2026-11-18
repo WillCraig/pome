@@ -43,4 +43,4 @@ In a Hermes chat that can run commands on this Mac, ask it to use the `pome` ski
 
 The dry run does not write. Drop `dry_run` only when you want the event. Then read it back with `calendar_get_event`. A local readback is not iCloud delivery.
 
-The skill's limits stay in force: read-only is the default, deletes need `full`, invited events are not edited here, and there is no Mail tool. Hermes already ships Reminders (`remindctl`) and Notes (`memo`). Use `pome` when the task is Calendar, or when you want one command for Calendar plus the other apps it actually ships.
+The skill's limits stay in force: read-only is the default, deletes and sending mail need `full`, and invited events are not edited here. Hermes already ships Reminders (`remindctl`) and Notes (`memo`). Use `pome` when the task is Calendar, Mail, or when you want one command for Calendar plus the other apps it actually ships.

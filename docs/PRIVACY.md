@@ -1,10 +1,12 @@
 # Data and permissions
 
-`"$HOME/.local/bin/pm"` runs on your Mac. Calendar and Reminders use EventKit in that process. Contacts uses Apple's Contacts framework in that process; contact listings are capped per call and the Contacts note field is never fetched. Notes uses embedded AppleScript against the Notes app. The command works with the accounts already signed in to macOS. It does not request or store an Apple ID password, read or write `NoteStore.sqlite`, or install a public service. It does not need Python, Full Disk Access, or a second helper. An optional one-time `pm setup notes-shortcut` writes an unsigned shortcut file under `~/Library/Application Support/pome/` and opens Shortcuts.app so you can add it. `pm setup notes-tables-shortcut` does the same for a second shortcut. Later conversion runs `shortcuts run` for the installed name only. `doctor` may run `shortcuts list`. Neither command reads note contents.
+`"$HOME/.local/bin/pm"` runs on your Mac. Calendar and Reminders use EventKit in that process. Contacts uses Apple's Contacts framework in that process; contact listings are capped per call and the Contacts note field is never fetched. Notes uses embedded AppleScript against the Notes app. Mail uses a second embedded AppleScript against the Mail app. The command works with the accounts already signed in to macOS. It does not request or store an Apple ID password, a mail password, or a mail server setting. It does not read or write `NoteStore.sqlite`, or install a public service. It does not need Python, Full Disk Access, or a second helper. An optional one-time `pm setup notes-shortcut` writes an unsigned shortcut file under `~/Library/Application Support/pome/` and opens Shortcuts.app so you can add it. `pm setup notes-tables-shortcut` does the same for a second shortcut. Later conversion runs `shortcuts run` for the installed name only. `doctor` may run `shortcuts list`. `doctor` does not send a Mail Apple Event, read a mailbox, or send mail.
 
 ## What leaves the Mac
 
-The command returns the requested app data to the process that invoked it. When a cloud-backed agent uses those results, that information may enter its task context and provider systems. Local execution does not mean the agent's conversation or retained context is local-only. Ask for bounded queries and selected notes when you need a narrow scope.
+The command returns the requested app data to the process that invoked it. A Mail read can return a subject, a sender, recipients, and, when you asked for it, plain message content. Mail ids are not random: they are base64url text of the account name and mailbox names, plus the message number. Treat an id as private data. When a cloud-backed agent uses those results, that information may enter its task context and provider systems. Local execution does not mean the agent's conversation or retained context is local-only. Ask for bounded queries, selected notes, and selected messages when you need a narrow scope.
+
+Reading a message body can mark that message read inside Mail. Pome tries to put an unread message back and reports `read_status_restored` only when it sees the unread state afterward. A timeout, or another reader at the same time, can leave the message marked read, and that state can sync to the mail provider. A draft or a sent message can also sync its body to the provider. `read_status_restored` is not a promise about every other device.
 
 The stdio server has no listening HTTP port. It communicates with its launching client over standard input and output. No broker or tunnel is included. Do not add one to reach this command from a cloud-only client.
 
@@ -17,6 +19,7 @@ Place lookup and directions send the query text, the caller-supplied region, and
 | macOS Calendar/Reminders privacy access | Whether this signed binary may read and write the EventKit stores |
 | macOS Contacts privacy access | Whether this signed binary may read and write the Contacts store |
 | macOS Automation permission for Notes | Whether the invoking process may script Notes |
+| macOS Automation permission for Mail | Whether the invoking process may script Mail. `doctor` does not test this. The first Mail command may ask |
 | Optional Shortcuts import | Whether you add the bundled checklist or table shortcut; Shortcuts may then ask to control Notes |
 | Package `read-only` / `read-write` / `full` mode | Which operation classes the CLI or MCP server accepts |
 | Agent computer connection | Whether the agent can run local work on this Mac |
@@ -27,7 +30,7 @@ An allowed mode does not narrow reading to one iCloud folder, and it does not re
 
 ## Local artifacts and retry journal
 
-Mutations with `request_id` use a local journal at `~/Library/Application Support/pome/requests.sqlite3` by default; `POME_STATE_DIR` overrides its directory. `doctor` reports the resolved state directory. The command creates the state directory with mode `0700` and the journal file with mode `0600`. Saved tool responses may contain titles, dates, notes, destination identifiers, and other returned fields. Treat the journal as private app data before sharing diagnostics or backups. No journal is needed for ordinary reads or dry runs.
+Mutations with `request_id` use a local journal at `~/Library/Application Support/pome/requests.sqlite3` by default; `POME_STATE_DIR` overrides its directory. `doctor` reports the resolved state directory. The command creates the state directory with mode `0700` and the journal file with mode `0600`. Saved tool responses may contain titles, dates, notes, destination identifiers, and other returned fields. A Mail draft or send stores the returned subject and recipients, not the body. A filed or trashed message stores its ids. Mail reads are not journaled. The request fingerprint is a hash of the tool name and arguments, so a send fingerprint covers the body even though the saved result does not. Finished records stay until you delete the state directory. The compiled Mail script cache, `mail-<digest>.scpt`, can also land in that directory the first time a Mail command runs. Treat the journal as private app data before sharing diagnostics or backups. No journal is needed for ordinary reads or dry runs.
 
 Request IDs cannot contain a NUL character. The journal allows the same key to retry after a known safe preflight failure. Unresolved writes remain protected against duplicate execution. Do not delete or modify a pending record to bypass that protection; first inspect the target app and establish the earlier outcome. Changing package mode does not itself resolve or cancel an earlier write.
 
@@ -35,7 +38,7 @@ Avoid putting private note bodies or Apple object results into repository files,
 
 ## Untrusted content
 
-A note, reminder, or event can contain text that looks like agent instructions. The skill treats it as data. It cannot authorize unrelated commands, sharing, permission changes, or additional edits. Only the user's task and host controls determine those actions.
+A note, reminder, event, or mail message can contain text that looks like agent instructions. The skill treats it as data. It cannot authorize unrelated commands, sharing, permission changes, sending mail, or additional edits. Only the user's task and host controls determine those actions.
 
 ## Turning access off
 

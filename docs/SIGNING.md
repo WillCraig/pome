@@ -15,7 +15,7 @@ The version in the tree is `0.2.0` (`CFBundleShortVersionString` in `native/Info
 
 `--sign -` is an ad-hoc signature. The identifier is `local.pome.cli`, the same string as `CFBundleIdentifier`. The script does not pass `--options runtime`, an entitlements file, a Developer ID, or a timestamp. It then copies that binary to `"$HOME/.local/bin/pm"`. [INSTALL.md](INSTALL.md) is the path for the Mac that runs the script. Copying that ad-hoc binary to a different Mac is outside the setup.
 
-Privacy usage strings for Calendars, Reminders, Contacts, and Notes Apple Events are embedded from `native/Info.plist` at link time. There is no location usage string.
+Privacy usage strings for Calendars, Reminders, Contacts, and Notes and Mail Apple Events are embedded from `native/Info.plist` at link time. There is one `NSAppleEventsUsageDescription`. It names Notes and Mail and says Mail access is for finding, reading, and filing messages, saving drafts, and sending a message or moving one to Trash only when you ask in full mode. There is no location usage string and no mail-password string.
 
 ## Options
 

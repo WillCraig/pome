@@ -99,10 +99,25 @@ public final class PipeCapture: @unchecked Sendable {
     }
 
     public func finish() {
+        finish(within: nil)
+    }
+
+    /// `nil` waits until the pipe closes. A timeout invalidates the handler so a killed process cannot leave it installed.
+    public func finish(within timeout: TimeInterval?) {
         lock.lock()
         let already = finished
         lock.unlock()
-        if !already { done.wait() }
+        if already { return }
+        if let timeout {
+            if done.wait(timeout: .now() + timeout) == .timedOut {
+                lock.lock()
+                finished = true
+                lock.unlock()
+                handle.readabilityHandler = nil
+            }
+        } else {
+            done.wait()
+        }
     }
 
     public var data: Data {

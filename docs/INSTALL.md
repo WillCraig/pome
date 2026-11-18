@@ -1,6 +1,6 @@
 # Install from a clean checkout
 
-Pome builds on the Mac that will run it. The installed command is `"$HOME/.local/bin/pm"`. After installation it does not need this repository, Python, or a second helper. Building does not read Calendar, Reminders, Notes, or Contacts, and it does not raise a permission prompt.
+Pome builds on the Mac that will run it. The installed command is `"$HOME/.local/bin/pm"`. After installation it does not need this repository, Python, or a second helper. Building does not read Calendar, Reminders, Notes, Contacts, or Mail, and it does not raise a permission prompt.
 
 This path is for the Mac where you run the commands below. Copying the finished binary to a different Mac is outside this setup. Signing choices for that kind of distribution are in [SIGNING.md](SIGNING.md). Making the GitHub repository public is a separate owner step; these files do not do it.
 

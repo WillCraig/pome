@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="800" height="156" viewBox="0 0 800 156" role="img">
   <title>CLI and MCP flow</title>
-  <desc>An agent uses pm call, the JSON CLI, or pm serve, the pome MCP server on stdin and stdout. Both reach Calendar, Reminders, Notes, Maps, and Contacts.</desc>
+  <desc>An agent uses pm call, the JSON CLI, or pm serve, the pome MCP server on stdin and stdout. Both reach Calendar, Reminders, Notes, Maps, Contacts, and Mail.</desc>
   <rect width="800" height="156" rx="16" fill="#F6F0E6"/>
   <rect x="0.5" y="0.5" width="799" height="155" rx="16" fill="none" stroke="#E3D4C2"/>
 
@@ -22,5 +22,5 @@
 
   <rect x="508" y="28" width="268" height="100" rx="12" fill="#FFFAF3" stroke="#C9B39F"/>
   <text x="642" y="62" text-anchor="middle" font-family="Iowan Old Style, Palatino, Georgia, serif" font-size="15" fill="#2A1612">Calendar · Reminders · Notes</text>
-  <text x="642" y="90" text-anchor="middle" font-family="Iowan Old Style, Palatino, Georgia, serif" font-size="15" fill="#2A1612">Maps · Contacts</text>
+  <text x="642" y="90" text-anchor="middle" font-family="Iowan Old Style, Palatino, Georgia, serif" font-size="15" fill="#2A1612">Maps · Contacts · Mail</text>
 </svg>

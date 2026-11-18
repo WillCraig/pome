@@ -52,6 +52,9 @@ public final class Runtime: @unchecked Sendable {
             if tool.access == "delete" && mode != "full" {
                 throw ToolError(code: "delete_disabled", message: "Deletes require POME_MODE=full or --mode full and explicit user intent.")
             }
+            if tool.access == "send" && mode != "full" {
+                throw ToolError(code: "send_disabled", message: "Sending mail requires POME_MODE=full or --mode full and explicit user intent.")
+            }
             var args = arguments
             let dryRun = args.removeValue(forKey: "dry_run") == .bool(true)
             let requestID = args.removeValue(forKey: "request_id")?.string
@@ -77,11 +80,15 @@ public final class Runtime: @unchecked Sendable {
             }
             var result: JSONValue
             do {
-                result = try backend.call(backend: tool.backend, operation: name, arguments: args)
+                var invocation = args
+                if tool.backend == "mail" {
+                    invocation["pome_mode"] = .string(mode)
+                }
+                result = try backend.call(backend: tool.backend, operation: name, arguments: invocation)
             } catch let error as ToolError {
                 result = error.result()
             }
-            if (tool.access == "write" || tool.access == "delete") && result["ok"] != .bool(true) {
+            if (tool.access == "write" || tool.access == "delete" || tool.access == "send") && result["ok"] != .bool(true) {
                 let code = result["error"]?["code"]?.string
                 if code != "outcome_unknown" && !safePreflightErrors.contains(code ?? "") {
                     result = ToolError(
@@ -126,6 +133,8 @@ public final class Runtime: @unchecked Sendable {
             "native_built": .bool(true),
             "notes_script_present": .bool(true),
             "notes_automation": .string("not_tested"),
+            "mail_script_present": .bool(true),
+            "mail_automation": .string("not_tested"),
             "notes_shortcut": shortcutHealth(name: NotesShortcutStatus.name, listed: listed),
             "notes_table_shortcut": shortcutHealth(name: NotesShortcutStatus.tableName, listed: listed),
             "permission_status": permission,
@@ -136,6 +145,7 @@ public final class Runtime: @unchecked Sendable {
             "limitations": .array([
                 "App data is read from this Mac; cloud propagation is not observable here.",
                 "Notes Automation access is not tested by doctor. The first Notes command may ask the app that launched pm for permission to control Notes.",
+                "Mail Automation access is not tested by doctor. The first Mail command may ask the app that launched pm for permission to control Mail. doctor does not read or send mail.",
                 "Native checklist circles are an optional shortcut. pm setup notes-shortcut opens Shortcuts once to import it. doctor only runs shortcuts list.",
                 "Native Notes tables are an optional shortcut. pm setup notes-tables-shortcut opens Shortcuts once to import it. doctor only runs shortcuts list.",
                 "No Reminders tags/subtasks or Calendar invitation mutation; see docs/CAPABILITIES.md."

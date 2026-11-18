@@ -7,7 +7,7 @@ description: Drive the Pome pm CLI (and its stdio MCP server) on this Mac the wa
 
 Pome is a macOS command, `pm`, plus a local stdio MCP server. A user types `pm` in a terminal. This skill builds or selects that binary, runs one verification at a time, and stores proof the cleanup step does not delete.
 
-The checkout version string is `0.2.0` (`Sources/PomeCore/ToolError.swift`). The default-branch catalog covers Calendar, Reminders, and Notes. `maps_search_places` and `maps_directions` are driven only when `pm tools` lists them.
+The checkout version string is `0.2.0` (`Sources/PomeCore/ToolError.swift`). The default-branch catalog covers Calendar, Reminders, Notes, Contacts, Maps, and Mail. `maps_search_places` and `maps_directions` are driven only when `pm tools` lists them. This harness does not drive Mail and does not send or delete mail.
 
 ## Launch
 
@@ -41,7 +41,8 @@ Rules for every run:
 - Keep `POME_STATE_DIR` on the run's `/tmp/verify-pome-…/state` directory. Never point it at `~/Library/Application Support/pome`.
 - Do not run a second verification against the same Apple stores at the same time.
 - Do not call `request-access`. It can raise a system prompt. Record `not_determined`, `denied`, `restricted`, or `write_only` in Doctor and stop the feature that needs that domain.
-- Prefer `dry_run` for mutations. A dry run still needs `--mode read-write` or `--mode full`, and it returns before EventKit, Notes, or the journal.
+- Prefer `dry_run` for mutations. A dry run still needs `--mode read-write` or `--mode full`, and it returns before EventKit, Notes, Mail, or the journal. A send preview needs `--mode full`.
+- Do not call `mail_*` tools. Do not send mail, delete mail, or open a mailbox. Live Mail checks are `docs/MAIL-ACCEPTANCE.md`, and a person runs them at the Mac.
 - A live write, when a feature file allows one, uses a title and `request_id` that start with `verify-pome-`, then the cleanup path in that feature file deletes only that item.
 - Maps tools, when the catalog lists them, send the query and coordinates to Apple's Maps service. They do not read this Mac's location and they do not write Calendar, Reminders, or Notes.
 - Notes Automation is a separate macOS grant from EventKit. The first Notes command may prompt. Do not click a prompt from this skill.
@@ -67,11 +68,11 @@ The helper runs `pm doctor` and `pm tools` with `POME_MODE` unset and `POME_STAT
 - `codesign` reports `Identifier=local.pome.cli`
 - `permission_status.ok` is true
 
-`version_matches_checkout=yes` only when `version` is `0.2.0`. A preinstalled binary may report another version. Record it. Drive a feature only when its tool name is in `doctor/tools.names.txt`. Do not treat Mail or Contacts tools on a newer install as part of this checkout's map.
+`version_matches_checkout=yes` only when `version` is `0.2.0`. A preinstalled binary may report another version. Record it. Drive a feature only when its tool name is in `doctor/tools.names.txt`. Mail tools may be listed. This harness does not drive them.
 
 `reminders_worth_driving=yes` requires `worth_driving=yes` and Reminders `full_access`. `calendar_worth_driving=yes` requires Calendar `full_access`. Without that grant, the matching feature is unreachable. Leave the status in the summary. Do not invent a stand-in that skips EventKit.
 
-`notes_automation` is `not_tested`. Doctor does not send a Notes Apple Event. `notes_shortcut.status` comes from `shortcuts list` and is `installed`, `not_installed`, or `unknown`. Those fields do not change `worth_driving`. Do not run `pm setup notes-shortcut` during verification: that command opens Shortcuts.app. Do not run `shortcuts run` unless the user has already added the shortcut and asked for a conversion check.
+`notes_automation` is `not_tested`. Doctor does not send a Notes Apple Event. `mail_automation` is `not_tested` when the binary reports it. Doctor does not send a Mail Apple Event, and the summary records that field without changing `worth_driving`. `notes_shortcut.status` comes from `shortcuts list` and is `installed`, `not_installed`, or `unknown`. Those fields do not change `worth_driving`. Do not run `pm setup notes-shortcut` during verification: that command opens Shortcuts.app. Do not run `shortcuts run` unless the user has already added the shortcut and asked for a conversion check.
 
 ## Drive
 

@@ -45,3 +45,11 @@ There is no cross-app transaction. If a note append succeeds and reminder creati
 ## Live acceptance boundary
 
 The delivered code is validated without personal app mutation. Readiness for real use additionally depends on macOS permissions, a writable selected iCloud destination, successful local write and readback, actual host or agent execution, and a second-device check if claiming sync. Notes operations deserve live verification against representative plain and rich notes before broad edits.
+
+## Hosted macOS live spike
+
+`.github/workflows/live-spike.yml` is `workflow_dispatch` only. It runs on the GitHub-hosted `macos-15` runner, which Will approved for this repository. It has no `push` or `pull_request` trigger, and it must not be moved to the self-hosted Mac.
+
+The job prints `csrutil status`, `sw_vers`, and both TCC schemas, and it stops if SIP is enabled. It then builds `pm` with `scripts/build.sh --binary-only`, pre-seeds the throwaway runner's user and system TCC databases, and probes Calendar, Reminders, Contacts, Notes, Mail, and Maps with timeouts. The pass/fail/skip table is written to the job summary. Sanitized logs are uploaded as an artifact. Fixtures use the `pome-ci-<run_id>-` prefix and `example.invalid`, the journal is a temporary `POME_STATE_DIR`, and the job deletes those fixtures before it exits. It does not configure a Mail account. The Notes shortcuts in #24 stay manual.
+
+Dispatch it from a branch that already contains the workflow file. `python3 scripts/ci/live_spike.py self-check` checks the harness logic without touching a Mac.

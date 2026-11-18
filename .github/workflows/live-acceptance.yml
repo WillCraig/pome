@@ -1,0 +1,147 @@
+name: Live acceptance
+
+# Hosted macOS live acceptance. The schedule runs from the default branch
+# (GitHub only schedules that branch) and checks out staging. It starts a Mac
+# only when staging's head has no successful pome/live-acceptance status.
+# workflow_dispatch can test another ref; it records that status only for staging.
+# Will approved GitHub-hosted macOS for this repository. Never use the
+# self-hosted Mac runner. This workflow has no pull_request trigger.
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Git ref to test. Defaults to staging.
+        required: false
+        default: staging
+        type: string
+  schedule:
+    - cron: "17 8 * * *"
+
+permissions:
+  contents: read
+  actions: write
+  statuses: write
+
+concurrency:
+  group: live-acceptance
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    name: Decide whether to use a hosted Mac
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      should_run: ${{ steps.decide.outputs.should_run }}
+      ref: ${{ steps.decide.outputs.ref }}
+      reason: ${{ steps.decide.outputs.reason }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Decide
+        id: decide
+        env:
+          LIVE_EVENT_NAME: ${{ github.event_name }}
+          LIVE_REQUESTED_REF: ${{ github.event.inputs.ref || '' }}
+          LIVE_PR_HEAD_SHA: ${{ github.event.pull_request.head.sha || '' }}
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/ci/live_acceptance.py decide
+
+  accept:
+    name: Live acceptance on hosted macOS
+    needs: plan
+    if: needs.plan.outputs.should_run == 'true'
+    runs-on: macos-15
+    timeout-minutes: 50
+    env:
+      LIVE_SPIKE_LOG_DIR: live-acceptance-logs
+    steps:
+      - name: Refuse a self-hosted runner
+        run: |
+          set -euo pipefail
+          case "${RUNNER_NAME:-}" in
+            *self-hosted*|*Self-Hosted*)
+              echo "::error::This job must stay on the GitHub-hosted macos-15 runner."
+              exit 1
+              ;;
+          esac
+          if [ "${RUNNER_OS:-}" != "macOS" ] || [[ "${ImageOS:-}" != macos* ]]; then
+            echo "::error::This job must run on a hosted macOS image."
+            exit 1
+          fi
+
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.plan.outputs.ref }}
+          fetch-depth: 1
+
+      - name: Check the harness
+        run: python3 scripts/ci/live_acceptance.py self-check
+
+      - name: Inspect SIP and TCC schemas
+        run: python3 scripts/ci/live_acceptance.py inspect
+
+      - name: Cache SwiftPM
+        uses: actions/cache@v4
+        with:
+          path: |
+            .build
+            ~/Library/Caches/org.swift.swiftpm
+            ~/Library/org.swift.swiftpm
+          key: macos-15-swiftpm-${{ hashFiles('Package.swift', 'Sources/**/*.swift', 'native/Info.plist') }}
+          restore-keys: |
+            macos-15-swiftpm-
+
+      - name: Put a JDK on PATH for the local mail server
+        run: |
+          set -euo pipefail
+          if ! command -v java >/dev/null 2>&1; then
+            java_home="$(/usr/libexec/java_home 2>/dev/null || true)"
+            if [ -n "${java_home}" ]; then
+              echo "${java_home}/bin" >> "${GITHUB_PATH}"
+              export PATH="${java_home}/bin:${PATH}"
+            fi
+          fi
+          if ! command -v java >/dev/null 2>&1; then
+            echo "java is not on PATH; Mail account setup will be skipped"
+            exit 0
+          fi
+          java -version
+
+      - name: Build pm
+        run: |
+          set -euo pipefail
+          # The image lists Xcode 26, but those bundles are stubs with no
+          # toolchain. The default is Xcode 16.4 (Swift 6.1). MapsBridge
+          # compiles its macOS 26 MapKit calls only under Swift 6.2+.
+          swift --version
+          xcodebuild -version
+          if ! swift --version 2>&1 | grep -q 'Swift version 6'; then
+            echo "::error::Swift 6 is not the default toolchain on this runner."
+            exit 1
+          fi
+          zsh ./scripts/build.sh --binary-only
+
+      - name: Run the live acceptance suite
+        env:
+          LIVE_EVENT_NAME: ${{ github.event_name }}
+        run: python3 scripts/ci/live_acceptance.py probe
+
+      - name: Upload sanitized logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: live-acceptance-${{ github.run_id }}-${{ github.run_attempt }}
+          path: live-acceptance-logs
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Record the staging status
+        if: success() && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
+        env:
+          LIVE_EVENT_NAME: ${{ github.event_name }}
+          LIVE_TESTED_REF: ${{ needs.plan.outputs.ref }}
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/ci/live_acceptance.py record-status

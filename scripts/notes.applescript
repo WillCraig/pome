@@ -238,10 +238,21 @@ on updateNote(requestData, isAppend)
     if newBody is not missing value then my requireBasicHTML(newBody)
     if isAppend then
         if newBody is missing value then my failWith("INVALID_ARGUMENT", "Append requires body_html or body_text.")
-        set existingHTML to my requireBodyWritable(noteRef)
+        set existingHTML to "" & my requireBodyWritable(noteRef)
         set newHTML to my appendHTML(existingHTML, newBody)
         my requireExpectedModification(noteRef, requestData)
-        tell application "Notes" to set body of noteRef to newHTML
+        -- rangeOfString:options: raises -10000 in this AppleScriptObjC runtime, so the
+        -- document is sliced with AppleScript text. The full document is tried first;
+        -- the create-shaped inner body is the fallback. The replacement error omits the HTML.
+        try
+            tell application "Notes" to set body of noteRef to newHTML
+        on error number firstNumber
+            try
+                tell application "Notes" to set body of noteRef to my innerBody(existingHTML, newBody)
+            on error number secondNumber
+                error ("set_body " & firstNumber & " then " & secondNumber) number secondNumber
+            end try
+        end try
     else
         if newTitle is missing value and newBody is missing value then my failWith("INVALID_ARGUMENT", "Update requires title, body_html, or body_text.")
         if newBody is not missing value then
@@ -249,7 +260,7 @@ on updateNote(requestData, isAppend)
             if newTitle is missing value then
                 tell application "Notes" to set newTitle to name of noteRef
             end if
-            set newHTML to my titleHTML(newTitle) & newBody
+            set newHTML to "" & (my titleHTML(newTitle) & newBody)
             my requireExpectedModification(noteRef, requestData)
             tell application "Notes" to set body of noteRef to newHTML
         else
@@ -561,13 +572,39 @@ on escapeHTML(inputValue)
     return outputText as text
 end escapeHTML
 
+on lowerHTML(htmlText)
+    return (NSString's stringWithString:htmlText)'s lowercaseString() as text
+end lowerHTML
+
+on innerBody(existingHTML, fragmentHTML)
+    set htmlText to "" & existingHTML
+    set fragmentText to "" & fragmentHTML
+    set lowerText to my lowerHTML(htmlText)
+    set openOffset to offset of "<body" in lowerText
+    set closeOffset to offset of "</body>" in lowerText
+    if openOffset is 0 or closeOffset is 0 or closeOffset is less than openOffset then return htmlText & "\n" & fragmentText
+    set tagTail to text openOffset thru -1 of lowerText
+    set tagEnd to offset of ">" in tagTail
+    set innerStart to openOffset + tagEnd
+    if tagEnd is 0 or innerStart is greater than closeOffset then return htmlText & "\n" & fragmentText
+    if innerStart is equal to closeOffset then return fragmentText
+    return (text innerStart thru (closeOffset - 1) of htmlText) & "\n" & fragmentText
+end innerBody
+
 on appendHTML(existingHTML, fragmentHTML)
-    set htmlText to NSString's stringWithString:existingHTML
-    set closeRange to htmlText's rangeOfString:"</body>" options:((current application's NSBackwardsSearch) + (current application's NSCaseInsensitiveSearch))
-    if (closeRange's |location|) is not (current application's NSNotFound) then
-        return (htmlText's stringByReplacingCharactersInRange:{closeRange's |location|, 0} withString:("\n" & fragmentHTML)) as text
+    set htmlText to "" & existingHTML
+    set fragmentText to "" & fragmentHTML
+    set markerOffset to offset of "</body>" in my lowerHTML(htmlText)
+    if markerOffset is greater than 0 then
+        if markerOffset is 1 then
+            set htmlText to "\n" & fragmentText & htmlText
+        else
+            set htmlText to (text 1 thru (markerOffset - 1) of htmlText) & "\n" & fragmentText & (text markerOffset thru -1 of htmlText)
+        end if
+    else
+        set htmlText to htmlText & "\n" & fragmentText
     end if
-    return existingHTML & "\n" & fragmentHTML
+    return htmlText
 end appendHTML
 
 on containsText(haystackText, needleText)

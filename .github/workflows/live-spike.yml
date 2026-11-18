@@ -53,32 +53,35 @@ jobs:
           set -euo pipefail
           # MapsBridge calls macOS 26 MapKit symbols. The hosted image
           # defaults to Xcode 16.4, whose SDK does not declare them.
-          # Xcode 26 is already installed; select the newest one.
-          selected="$(python3 - <<'PY'
-          import os, re, sys
-          root = "/Applications"
-          found = []
-          for name in os.listdir(root):
-              if not name.startswith("Xcode_26"):
-                  continue
-              dev = os.path.join(root, name, "Contents", "Developer")
-              swift = os.path.join(dev, "usr", "bin", "swift")
-              if os.access(swift, os.X_OK):
-                  nums = tuple(int(n) for n in re.findall(r"\d+", name))
-                  found.append((nums, dev))
-          if not found:
-              sys.exit(1)
-          found.sort()
-          print(found[-1][1])
-          PY
-          )" || {
-            echo "::error::Xcode 26 is not installed. MapsBridge needs the macOS 26 SDK."
-            ls /Applications | grep -i xcode || true
+          # The Xcode 26 bundles are on the image; a direct execute check
+          # misses them until xcode-select points at one.
+          selected=""
+          for app in \
+            /Applications/Xcode_26.3.app \
+            /Applications/Xcode_26.2.app \
+            /Applications/Xcode_26.1.1.app \
+            /Applications/Xcode_26.0.1.app
+          do
+            swiftbin="$app/Contents/Developer/usr/bin/swift"
+            if [ -x "$swiftbin" ] || sudo test -x "$swiftbin" || sudo test -e "$swiftbin"; then
+              selected="$app/Contents/Developer"
+              break
+            fi
+          done
+          if [ -z "$selected" ]; then
+            echo "::error::Xcode 26 toolchain was not found. MapsBridge needs the macOS 26 SDK."
+            ls -ld /Applications/Xcode_26*.app || true
+            sudo ls -ld /Applications/Xcode_26.3.app/Contents/Developer/usr/bin/swift || true
             exit 1
-          }
+          fi
           echo "Selecting $selected"
+          sudo xcode-select -s "$selected"
+          sudo xcodebuild -license accept || true
+          sudo xcodebuild -runFirstLaunch || true
           export DEVELOPER_DIR="$selected"
           export PATH="$DEVELOPER_DIR/usr/bin:$PATH"
+          hash -r
+          ls -ld "$selected/usr/bin/swift"
           swift --version
           xcodebuild -version
           zsh ./scripts/build.sh --binary-only

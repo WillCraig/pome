@@ -44,30 +44,43 @@ jobs:
             .build
             ~/Library/Caches/org.swift.swiftpm
             ~/Library/org.swift.swiftpm
-          key: ${{ runner.os }}-swiftpm-${{ hashFiles('Package.swift', 'Sources/**/*.swift', 'native/Info.plist') }}
+          key: macos-15-xcode26-${{ hashFiles('Package.swift', 'Sources/**/*.swift', 'native/Info.plist') }}
           restore-keys: |
-            ${{ runner.os }}-swiftpm-
+            macos-15-xcode26-
 
       - name: Build pm
         run: |
           set -euo pipefail
+          # MapsBridge calls macOS 26 MapKit symbols. The hosted image
+          # defaults to Xcode 16.4, whose SDK does not declare them.
+          # Xcode 26 is already installed; select the newest one.
+          selected="$(python3 - <<'PY'
+          import os, re, sys
+          root = "/Applications"
+          found = []
+          for name in os.listdir(root):
+              if not name.startswith("Xcode_26"):
+                  continue
+              dev = os.path.join(root, name, "Contents", "Developer")
+              swift = os.path.join(dev, "usr", "bin", "swift")
+              if os.access(swift, os.X_OK):
+                  nums = tuple(int(n) for n in re.findall(r"\d+", name))
+                  found.append((nums, dev))
+          if not found:
+              sys.exit(1)
+          found.sort()
+          print(found[-1][1])
+          PY
+          )" || {
+            echo "::error::Xcode 26 is not installed. MapsBridge needs the macOS 26 SDK."
+            ls /Applications | grep -i xcode || true
+            exit 1
+          }
+          echo "Selecting $selected"
+          export DEVELOPER_DIR="$selected"
+          export PATH="$DEVELOPER_DIR/usr/bin:$PATH"
           swift --version
-          xcodebuild -version || true
-          if ! swift --version 2>&1 | grep -q 'Swift version 6'; then
-            selected=""
-            for app in /Applications/Xcode*.app; do
-              if [ -x "$app/Contents/Developer/usr/bin/swift" ] && "$app/Contents/Developer/usr/bin/swift" --version 2>/dev/null | grep -q 'Swift version 6'; then
-                selected="$app/Contents/Developer"
-              fi
-            done
-            if [ -z "$selected" ]; then
-              echo "::error::Swift 6 is not installed on this runner."
-              exit 1
-            fi
-            echo "Selecting $selected"
-            sudo xcode-select -s "$selected"
-            swift --version
-          fi
+          xcodebuild -version
           zsh ./scripts/build.sh --binary-only
 
       - name: Seed TCC and probe Apple apps

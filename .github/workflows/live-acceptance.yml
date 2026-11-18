@@ -5,11 +5,7 @@ name: Live acceptance
 # only when staging's head has no successful pome/live-acceptance status.
 # workflow_dispatch can test another ref; it records that status only for staging.
 # Will approved GitHub-hosted macOS for this repository. Never use the
-# self-hosted Mac runner.
-#
-# TEMPORARY: the pull_request trigger exists only to prove this suite, because
-# the workflow_dispatch API returns 403 for the automation token. Remove the
-# pull_request block before marking the pull request ready for review.
+# self-hosted Mac runner. This workflow has no pull_request trigger.
 on:
   workflow_dispatch:
     inputs:
@@ -20,12 +16,6 @@ on:
         type: string
   schedule:
     - cron: "17 8 * * *"
-  pull_request:
-    paths:
-      - .github/workflows/live-acceptance.yml
-      - scripts/live-acceptance
-      - scripts/ci/live_acceptance.py
-      - scripts/ci/live_spike.py
 
 permissions:
   contents: read

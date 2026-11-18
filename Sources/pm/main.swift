@@ -266,6 +266,23 @@ struct PomeCLI {
             lines.append("")
         }
         try lines.joined(separator: "\n").write(to: root.appendingPathComponent("docs/TOOLS.md"), atomically: true, encoding: .utf8)
+        try stampSocialPreview(toolCount: tools.count, root: root)
         FileHandle.standardOutput.write(Data("Generated \(tools.count) tool schemas.\n".utf8))
+    }
+
+    private func stampSocialPreview(toolCount: Int, root: URL) throws {
+        let url = root.appendingPathComponent("site/brand/og.html")
+        var html = try String(contentsOf: url, encoding: .utf8)
+        let needle = "id=\"catalog-count\">"
+        guard let start = html.range(of: needle),
+              let end = html.range(of: "</p>", range: start.upperBound..<html.endIndex) else {
+            throw ToolError(
+                code: "invalid_input",
+                message: "site/brand/og.html is missing the catalog-count line, so the social preview count was not written."
+            )
+        }
+        let text = "\(toolCount) tools · version \(pomeVersion)"
+        html.replaceSubrange(start.upperBound..<end.lowerBound, with: text)
+        try html.write(to: url, atomically: true, encoding: .utf8)
     }
 }

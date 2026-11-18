@@ -24,7 +24,7 @@
       width: 1200px;
       height: 630px;
       overflow: hidden;
-      background: #1a1210;
+      background-color: #16110f;
       color: #f6efe6;
     }
     body {
@@ -33,6 +33,9 @@
       align-items: center;
       box-sizing: border-box;
       padding: 64px 72px 64px 48px;
+      background-image:
+        radial-gradient(ellipse 70% 46% at 110% -8%, color-mix(in srgb, #8c1d33 16%, transparent), transparent 58%),
+        radial-gradient(ellipse 42% 32% at -12% 18%, color-mix(in srgb, #8fcbab 12%, transparent), transparent 60%);
     }
     img { width: 250px; height: auto; justify-self: center; }
     .kicker {
@@ -40,28 +43,28 @@
       font-family: "Source Sans 3", sans-serif;
       font-size: 22px;
       font-weight: 650;
-      letter-spacing: 0.16em;
+      letter-spacing: 0.14em;
       text-transform: uppercase;
       color: #f0a39a;
     }
     h1 {
       margin: 0;
-      font-family: Fraunces, Palatino, serif;
+      font-family: Fraunces, "Iowan Old Style", Palatino, serif;
       font-size: 132px;
       font-weight: 650;
       letter-spacing: -0.055em;
-      line-height: 0.84;
-      font-variation-settings: "SOFT" 40, "WONK" 1, "opsz" 144;
+      line-height: 0.82;
+      font-variation-settings: "SOFT" 45, "WONK" 1, "opsz" 144;
     }
     .tag {
       margin: 28px 0 0;
       max-width: 16em;
-      font-family: Fraunces, Palatino, serif;
+      font-family: Fraunces, "Iowan Old Style", Palatino, serif;
       font-size: 40px;
       font-weight: 520;
       line-height: 1.18;
       letter-spacing: -0.03em;
-      font-variation-settings: "SOFT" 24, "opsz" 48;
+      font-variation-settings: "SOFT" 28, "WONK" 1, "opsz" 60;
     }
     .meta {
       margin: 36px 0 0;
@@ -77,7 +80,7 @@
     <p class="kicker">pm · MCP · skill · macOS</p>
     <h1>Pome</h1>
     <p class="tag">Local tools so agents can use Calendar, Reminders, and Notes on your Mac.</p>
-    <p class="meta">44 tools · version 0.2.0</p>
+    <p class="meta" id="catalog-count">52 tools · version 0.2.0</p>
   </div>
 </body>
 </html>

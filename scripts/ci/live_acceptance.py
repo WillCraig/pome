@@ -345,6 +345,11 @@ def failure_detail(payload: Any, result: spike.CommandResult) -> str | None:
             detail += f" apple_event={apple}"
         if isinstance(cause, str) and cause and spike.re.fullmatch(r"[A-Z0-9_]+", cause):
             detail += " cause=" + cause
+        message = error.get("message")
+        if isinstance(message, str) and "<" not in message and ">" not in message:
+            cleaned = spike.one_line(spike.EMAIL_RE.sub("[redacted-email]", message))
+            if cleaned:
+                detail += " message=" + cleaned[:160]
     return detail
 
 

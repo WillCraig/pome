@@ -242,7 +242,17 @@ on updateNote(requestData, isAppend)
         -- "" & copies Foundation text into AppleScript text. Notes rejects the other form with -1700.
         set newHTML to "" & my appendHTML(existingHTML, newBody)
         my requireExpectedModification(noteRef, requestData)
-        tell application "Notes" to set body of noteRef to newHTML
+        try
+            tell application "Notes" to set body of noteRef to newHTML
+        on error firstMessage number firstNumber
+            -- Some Notes builds accept only an explicit html/body document, and some accept only the inner fragment.
+            set wrapped to "<html><body>" & my bodyInner(existingHTML) & "\n" & (newBody as text) & "</body></html>"
+            try
+                tell application "Notes" to set body of noteRef to ("" & wrapped)
+            on error secondMessage number secondNumber
+                error ("set_body " & firstNumber & " then " & secondNumber) number secondNumber
+            end try
+        end try
     else
         if newTitle is missing value and newBody is missing value then my failWith("INVALID_ARGUMENT", "Update requires title, body_html, or body_text.")
         if newBody is not missing value then
@@ -562,24 +572,34 @@ on escapeHTML(inputValue)
     return outputText as text
 end escapeHTML
 
-on appendHTML(existingHTML, fragmentHTML)
-    -- Notes returns a full HTML document. Writing that document back fails with
-    -- Apple event -1700. Keep the inner body, which is the fragment create sends.
+on bodyInner(existingHTML)
     set htmlText to NSString's stringWithString:("" & existingHTML)
     set lowerText to htmlText's lowercaseString()
     set openRange to lowerText's rangeOfString:"<body"
     set closeRange to lowerText's rangeOfString:"</body>" options:(current application's NSBackwardsSearch)
-    if (openRange's |location|) is not (current application's NSNotFound) and (closeRange's |location|) is not (current application's NSNotFound) then
-        set openLocation to openRange's |location|
-        set remaining to (lowerText's |length|()) - openLocation
-        set tagEnd to lowerText's rangeOfString:">" options:0 range:{openLocation, remaining}
-        if (tagEnd's |location|) is not (current application's NSNotFound) then
-            set innerStart to (tagEnd's |location|) + 1
-            set innerLength to (closeRange's |location|) - innerStart
-            if innerLength is greater than or equal to 0 then set htmlText to htmlText's substringWithRange:{innerStart, innerLength}
-        end if
+    if (openRange's |location|) is (current application's NSNotFound) or (closeRange's |location|) is (current application's NSNotFound) then return "" & existingHTML
+    set openLocation to openRange's |location|
+    set remaining to (lowerText's |length|()) - openLocation
+    set tagEnd to lowerText's rangeOfString:">" options:0 range:{openLocation, remaining}
+    if (tagEnd's |location|) is (current application's NSNotFound) then return "" & existingHTML
+    set innerStart to (tagEnd's |location|) + 1
+    set innerLength to (closeRange's |location|) - innerStart
+    if innerLength is less than 0 then return "" & existingHTML
+    return "" & (htmlText's substringWithRange:{innerStart, innerLength} as text)
+end bodyInner
+
+on appendHTML(existingHTML, fragmentHTML)
+    -- Coerce before the text crosses back to Notes. An NSString makes set body
+    -- fail with -1700. Insert the fragment inside the document Notes returned;
+    -- a bare inner fragment makes the same setter fail with -10000.
+    set htmlText to NSString's stringWithString:("" & existingHTML)
+    set closeRange to htmlText's rangeOfString:"</body>" options:((current application's NSBackwardsSearch) + (current application's NSCaseInsensitiveSearch))
+    if (closeRange's |location|) is not (current application's NSNotFound) then
+        set htmlText to htmlText's stringByReplacingCharactersInRange:{closeRange's |location|, 0} withString:("\n" & fragmentHTML)
+    else
+        set htmlText to (htmlText as text) & "\n" & (fragmentHTML as text)
     end if
-    return (htmlText as text) & "\n" & (fragmentHTML as text)
+    return "" & (htmlText as text)
 end appendHTML
 
 on containsText(haystackText, needleText)

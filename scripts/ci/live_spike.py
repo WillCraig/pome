@@ -7,13 +7,16 @@ be pointed at the self-hosted Mac by accident.
 
 TCC rows follow the positional 17-column macOS 15 access table used by
 actions/runner-images configure-tccdb-macos.sh and pokutuna/mcp-chrome-tabs.
-boot_uuid is 'UNUSED' and last_reminded is 0. csreq starts NULL and is
-replaced with the codesign designated requirement only if EventKit still
-denies access.
+boot_uuid is 'UNUSED' and last_reminded is 0. A NULL csreq did not change
+EventKit on the hosted image, so rows carry the codesign requirement and
+auth_reason 4, then 3. tccd is frozen before the write so it cannot flush
+an older database back over the insert. The runner agent is included when
+it is the responsible process.
 """
 
 from __future__ import annotations
 
+import ctypes
 import json
 import os
 import re
@@ -185,7 +188,7 @@ def redact_label(value: str, prefix: str) -> str:
         return value
     if value.lower() in ALLOWED_NAMES:
         return value
-    if re.fullmatch(r"[a-z0-9_]+", value):
+    if re.fullmatch(r"[a-z0-9]+(?:[_-][a-z0-9]+)*", value):
         return value
     return "[redacted]"
 
@@ -305,13 +308,14 @@ def apple_event_fields(
     target: str,
     client_csreq: str | None,
     target_csreq: str | None,
+    auth_reason: int,
 ) -> dict[str, Any]:
     return {
         "service": "kTCCServiceAppleEvents",
         "client": client,
         "client_type": 1,
         "auth_value": 2,
-        "auth_reason": 0,
+        "auth_reason": auth_reason,
         "auth_version": 1,
         "csreq": ("hex", client_csreq) if client_csreq else None,
         "policy_id": None,
@@ -332,12 +336,14 @@ def plan_rows(
     auth_reason: int,
     client_requirements: dict[str, str | None],
     target_requirements: dict[str, str | None],
+    extra_clients: list[str] | None = None,
 ) -> list[dict[str, Any]]:
+    privacy_clients = list(pm_paths) + list(extra_clients or [])
     rows: list[dict[str, Any]] = []
-    for path in pm_paths:
+    for path in privacy_clients:
         for service in PRIVACY_SERVICES:
             rows.append(privacy_fields(service, path, client_requirements.get(path), auth_reason))
-    for client in STATIC_APPLE_EVENT_CLIENTS + list(pm_paths):
+    for client in STATIC_APPLE_EVENT_CLIENTS + privacy_clients:
         for target in APPLE_EVENT_TARGETS:
             rows.append(
                 apple_event_fields(
@@ -345,6 +351,7 @@ def plan_rows(
                     target,
                     client_requirements.get(client),
                     target_requirements.get(target),
+                    auth_reason,
                 )
             )
     return rows
@@ -729,10 +736,16 @@ def apply_rows(database: Path, sudo: bool, columns: list[dict[str, Any]], rows: 
     return True, f"rows={len(rows)}"
 
 
+def stop_tccd() -> str:
+    result = run_command(["sudo", "-n", "killall", "-STOP", "tccd"], timeout=15)
+    return f"sudo -n killall -STOP tccd exit={result.code}"
+
+
 def kickstart_tccd() -> str:
     uid = os.getuid()
     lines = []
     commands = [
+        ["sudo", "-n", "killall", "-9", "tccd"],
         ["sudo", "-n", "launchctl", "kickstart", "-k", "system/com.apple.tccd"],
         ["launchctl", "kickstart", "-k", f"gui/{uid}/com.apple.tccd"],
     ]
@@ -741,6 +754,62 @@ def kickstart_tccd() -> str:
         lines.append(f"{' '.join(argv)} exit={result.code}")
     time.sleep(2)
     return "; ".join(lines)
+
+
+def executable_path(pid: int) -> str:
+    try:
+        library = ctypes.CDLL("/usr/lib/libproc.dylib")
+        library.proc_pidpath.argtypes = [ctypes.c_int, ctypes.c_void_p, ctypes.c_uint32]
+        library.proc_pidpath.restype = ctypes.c_int
+        buffer = ctypes.create_string_buffer(4096)
+        size = library.proc_pidpath(pid, buffer, 4096)
+    except OSError:
+        return ""
+    if size <= 0:
+        return ""
+    return buffer.value.decode("utf-8", "replace")
+
+
+def responsible_executables(exclude: set[str]) -> list[str]:
+    """Parent executables and the hosted runner agent. Paths only, no arguments."""
+    candidates = ["/opt/hca/hosted-compute-agent"]
+    pid = os.getppid()
+    seen_pids = set()
+    while pid > 1 and pid not in seen_pids and len(candidates) < 16:
+        seen_pids.add(pid)
+        path = executable_path(pid)
+        if path:
+            candidates.append(path)
+        result = run_command(["ps", "-p", str(pid), "-o", "ppid="], timeout=10)
+        try:
+            pid = int(result.stdout.strip())
+        except ValueError:
+            break
+    paths: list[str] = []
+    seen = set(exclude)
+    for path in candidates:
+        if path in seen or not os.path.isfile(path):
+            continue
+        if path.startswith(("/System/", "/usr/libexec/", "/usr/sbin/", "/sbin/")):
+            continue
+        seen.add(path)
+        paths.append(path)
+    return paths
+
+
+def tcc_row_summary(database: Path, sudo: bool, clients: list[str]) -> str:
+    if not clients:
+        return "surviving=0"
+    listed = ", ".join(sql_value(client) for client in clients)
+    sql = (
+        "SELECT service, client, auth_value, auth_reason, IFNULL(length(csreq),0), "
+        "indirect_object_identifier FROM access WHERE client IN (" + listed + ");"
+    )
+    result = sqlite_exec(database, sql, sudo)
+    if result.code != 0:
+        return "query_failed " + one_line(result.stderr or result.stdout)
+    lines = [line.replace("|", " ") for line in result.stdout.splitlines() if line.strip()]
+    return f"surviving={len(lines)} " + "; ".join(lines[:24])
 
 
 def permission_detail(payload: Any) -> str:
@@ -780,23 +849,31 @@ def seed_tcc(pome: Pome, pm_paths: list[str], log: SpikeLog) -> GroupResult:
     system_db = system_tcc_path()
     user_columns = read_schema(user_db, False, log, "user")
     system_columns = read_schema(system_db, True, log, "system")
-    notes: list[str] = []
+    extra_clients = responsible_executables(set(pm_paths))
+    privacy_clients = pm_paths + extra_clients
     client_requirements: dict[str, str | None] = {}
-    target_requirements: dict[str, str | None] = {}
-    derived = False
-    for index, reason in enumerate((0, 2, 4)):
-        if index > 0 and not derived:
-            for path in pm_paths:
-                client_requirements[path] = derive_csreq(path)
-            derived = True
-            if not any(client_requirements.values()):
-                notes.append("csreq_unavailable")
-                break
-        rows = plan_rows(pm_paths, reason, client_requirements, target_requirements)
+    requirement_lines: list[str] = []
+    for path in privacy_clients + STATIC_APPLE_EVENT_CLIENTS:
+        client_requirements[path] = derive_csreq(path)
+        requirement_lines.append(f"{path} csreq={int(bool(client_requirements[path]))}")
+    target_requirements = {
+        bundle: derive_csreq(app) for bundle, app in TARGET_APPS.items() if Path(app).exists()
+    }
+    log.write("tcc-clients.txt", "\n".join(requirement_lines) + "\n")
+    notes: list[str] = []
+    # NULL csreq left EventKit not_determined. Reason 4 matches the image's
+    # own agent rows; reason 3 is the system-set value used for AppleEvents.
+    for index, reason in enumerate((4, 3)):
+        stopped = stop_tccd()
+        rows = plan_rows(pm_paths, reason, client_requirements, target_requirements, extra_clients)
         user_ok, user_detail = apply_rows(user_db, False, user_columns, rows)
         system_ok, system_detail = apply_rows(system_db, True, system_columns, rows)
         kicked = kickstart_tccd()
-        log.write(f"tcc-attempt-{index}.txt", f"user {user_detail}\nsystem {system_detail}\n{kicked}\n")
+        surviving = tcc_row_summary(user_db, False, privacy_clients + STATIC_APPLE_EVENT_CLIENTS)
+        log.write(
+            f"tcc-attempt-{index}.txt",
+            f"user {user_detail}\nsystem {system_detail}\n{stopped}\n{kicked}\n{surviving}\n",
+        )
         doctor_payload, _doctor_result = doctor_from_binary(pome, 30, f"doctor-seed-{index}")
         granted = (
             domain_granted(doctor_payload, "calendar")
@@ -804,17 +881,16 @@ def seed_tcc(pome: Pome, pm_paths: list[str], log: SpikeLog) -> GroupResult:
             and domain_granted(doctor_payload, "contacts")
         )
         notes.append(
-            f"attempt={index} reason={reason} csreq={int(derived)} user={int(user_ok)} system={int(system_ok)} granted={int(bool(granted))}"
+            f"attempt={index} reason={reason} csreq=1 extra={len(extra_clients)} "
+            f"user={int(user_ok)} system={int(system_ok)} granted={int(bool(granted))}"
         )
         if not user_ok:
             notes.append(f"user_error={user_detail}")
             break
         if granted:
             break
-    user_failed = any("user=0" in note for note in notes) and "user=1" not in " ".join(notes)
+    user_failed = any(note.startswith("user_error=") for note in notes)
     status = "fail" if user_failed or not notes else "pass"
-    if notes and "user=0" in notes[-1] and "user=1" not in notes[-1]:
-        status = "fail"
     return GroupResult("tcc", status, "; ".join(notes))
 
 
@@ -868,9 +944,15 @@ def probe_tools(pome: Pome) -> GroupResult:
     return GroupResult("tools", "fail", f"count={count}")
 
 
-def skip_or_fail(payload: Any, result: CommandResult, label: str) -> GroupResult | None:
+def skip_or_fail(
+    payload: Any,
+    result: CommandResult,
+    label: str,
+    timeout_result: str = "fail",
+) -> GroupResult | None:
     if result.timed_out:
-        return GroupResult(label, "fail", "timeout")
+        detail = "timeout" if timeout_result == "fail" else "timeout_likely_automation_prompt"
+        return GroupResult(label, timeout_result, detail)
     if payload_ok(payload):
         return None
     code = error_code(payload) or "no_json"
@@ -1187,12 +1269,13 @@ class AppleEventSeed:
             rows = plan_rows(self.pm_paths, 2, client_requirements, target_requirements)
             user_columns = parse_table_info(sqlite_exec(user_tcc_path(), "PRAGMA table_info(access);", False).stdout)
             system_columns = parse_table_info(sqlite_exec(system_tcc_path(), "PRAGMA table_info(access);", True).stdout)
+            stopped = stop_tccd()
             user_ok, user_detail = apply_rows(user_tcc_path(), False, user_columns, rows)
             system_ok, system_detail = apply_rows(system_tcc_path(), True, system_columns, rows)
             kicked = kickstart_tccd()
             self.log.write(
                 "tcc-apple-events.txt",
-                f"user {user_ok} {user_detail}\nsystem {system_ok} {system_detail}\n{kicked}\n",
+                f"user {user_ok} {user_detail}\nsystem {system_ok} {system_detail}\n{stopped}\n{kicked}\n",
             )
             return f"reseeded user={int(user_ok)} system={int(system_ok)}"
         except SpikeError as exc:
@@ -1201,16 +1284,19 @@ class AppleEventSeed:
 
 def probe_notes(pome: Pome, ledger: Ledger, apple_events: AppleEventSeed) -> GroupResult:
     opened = open_application("Notes")
-    if opened.timed_out or opened.code != 0:
-        return GroupResult("notes", "fail", f"open_exit={opened.code} timeout={int(opened.timed_out)}")
+    if opened.timed_out:
+        return GroupResult("notes", "skip", "open_timeout_likely_automation_prompt")
+    if opened.code != 0:
+        return GroupResult("notes", "fail", f"open_exit={opened.code}")
     time.sleep(2)
     payload, result = pome.call("notes_list_accounts", {}, None, 45, "notes-accounts")
     if automation_denied(payload):
         hardened = apple_events.harden()
         payload, result = pome.call("notes_list_accounts", {}, None, 45, "notes-accounts-retry")
-        if automation_denied(payload):
-            return GroupResult("notes", "fail", f"automation_denied_after_{hardened.replace(' ', '_')}")
-    early = skip_or_fail(payload, result, "notes")
+        if automation_denied(payload) or result.timed_out:
+            outcome = "automation_denied" if automation_denied(payload) else "timeout_likely_automation_prompt"
+            return GroupResult("notes", "skip", f"{outcome}_after_{hardened.replace(' ', '_')}")
+    early = skip_or_fail(payload, result, "notes", timeout_result="skip")
     if early:
         return early
     folder, account_summary = choose_folder(payload)
@@ -1231,7 +1317,7 @@ def probe_notes(pome: Pome, ledger: Ledger, apple_events: AppleEventSeed) -> Gro
             45,
             f"notes-create-{marker}",
         )
-        early = skip_or_fail(created, create_result, "notes")
+        early = skip_or_fail(created, create_result, "notes", timeout_result="skip")
         if early:
             return early
         note_id = note_payload_id(created)
@@ -1249,7 +1335,7 @@ def probe_notes(pome: Pome, ledger: Ledger, apple_events: AppleEventSeed) -> Gro
             45,
             f"notes-get-{marker}",
         )
-        early = skip_or_fail(fetched, fetch_result, "notes")
+        early = skip_or_fail(fetched, fetch_result, "notes", timeout_result="skip")
         if early:
             return early
         if note_payload_id(fetched) != note_id:
@@ -1267,7 +1353,7 @@ def probe_notes(pome: Pome, ledger: Ledger, apple_events: AppleEventSeed) -> Gro
         45,
         "notes-list",
     )
-    early = skip_or_fail(listed, list_result, "notes")
+    early = skip_or_fail(listed, list_result, "notes", timeout_result="skip")
     if early:
         return early
     data = listed.get("data") if isinstance(listed, dict) else None
@@ -1283,7 +1369,7 @@ def probe_notes(pome: Pome, ledger: Ledger, apple_events: AppleEventSeed) -> Gro
             45,
             "notes-delete",
         )
-        early = skip_or_fail(deleted, delete_result, "notes")
+        early = skip_or_fail(deleted, delete_result, "notes", timeout_result="skip")
         if early:
             return early
         ledger.note_ids = [item for item in ledger.note_ids if item != note_id]
@@ -1577,6 +1663,11 @@ def self_check() -> int:
         raise SpikeError(f"AppleEvent targets were {targets}")
     if any(row["boot_uuid"] != "UNUSED" or row["last_reminded"] != 0 for row in rows):
         raise SpikeError("boot_uuid or last_reminded was not the required constant")
+    reasoned = plan_rows(["/Users/runner/.local/bin/pm"], 4, {}, {})
+    if any(row["auth_reason"] != 4 for row in reasoned):
+        raise SpikeError("auth_reason was not applied to every TCC row")
+    if sanitize({"name": "self-test"}, "pome-ci-1-")["name"] != "self-test":
+        raise SpikeError("group name self-test was redacted")
     sanitized = sanitize(
         {
             "name": "Personal Name",

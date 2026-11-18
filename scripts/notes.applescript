@@ -239,7 +239,8 @@ on updateNote(requestData, isAppend)
     if isAppend then
         if newBody is missing value then my failWith("INVALID_ARGUMENT", "Append requires body_html or body_text.")
         set existingHTML to my requireBodyWritable(noteRef)
-        set newHTML to my appendHTML(existingHTML, newBody)
+        -- "" & copies Foundation text into AppleScript text. Notes rejects the other form with -1700.
+        set newHTML to "" & my appendHTML(existingHTML, newBody)
         my requireExpectedModification(noteRef, requestData)
         tell application "Notes" to set body of noteRef to newHTML
     else
@@ -249,7 +250,7 @@ on updateNote(requestData, isAppend)
             if newTitle is missing value then
                 tell application "Notes" to set newTitle to name of noteRef
             end if
-            set newHTML to my titleHTML(newTitle) & newBody
+            set newHTML to "" & (my titleHTML(newTitle) & newBody)
             my requireExpectedModification(noteRef, requestData)
             tell application "Notes" to set body of noteRef to newHTML
         else
@@ -562,12 +563,23 @@ on escapeHTML(inputValue)
 end escapeHTML
 
 on appendHTML(existingHTML, fragmentHTML)
-    set htmlText to NSString's stringWithString:existingHTML
-    set closeRange to htmlText's rangeOfString:"</body>" options:((current application's NSBackwardsSearch) + (current application's NSCaseInsensitiveSearch))
-    if (closeRange's |location|) is not (current application's NSNotFound) then
-        return (htmlText's stringByReplacingCharactersInRange:{closeRange's |location|, 0} withString:("\n" & fragmentHTML)) as text
+    -- Notes returns a full HTML document. Writing that document back fails with
+    -- Apple event -1700. Keep the inner body, which is the fragment create sends.
+    set htmlText to NSString's stringWithString:("" & existingHTML)
+    set lowerText to htmlText's lowercaseString()
+    set openRange to lowerText's rangeOfString:"<body"
+    set closeRange to lowerText's rangeOfString:"</body>" options:(current application's NSBackwardsSearch)
+    if (openRange's |location|) is not (current application's NSNotFound) and (closeRange's |location|) is not (current application's NSNotFound) then
+        set openLocation to openRange's |location|
+        set remaining to (lowerText's |length|()) - openLocation
+        set tagEnd to lowerText's rangeOfString:">" options:0 range:{openLocation, remaining}
+        if (tagEnd's |location|) is not (current application's NSNotFound) then
+            set innerStart to (tagEnd's |location|) + 1
+            set innerLength to (closeRange's |location|) - innerStart
+            if innerLength is greater than or equal to 0 then set htmlText to htmlText's substringWithRange:{innerStart, innerLength}
+        end if
     end if
-    return existingHTML & "\n" & fragmentHTML
+    return (htmlText as text) & "\n" & (fragmentHTML as text)
 end appendHTML
 
 on containsText(haystackText, needleText)

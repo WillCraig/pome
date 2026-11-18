@@ -336,7 +336,16 @@ def failure_detail(payload: Any, result: spike.CommandResult) -> str | None:
         return "timeout"
     if spike.payload_ok(payload):
         return None
-    return "code=" + (spike.error_code(payload) or "no_json")
+    detail = "code=" + (spike.error_code(payload) or "no_json")
+    error = payload.get("error") if isinstance(payload, dict) else None
+    if isinstance(error, dict):
+        apple = error.get("apple_event_error")
+        cause = error.get("cause_code")
+        if isinstance(apple, int):
+            detail += f" apple_event={apple}"
+        if isinstance(cause, str) and cause and spike.re.fullmatch(r"[A-Z0-9_]+", cause):
+            detail += " cause=" + cause
+    return detail
 
 
 def note_data(payload: Any) -> dict[str, Any]:
@@ -1112,7 +1121,8 @@ def run_notes(pome: spike.Pome, ledger: RunLedger, health: Any) -> list[ToolResu
         "notes-append",
     )
     detail = failure_detail(appended, append_result)
-    if detail or f"{pome.prefix}append" not in str(note_data(appended).get("body_text") or ""):
+    appended_body = str(note_data(appended).get("body_text") or "") + str(note_data(appended).get("body_html") or "")
+    if detail or f"{pome.prefix}append" not in appended_body:
         results.append(ToolResult(group, "notes_append_note", "fail", detail or "append_missing"))
     else:
         results.append(ToolResult(group, "notes_append_note", "pass", "appended"))
@@ -1516,7 +1526,7 @@ def start_greenmail(log: spike.SpikeLog) -> MailFixture:
     java = shutil.which("java")
     if not java:
         return MailFixture(False, "java_missing")
-    jar = log.directory / "greenmail-standalone.jar"
+    jar = Path(tempfile.mkdtemp(prefix="pome-greenmail-")) / "greenmail-standalone.jar"
     download_error = download_greenmail(jar)
     if download_error:
         return MailFixture(False, download_error)

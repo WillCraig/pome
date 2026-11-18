@@ -1,0 +1,70 @@
+name: Live spike
+
+# Hosted macOS spike. workflow_dispatch only. GitHub will not dispatch this
+# file until it exists on the default branch. Do not add pull_request or push,
+# and do not change runs-on to a self-hosted runner. Will approved GitHub-hosted
+# macOS runners for this repository only.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  # Artifact upload and the SwiftPM cache need this. contents stays read,
+  # so the job cannot push to the repository.
+  actions: write
+
+concurrency:
+  group: live-spike-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  spike:
+    name: TCC pre-seed and Apple probes
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Check the harness
+        run: python3 scripts/ci/live_spike.py self-check
+
+      - name: Inspect SIP and TCC schemas
+        run: python3 scripts/ci/live_spike.py inspect
+
+      - name: Cache SwiftPM
+        uses: actions/cache@v4
+        with:
+          path: |
+            .build
+            ~/Library/Caches/org.swift.swiftpm
+            ~/Library/org.swift.swiftpm
+          key: macos-15-swiftpm-${{ hashFiles('Package.swift', 'Sources/**/*.swift', 'native/Info.plist') }}
+          restore-keys: |
+            macos-15-swiftpm-
+
+      - name: Build pm
+        run: |
+          set -euo pipefail
+          # The image lists Xcode 26, but those bundles are stubs with no
+          # toolchain. The default is Xcode 16.4 (Swift 6.1). MapsBridge
+          # compiles its macOS 26 MapKit calls only under Swift 6.2+.
+          swift --version
+          xcodebuild -version
+          if ! swift --version 2>&1 | grep -q 'Swift version 6'; then
+            echo "::error::Swift 6 is not the default toolchain on this runner."
+            exit 1
+          fi
+          zsh ./scripts/build.sh --binary-only
+
+      - name: Seed TCC and probe Apple apps
+        run: python3 scripts/ci/live_spike.py probe
+
+      - name: Upload sanitized logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: live-spike-${{ github.run_id }}-${{ github.run_attempt }}
+          path: live-spike-logs
+          if-no-files-found: warn
+          retention-days: 14

@@ -6,7 +6,8 @@ public final class MapKitClient: MapsClient, @unchecked Sendable {
     public init() {}
 
     public func search(_ query: PlaceQuery) async throws -> PlaceSearchResult {
-        let request = MKLocalSearch.Request(naturalLanguageQuery: query.naturalLanguage)
+        let request = MKLocalSearch.Request()
+        request.naturalLanguageQuery = query.naturalLanguage
         if let region = query.region {
             request.region = MKCoordinateRegion(
                 center: CLLocationCoordinate2D(latitude: region.center.latitude, longitude: region.center.longitude),
@@ -41,7 +42,7 @@ public final class MapKitClient: MapsClient, @unchecked Sendable {
                 expectedArrival: response.expectedArrivalDate
             ))
         case .routed(let mode):
-            request.transportType = mapTransport(mode)
+            request.transportType = try mapTransport(mode)
             request.requestsAlternateRoutes = true
             let response = try await MKDirections(request: request).calculate()
             let routes = response.routes.map(route(from:))
@@ -53,19 +54,28 @@ public final class MapKitClient: MapsClient, @unchecked Sendable {
     }
 }
 
-private func mapTransport(_ mode: RoutedTransport) -> MKDirectionsTransportType {
+private func mapTransport(_ mode: RoutedTransport) throws -> MKDirectionsTransportType {
     switch mode {
     case .automobile: return .automobile
     case .walking: return .walking
-    case .cycling: return .cycling
+    case .cycling:
+        // MKDirectionsTransportType.cycling is part of the macOS 26 SDK.
+        #if compiler(>=6.2)
+        return .cycling
+        #else
+        throw MapsFailure(code: "unsupported", message: "Cycling routes require the macOS 26 SDK.")
+        #endif
     }
 }
 
 private func mapItem(_ coordinate: Coordinate) -> MKMapItem {
     let core = CLLocationCoordinate2D(latitude: coordinate.latitude, longitude: coordinate.longitude)
+    // MKMapItem(location:address:) is part of the macOS 26 SDK.
+    #if compiler(>=6.2)
     if #available(macOS 26, *) {
         return MKMapItem(location: CLLocation(latitude: core.latitude, longitude: core.longitude), address: nil)
     }
+    #endif
     return MKMapItem(placemark: MKPlacemark(coordinate: core))
 }
 
@@ -83,18 +93,22 @@ private func place(from item: MKMapItem) -> Place? {
 }
 
 private func coordinate(of item: MKMapItem) -> Coordinate? {
+    #if compiler(>=6.2)
     if #available(macOS 26, *) {
         return Coordinate(item.location.coordinate.latitude, item.location.coordinate.longitude)
     }
+    #endif
     return Coordinate(item.placemark.coordinate.latitude, item.placemark.coordinate.longitude)
 }
 
 private func addressLine(of item: MKMapItem) -> String? {
+    #if compiler(>=6.2)
     if #available(macOS 26, *) {
         if let line = item.addressRepresentations?.fullAddress(includingRegion: true, singleLine: true), !line.isEmpty {
             return line
         }
     }
+    #endif
     return joinedAddress(item.placemark)
 }
 

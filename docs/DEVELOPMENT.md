@@ -45,3 +45,11 @@ There is no cross-app transaction. If a note append succeeds and reminder creati
 ## Live acceptance boundary
 
 The delivered code is validated without personal app mutation. Readiness for real use additionally depends on macOS permissions, a writable selected iCloud destination, successful local write and readback, actual host or agent execution, and a second-device check if claiming sync. Notes operations deserve live verification against representative plain and rich notes before broad edits.
+
+## Hosted macOS live spike
+
+`.github/workflows/live-spike.yml` is `workflow_dispatch` only. GitHub will not dispatch it until the file is on the default branch. The job runs on the GitHub-hosted `macos-15` runner, which Will approved for this repository. It must not be moved to the self-hosted Mac, and it has no `push` or `pull_request` trigger.
+
+The job prints `csrutil status`, `sw_vers`, and both TCC schemas, and it stops if SIP is enabled. The image lists Xcode 26, but those bundles are stubs, so the job builds with the default Xcode 16.4. MapsBridge keeps its macOS 26 MapKit calls behind `compiler(>=6.2)`, and the `pm` entry file is `Sources/pm/PomeMain.swift` because Swift 6.1 treats `main.swift` as top-level code. It then builds `pm` with `scripts/build.sh --binary-only`. The TCC seed uses each binary's designated requirement and `auth_reason` 4, freezes `tccd` around the write, and includes the hosted runner agent. A NULL requirement left EventKit `not_determined` on this image. The job probes Calendar, Reminders, Contacts, Notes, Mail, and Maps with timeouts. The pass/fail/skip table is written to the job summary. Sanitized logs are uploaded as an artifact. Fixtures use the `pome-ci-<run_id>-` prefix and `example.invalid`, the journal is a temporary `POME_STATE_DIR`, and the job deletes those fixtures before it exits. It does not configure a Mail account. The Notes shortcuts in #24 stay manual.
+
+`python3 scripts/ci/live_spike.py self-check` checks the harness logic without touching a Mac.

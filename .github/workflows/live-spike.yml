@@ -11,6 +11,7 @@ on:
     paths:
       - .github/workflows/live-spike.yml
       - scripts/ci/live_spike.py
+      - "Sources/**/*.swift"
 
 permissions:
   contents: read

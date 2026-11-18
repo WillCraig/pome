@@ -576,7 +576,7 @@ on bodyInner(existingHTML)
     set htmlText to NSString's stringWithString:("" & existingHTML)
     set lowerText to htmlText's lowercaseString()
     set openRange to lowerText's rangeOfString:"<body"
-    set closeRange to lowerText's rangeOfString:"</body>" options:(current application's NSBackwardsSearch)
+    set closeRange to lowerText's rangeOfString:"</body>" options:4
     if (openRange's |location|) is (current application's NSNotFound) or (closeRange's |location|) is (current application's NSNotFound) then return "" & existingHTML
     set openLocation to openRange's |location|
     set remaining to (lowerText's |length|()) - openLocation
@@ -593,7 +593,9 @@ on appendHTML(existingHTML, fragmentHTML)
     -- fail with -1700. Insert the fragment inside the document Notes returned;
     -- a bare inner fragment makes the same setter fail with -10000.
     set htmlText to NSString's stringWithString:("" & existingHTML)
-    set closeRange to htmlText's rangeOfString:"</body>" options:((current application's NSBackwardsSearch) + (current application's NSCaseInsensitiveSearch))
+    -- 5 is NSBackwardsSearch (4) plus NSCaseInsensitiveSearch (1). Adding the
+    -- constants themselves fails with -1700 in this AppleScriptObjC runtime.
+    set closeRange to htmlText's rangeOfString:"</body>" options:5
     if (closeRange's |location|) is not (current application's NSNotFound) then
         set htmlText to htmlText's stringByReplacingCharactersInRange:{closeRange's |location|, 0} withString:("\n" & fragmentHTML)
     else

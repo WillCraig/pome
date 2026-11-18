@@ -281,12 +281,20 @@ def insert_sql(columns: list[dict[str, Any]], fields: dict[str, Any]) -> str:
     return f"INSERT OR REPLACE INTO access VALUES ({rendered});"
 
 
-def privacy_fields(service: str, client: str, csreq_hex: str | None, auth_reason: int) -> dict[str, Any]:
+def privacy_fields(
+    service: str,
+    client: str,
+    csreq_hex: str | None,
+    auth_reason: int,
+    auth_value: int = 2,
+) -> dict[str, Any]:
+    if auth_value not in (0, 2):
+        raise SpikeError(f"refusing TCC auth_value {auth_value}")
     return {
         "service": service,
         "client": client,
         "client_type": 1,
-        "auth_value": 2,
+        "auth_value": auth_value,
         "auth_reason": auth_reason,
         "auth_version": 1,
         "csreq": ("hex", csreq_hex) if csreq_hex else None,
@@ -309,12 +317,15 @@ def apple_event_fields(
     client_csreq: str | None,
     target_csreq: str | None,
     auth_reason: int,
+    auth_value: int = 2,
 ) -> dict[str, Any]:
+    if auth_value not in (0, 2):
+        raise SpikeError(f"refusing TCC auth_value {auth_value}")
     return {
         "service": "kTCCServiceAppleEvents",
         "client": client,
         "client_type": 1,
-        "auth_value": 2,
+        "auth_value": auth_value,
         "auth_reason": auth_reason,
         "auth_version": 1,
         "csreq": ("hex", client_csreq) if client_csreq else None,
@@ -337,12 +348,13 @@ def plan_rows(
     client_requirements: dict[str, str | None],
     target_requirements: dict[str, str | None],
     extra_clients: list[str] | None = None,
+    auth_value: int = 2,
 ) -> list[dict[str, Any]]:
     privacy_clients = list(pm_paths) + list(extra_clients or [])
     rows: list[dict[str, Any]] = []
     for path in privacy_clients:
         for service in PRIVACY_SERVICES:
-            rows.append(privacy_fields(service, path, client_requirements.get(path), auth_reason))
+            rows.append(privacy_fields(service, path, client_requirements.get(path), auth_reason, auth_value))
     for client in STATIC_APPLE_EVENT_CLIENTS + privacy_clients:
         for target in APPLE_EVENT_TARGETS:
             rows.append(
@@ -352,6 +364,7 @@ def plan_rows(
                     client_requirements.get(client),
                     target_requirements.get(target),
                     auth_reason,
+                    auth_value,
                 )
             )
     return rows
@@ -1666,6 +1679,16 @@ def self_check() -> int:
     reasoned = plan_rows(["/Users/runner/.local/bin/pm"], 4, {}, {})
     if any(row["auth_reason"] != 4 for row in reasoned):
         raise SpikeError("auth_reason was not applied to every TCC row")
+    denied = plan_rows(["/Users/runner/.local/bin/pm"], 1, {}, {}, auth_value=0)
+    if any(row["auth_value"] != 0 for row in denied):
+        raise SpikeError("denied TCC rows were not auth_value 0")
+    try:
+        privacy_fields("kTCCServiceCalendar", "/tmp/pm", None, 4, 1)
+    except SpikeError as exc:
+        if "auth_value" not in str(exc):
+            raise
+    else:
+        raise SpikeError("auth_value 1 was accepted")
     if sanitize({"name": "self-test"}, "pome-ci-1-")["name"] != "self-test":
         raise SpikeError("group name self-test was redacted")
     sanitized = sanitize(

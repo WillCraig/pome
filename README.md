@@ -74,3 +74,7 @@ The default mode is `read-only`. `read-write` allows routine changes; `full` als
 Use `pm`, the `pome` skill, and `POME_*` settings in commands and client configuration. Refresh an existing registration or saved skill explicitly; installation does not edit MCP configuration. The installer archives a recognized older bundled skill outside discovery and installs `pome`.
 
 Pome uses the new signing identifier `local.pome.cli` and the state directory `~/Library/Application Support/pome`. Run `"$HOME/.local/bin/pm" doctor` after installation. If it reports `not_determined`, explicitly authorize the domains you want with `pm request-access`; previous-build permission grants are not assumed. See [setup](docs/SETUP.md).
+
+## Contributing
+
+Feature pull requests target `staging`. After a green hosted live run on that `staging` commit, promote `staging` to `main` with a separate pull request. The cheap checks on pull requests are a Linux harness self-check plus a minimal hosted macOS unit and self-test. The live suite itself is not a pull request check. See [CONTRIBUTING.md](CONTRIBUTING.md).

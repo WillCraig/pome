@@ -8,6 +8,7 @@ The SwiftPM package is `Pome`; its executable product is `pm` and current releas
 - `Sources/NotesBridge`: Notes argument safety and the embedded AppleScript source.
 - `Sources/MailBridge`: Mail argument safety and the embedded AppleScript source. Keep `MailScript.swift` synchronized with `scripts/mail.applescript`. Tests use a fake runner and do not send mail.
 - `Sources/AppleBridge`: EventKit, called in-process by the pm executable.
+- `Sources/ContactsBridge`: Contacts framework operations. Tests use a fake store and do not open the address book.
 - `Sources/MapsBridge`: MapKit place lookup and directions. Tests use a fixture client and do not call Apple's network or read this Mac's location.
 - `Sources/pm`: the command-line entry point.
 - `skills/pome/SKILL.md`: paste-ready agent instructions, also installed locally by `scripts/install-skill.sh`.
@@ -32,7 +33,7 @@ Use the canonical `pm` command, `pome` server and skill, and `POME_*` settings t
 
 The server uses a finite JSON Schema subset (type, enum, required, additionalProperties, numeric/string/array bounds, recursive properties/items). Extend validation when adding another schema keyword. Tool inputs are never interpolated into a shell command or into AppleScript source. Mode is enforced only in `Runtime.call`. Backends do not apply a second mode gate. A Mail command receives that already-checked mode as `pome_mode` so the script can refuse a Trash destination outside full mode.
 
-Keep operation names and field semantics aligned across the catalog, the EventKit bridge, the Notes bridge, and the Mail bridge. `docs/TOOLS.md` is generated from the catalog; do not hand-edit it. After catalog changes, regenerate `docs/TOOLS.md` and `examples/tools.json`. That command also writes the tool count in `site/brand/og.html` from the catalog; re-render `site/og.png` from that layout when the count changes. Use the actual absolute installed binary path in client JSON configuration; clients do not necessarily expand shell variables.
+Keep operation names and field semantics aligned across the catalog, the EventKit bridge, the Notes bridge, the Mail bridge, the Contacts bridge, and the Maps bridge. `docs/TOOLS.md` is generated from the catalog; do not hand-edit it. After catalog changes, regenerate `docs/TOOLS.md` and `examples/tools.json`. That command also writes the tool count in `site/brand/og.html` from the catalog; re-render `site/og.png` from that layout when the count changes. Use the actual absolute installed binary path in client JSON configuration; clients do not necessarily expand shell variables.
 
 ## Retry invariants
 

@@ -7,7 +7,7 @@ Use Pome's Swift binary installed at `"$HOME/.local/bin/pm"` to access Calendar,
 
 ## Where this runs
 
-Dots, Grok Bot, and other agents can do this only when this chat is allowed to run commands on this Mac. A cloud computer cannot see EventKit or Notes. If the installed binary is missing, or this chat cannot run commands on this Mac, say so and stop. Do not look for a repository, another account's home, or a second helper. If the Mac is offline, say which step is waiting and continue only with work that needs no fresh Apple data.
+Dots, Grok Bot, and other agents can do this only when this chat is allowed to run commands on this Mac. A cloud computer cannot see EventKit, Contacts, Notes, or Mail on this Mac, and cannot run `pm` by knowing its path. If the installed binary is missing, or this chat cannot run commands on this Mac, say so and stop. Do not look for a repository, another account's home, or a second helper. If the Mac is offline, say which step is waiting and continue only with work that needs no fresh Apple data.
 
 This skill uses `call`, not MCP. `serve` is a local stdio server for other clients.
 
@@ -21,7 +21,7 @@ Put `--mode` before the subcommand. The default is `read-only`. `POME_MODE` sets
 "$HOME/.local/bin/pm" --mode read-write call calendar_create_event --json '{"calendar_id":"REPLACE_WITH_CALENDAR_ID","title":"Dentist","start":"2026-10-08T15:00:00-04:00","end":"2026-10-08T15:30:00-04:00","time_zone":"America/New_York","dry_run":true}'
 ```
 
-`doctor` reports setup and permission status. It does not prompt and does not read app contents. The event command is only a preview until `calendar_id` comes from `calendar_list_calendars`. The timestamp is a placeholder; resolve the user's date in their timezone. Calendar is the first workflow. Use Reminders, Notes, or Maps when the request is about that app.
+`doctor` reports setup and permission status. It does not prompt and does not read app contents. The event command is only a preview until `calendar_id` comes from `calendar_list_calendars`. The timestamp is a placeholder; resolve the user's date in their timezone. Calendar is the first workflow. Use Reminders, Notes, Contacts, Maps, or Mail when the request is about that app.
 
 Pass private or long content with `--file /absolute/path.json` or `--file -` (JSON on stdin). Do not put that content in the command string.
 

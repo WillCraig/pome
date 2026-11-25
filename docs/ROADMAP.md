@@ -6,7 +6,7 @@ Re-verify the shipped boxes with these commands:
 
 ```sh
 git log --oneline -1 origin/main
-git show origin/main:docs/TOOLS.md | grep -c '^## '                 # 52 registered tools once Mail lands
+git show origin/main:docs/TOOLS.md | grep -c '^## '                 # 52 registered tools
 git ls-tree -r --name-only origin/main | grep -E 'AppleBridge|NotesBridge|MapsBridge|ContactsBridge|MailBridge'
 gh pr list -R WillCraig/pome --state open --limit 200
 gh issue list -R WillCraig/pome --state open --limit 200

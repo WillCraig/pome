@@ -258,7 +258,8 @@ func loadCatalog() -> [String: ToolDefinition] {
     ], backend: "contacts")
     add("contacts_get_contact", "Read one contact by exact ID from contacts_list_contacts.", ["contact_id": idSchema], required: ["contact_id"], backend: "contacts")
     add("contacts_list_groups", "Discover contact group IDs and names for use as a contacts_list_contacts filter. Group membership and group edits are not supported here.", backend: "contacts")
-    add("contacts_create_contact", "Create a contact in the default Contacts account. Requires given_name, family_name, or organization. Contact notes and photos are not supported.", contactFields, access: "write", backend: "contacts")
+    add("contacts_list_containers", "List Contacts containers. Each entry has container_id, name, and type: local, exchange, carddav, or unassigned. Pass container_id to contacts_create_contact. Does not read contact notes, photos, or group membership.", backend: "contacts")
+    add("contacts_create_contact", "Create a contact. Requires given_name, family_name, or organization. Omit container_id to save in the default Contacts container. Pass a container_id from contacts_list_containers to choose one; a missing id is not_found before the save. Contact notes and photos are not supported.", merge(contactFields, ["container_id": idSchema]), access: "write", backend: "contacts")
     add("contacts_update_contact", "Patch a contact by exact ID. Omitted fields stay unchanged; null clears a nullable field and null or [] clears a list field. Contact notes and photos are not supported.", merge(["contact_id": idSchema], contactFields), required: ["contact_id"], access: "write", backend: "contacts")
     add("contacts_delete_contact", "Delete a contact by exact ID. Requires full mode.", ["contact_id": idSchema], required: ["contact_id"], access: "delete", backend: "contacts")
 

@@ -25,7 +25,7 @@ Put `--mode` before the subcommand. The default is `read-only`. `POME_MODE` sets
 
 Pass private or long content with `--file /absolute/path.json` or `--file -` (JSON on stdin). Do not put that content in the command string.
 
-`"$HOME/.local/bin/pm" tools` prints the catalog for all 52 tools: 11 Calendar, 10 Reminders, 13 Notes, 2 Maps, 6 Contacts, 8 Mail, and 2 setup tools. Use those schemas. Do not guess parameter names from another Apple server. Run `"$HOME/.local/bin/pm" request-access` only when the user asked to authorize this Mac, with `--domain calendar`, `reminders`, `contacts`, or `all`. `all` means Calendar and Reminders only; request Contacts separately with `--domain contacts`. There is no Mail domain. The first Mail command may ask for Automation permission. Maps does not use that command. Place lookup and directions do not read this Mac's location. `doctor` does not read or send mail.
+`"$HOME/.local/bin/pm" tools` prints the catalog for all 53 tools: 11 Calendar, 10 Reminders, 13 Notes, 2 Maps, 7 Contacts, 8 Mail, and 2 setup tools. Use those schemas. Do not guess parameter names from another Apple server. Run `"$HOME/.local/bin/pm" request-access` only when the user asked to authorize this Mac, with `--domain calendar`, `reminders`, `contacts`, or `all`. `all` means Calendar and Reminders only; request Contacts separately with `--domain contacts`. There is no Mail domain. The first Mail command may ask for Automation permission. Maps does not use that command. Place lookup and directions do not read this Mac's location. `doctor` does not read or send mail.
 
 ## Resolve the request
 
@@ -101,7 +101,7 @@ Report the place name, coordinates, and the travel time or the step instructions
 
 Search with `contacts_list_contacts` and page with `limit` and `offset`. Every page is capped at 100 contacts; a page is not the whole address book. Page through results before claiming nobody matches. Use `contacts_list_groups` for group IDs and pass one as `group_id` to filter a listing. Fetch the exact `contact_id` with `contacts_get_contact` before editing or deleting. A shared name does not identify a person; distinguish matches by organization, email, or phone.
 
-Create needs a write-capable mode and a given name, family name, or organization. New contacts go to the default Contacts account; there is no account argument, so say so when the destination account matters and is not the default. On update, omitted fields stay unchanged, `null` clears a single field, and replacing `emails`, `phone_numbers`, `postal_addresses`, or `urls` replaces the whole list, so send back every entry you mean to keep. Delete needs `full` mode.
+Create needs a write-capable mode and a given name, family name, or organization. List containers with `contacts_list_containers` and pass `container_id` when the user named one. Omit `container_id` to use the default Contacts container. A missing id is `not_found` and nothing is saved. On update, omitted fields stay unchanged, `null` clears a single field, and replacing `emails`, `phone_numbers`, `postal_addresses`, or `urls` replaces the whole list, so send back every entry you mean to keep. Delete needs `full` mode.
 
 Groups are a filter only: no group creation, renaming, or membership changes. The Contacts note field is not read or written here — it needs a special entitlement this binary does not hold — and photos are not returned or set. Relations, social profiles, and vCard import/export are not supported.
 

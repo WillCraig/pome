@@ -817,7 +817,7 @@ Patch an event. Omitted fields stay unchanged; null clears nullable fields. Recu
 
 ## contacts_create_contact
 
-Create a contact in the default Contacts account. Requires given_name, family_name, or organization. Contact notes and photos are not supported.
+Create a contact. Requires given_name, family_name, or organization. Omit container_id to save in the default Contacts container. Pass a container_id from contacts_list_containers to choose one; a missing id is not_found before the save. Contact notes and photos are not supported.
 
 ```json
 {
@@ -837,6 +837,11 @@ Create a contact in the default Contacts account. Requires given_name, family_na
         "person",
         "organization"
       ],
+      "type": "string"
+    },
+    "container_id": {
+      "description": "Exact identifier returned by a discovery or get tool.",
+      "minLength": 1,
       "type": "string"
     },
     "department": {
@@ -1141,6 +1146,19 @@ List or search contacts in one bounded page. Results are always capped: limit is
       "type": "string"
     }
   },
+  "required": [],
+  "type": "object"
+}
+```
+
+## contacts_list_containers
+
+List Contacts containers. Each entry has container_id, name, and type: local, exchange, carddav, or unassigned. Pass container_id to contacts_create_contact. Does not read contact notes, photos, or group membership.
+
+```json
+{
+  "additionalProperties": false,
+  "properties": {},
   "required": [],
   "type": "object"
 }

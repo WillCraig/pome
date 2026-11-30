@@ -49,4 +49,4 @@ In an OpenClaw session that can run commands on this Mac, ask it to follow the `
 
 The dry run does not write. After a real create, fetch the event by the returned id. A local readback is not proof another device received it.
 
-Other published OpenClaw skills cover Reminders, Notes, and Calendar through different commands. Those are not this binary. `pome` is this repository's `pm` binary: 11 Calendar tools, 10 Reminders, 13 Notes, 2 Maps, 6 Contacts, 8 Mail, and 2 setup tools. Sending mail needs `full` mode. Invited events are not edited here.
+Other published OpenClaw skills cover Reminders, Notes, and Calendar through different commands. Those are not this binary. `pome` is this repository's `pm` binary: 11 Calendar tools, 10 Reminders, 13 Notes, 2 Maps, 7 Contacts, 8 Mail, and 2 setup tools. Sending mail needs `full` mode. Invited events are not edited here.

@@ -5,6 +5,7 @@ public enum ContactsOperation: String, CaseIterable, Sendable {
     case listContacts = "contacts_list_contacts"
     case getContact = "contacts_get_contact"
     case listGroups = "contacts_list_groups"
+    case listContainers = "contacts_list_containers"
     case createContact = "contacts_create_contact"
     case updateContact = "contacts_update_contact"
     case deleteContact = "contacts_delete_contact"
@@ -105,6 +106,18 @@ public struct ContactGroupRecord: Equatable, Sendable {
     public init(identifier: String, name: String) {
         self.identifier = identifier
         self.name = name
+    }
+}
+
+public struct ContactContainerRecord: Equatable, Sendable {
+    public var identifier: String
+    public var name: String
+    public var type: String
+
+    public init(identifier: String, name: String, type: String) {
+        self.identifier = identifier
+        self.name = name
+        self.type = type
     }
 }
 
@@ -274,7 +287,8 @@ public protocol ContactsStore: Sendable {
     func listContacts(_ query: ListContactsQuery) throws -> ContactPage
     func getContact(identifier: String) throws -> ContactRecord?
     func listGroups() throws -> [ContactGroupRecord]
-    func createContact(_ record: ContactRecord) throws -> ContactRecord
+    func listContainers() throws -> [ContactContainerRecord]
+    func createContact(_ record: ContactRecord, containerID: String?) throws -> ContactRecord
     func updateContact(_ record: ContactRecord) throws -> ContactRecord
     func deleteContact(identifier: String) throws
 }
@@ -320,12 +334,21 @@ public func contactsResult(operation: String, arguments: [String: JSONValue], st
                 "ok": .bool(true),
                 "groups": .array(groups.map { .object(["group_id": .string($0.identifier), "name": .string($0.name)]) })
             ])
+        case .listContainers:
+            let containers = try store.listContainers()
+            return .object([
+                "ok": .bool(true),
+                "containers": .array(containers.map {
+                    .object(["container_id": .string($0.identifier), "name": .string($0.name), "type": .string($0.type)])
+                })
+            ])
         case .createContact:
             let record = try ContactPatch(arguments: arguments).makeRecord()
             guard record.givenName != nil || record.familyName != nil || record.organization != nil else {
                 throw ContactsFailure(code: "invalid_argument", message: "Create requires given_name, family_name, or organization.")
             }
-            let created = try store.createContact(record)
+            let containerID = try optionalContainerID(arguments)
+            let created = try store.createContact(record, containerID: containerID)
             return .object(["ok": .bool(true), "contact": contactJSON(created)])
         case .updateContact:
             let identifier = try contactID(arguments)
@@ -410,6 +433,21 @@ private func postalJSON(_ item: PostalAddressRecord) -> JSONValue {
         "postal_code": item.postalCode.map(JSONValue.string) ?? .null,
         "country": item.country.map(JSONValue.string) ?? .null
     ])
+}
+
+private func optionalContainerID(_ arguments: [String: JSONValue]) throws -> String? {
+    guard let value = arguments["container_id"] else { return nil }
+    guard case .string(let raw) = value else {
+        throw ContactsFailure(code: "invalid_argument", message: "container_id must be a string.")
+    }
+    if raw.utf8.contains(0) {
+        throw ContactsFailure(code: "invalid_argument", message: "container_id cannot contain an embedded NUL character.")
+    }
+    let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard !trimmed.isEmpty else {
+        throw ContactsFailure(code: "invalid_argument", message: "container_id cannot be blank.")
+    }
+    return trimmed
 }
 
 private func contactID(_ arguments: [String: JSONValue]) throws -> String {

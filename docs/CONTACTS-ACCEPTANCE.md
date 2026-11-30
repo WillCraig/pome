@@ -14,7 +14,7 @@ export POME_STATE_DIR="$(mktemp -d /tmp/pome-contacts.XXXXXX)"
 "$HOME/.local/bin/pm" doctor
 ```
 
-3. `doctor` must exit 0. In the JSON, `permission_status.permissions.contacts` is an object with `status` and `full_access`. This command must not show a Contacts prompt and must not print any contact name. `icloud_sync_verified` is false. `tool_count` is 52.
+3. `doctor` must exit 0. In the JSON, `permission_status.permissions.contacts` is an object with `status` and `full_access`. This command must not show a Contacts prompt and must not print any contact name. `icloud_sync_verified` is false. `tool_count` is 53.
 4. If Calendar status fails, `permissions.contacts` must still be present. That merge is covered by `testHealthKeepsContactsStatusWhenEventKitStatusFails` against a fake backend. A live EventKit failure is not required for this list.
 
 ## Mode gates, still with no prompt
@@ -43,10 +43,11 @@ The usage string on the dialog should be the one in `native/Info.plist`: "Let Po
 
 ```sh
 "$HOME/.local/bin/pm" call contacts_list_groups --json '{}'
+"$HOME/.local/bin/pm" call contacts_list_containers --json '{}'
 "$HOME/.local/bin/pm" call contacts_list_contacts --json '{"limit":1}'
 ```
 
-Group results are `group_id` and `name` only. The contact page has at most one contact, and `has_more` is true when another contact exists. `contacts_get_contact` with the returned `contact_id` returns that same id. The object has no note field and no photo bytes. `has_image` is only a boolean.
+Group results are `group_id` and `name` only. Container results are `container_id`, `name`, and `type`. There is at least one container. The contact page has at most one contact, and `has_more` is true when another contact exists. `contacts_get_contact` with the returned `contact_id` returns that same id. The object has no note field and no photo bytes. `has_image` is only a boolean.
 
 Pass a `group_id` from the list:
 
@@ -74,7 +75,15 @@ Create, then read back by the returned id. The id must match. Labels you sent as
 }'
 ```
 
-In Contacts.app, that card is in the default account. If it landed in some other account, stop. `birthday` reads back as `--02-29`.
+In Contacts.app, that card is in the default account. If it landed in some other account, stop. `birthday` reads back as `--02-29`. This create omitted `container_id`. A missing id is `not_found` and does not add a card:
+
+```sh
+"$HOME/.local/bin/pm" --mode read-write call contacts_create_contact --json '{
+  "given_name": "pome-accept-missing-container",
+  "container_id": "pome-accept-missing-container",
+  "request_id": "pome-accept-missing-container"
+}'
+```
 
 Organization only, no given or family name:
 

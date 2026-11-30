@@ -41,6 +41,8 @@ final class ContactsRuntimeTests: XCTestCase {
             ("contacts_create_contact", ["job_title": .string("Fixture")]),
             ("contacts_create_contact", ["given_name": .string("A"), "contact_type": .string("group")]),
             ("contacts_create_contact", ["given_name": .string("A"), "emails": .array([.object(["label": .string("home")])])]),
+            ("contacts_create_contact", ["given_name": .string("A"), "container_id": .string("")]),
+            ("contacts_update_contact", ["contact_id": .string("c-1"), "container_id": .string("container-1"), "given_name": .string("A")]),
             ("contacts_update_contact", ["contact_id": .string("c-1")]),
             ("contacts_delete_contact", ["contact_id": .string(" ")])
         ]
@@ -48,6 +50,15 @@ final class ContactsRuntimeTests: XCTestCase {
             XCTAssertEqual(runtime.call(name: name, arguments: arguments)["error"]?["code"], .string("invalid_argument"), name)
         }
         XCTAssertTrue(calls.isEmpty)
+    }
+
+    func testContainerIDReachesTheContactsBackend() throws {
+        let runtime = try makeRuntime(mode: "read-write") { _, _, _ in .object(["ok": .bool(true)]) }
+        let arguments: [String: JSONValue] = ["given_name": .string("Synthetic"), "container_id": .string("container-1")]
+        XCTAssertEqual(runtime.call(name: "contacts_create_contact", arguments: arguments)["ok"], .bool(true))
+        XCTAssertEqual(calls.first?.2["container_id"], .string("container-1"))
+        XCTAssertEqual(runtime.call(name: "contacts_list_containers", arguments: [:])["ok"], .bool(true))
+        XCTAssertEqual(calls.last?.1, "contacts_list_containers")
     }
 
     func testContactsDryRunAndRequestIDReplayDoNotRepeatWrites() throws {
@@ -105,7 +116,7 @@ final class ContactsRuntimeTests: XCTestCase {
         let health = runtime.call(name: "pome_health", arguments: [:])
         XCTAssertEqual(health["permission_status"]?["permissions"]?["contacts"]?["status"], .string("not_determined"))
         XCTAssertEqual(health["permission_status"]?["permissions"]?["calendar"]?["status"], .string("full_access"))
-        XCTAssertEqual(health["tool_count"], .int(52))
+        XCTAssertEqual(health["tool_count"], .int(53))
         XCTAssertFalse(calls.contains { $0.1.hasPrefix("contacts_list") || $0.1 == "contacts_get_contact" })
     }
 

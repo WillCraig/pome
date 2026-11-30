@@ -102,12 +102,32 @@ public final class ContactsStoreClient: ContactsStore, @unchecked Sendable {
         }
     }
 
-    public func createContact(_ record: ContactRecord) throws -> ContactRecord {
+    public func listContainers() throws -> [ContactContainerRecord] {
         do {
+            return try store.containers(matching: nil)
+                .map { ContactContainerRecord(identifier: $0.identifier, name: $0.name, type: containerTypeName($0.type)) }
+                .sorted { left, right in
+                    let order = left.name.localizedStandardCompare(right.name)
+                    if order != .orderedSame { return order == .orderedAscending }
+                    return left.identifier < right.identifier
+                }
+        } catch {
+            throw mapError(error)
+        }
+    }
+
+    public func createContact(_ record: ContactRecord, containerID: String?) throws -> ContactRecord {
+        do {
+            if let containerID {
+                let matches = try containers(withIdentifier: containerID)
+                if matches.isEmpty {
+                    throw ContactsFailure(code: "not_found", message: "No contacts container exists with this exact ID.")
+                }
+            }
             let mutable = CNMutableContact()
             apply(record, to: mutable)
             let request = CNSaveRequest()
-            request.add(mutable, toContainerWithIdentifier: nil)
+            request.add(mutable, toContainerWithIdentifier: containerID)
             try store.execute(request)
             if let fetched = try? getContact(identifier: mutable.identifier) {
                 return fetched
@@ -140,6 +160,18 @@ public final class ContactsStoreClient: ContactsStore, @unchecked Sendable {
             throw failure
         } catch {
             throw mapError(error)
+        }
+    }
+
+    private func containers(withIdentifier identifier: String) throws -> [CNContainer] {
+        do {
+            return try store.containers(matching: CNContainer.predicateForContainers(withIdentifiers: [identifier]))
+        } catch {
+            let failure = mapError(error)
+            if failure.code == "not_found" {
+                throw ContactsFailure(code: "not_found", message: "No contacts container exists with this exact ID.")
+            }
+            throw failure
         }
     }
 
@@ -198,6 +230,21 @@ private func sorted(_ records: [ContactRecord]) -> [ContactRecord] {
         let rightOrg = ($1.organization ?? "").lowercased()
         if leftOrg != rightOrg { return leftOrg < rightOrg }
         return $0.identifier < $1.identifier
+    }
+}
+
+private func containerTypeName(_ type: CNContainerType) -> String {
+    switch type {
+    case .local:
+        return "local"
+    case .exchange:
+        return "exchange"
+    case .cardDAV:
+        return "carddav"
+    case .unassigned:
+        return "unassigned"
+    @unknown default:
+        return "unknown"
     }
 }
 

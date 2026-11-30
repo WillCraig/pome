@@ -14,7 +14,7 @@ export POME_STATE_DIR="$(mktemp -d /tmp/pome-mail.XXXXXX)"
 "$HOME/.local/bin/pm" doctor
 ```
 
-3. `doctor` must exit 0 and must not show a Mail or Notes prompt. It must not print a subject or a message body. In the JSON, `mail_automation` is `not_tested`, `mail_script_present` is true, `notes_automation` is `not_tested`, `icloud_sync_verified` is false, and `tool_count` is 52.
+3. `doctor` must exit 0 and must not show a Mail or Notes prompt. It must not print a subject or a message body. In the JSON, `mail_automation` is `not_tested`, `mail_script_present` is true, `notes_automation` is `not_tested`, `icloud_sync_verified` is false, and `tool_count` is 53.
 4. `"$HOME/.local/bin/pm" tools` lists these eight names and no other `mail_*` tool: `mail_list_accounts`, `mail_list_mailboxes`, `mail_list_messages`, `mail_get_message`, `mail_move_message`, `mail_create_draft`, `mail_send_message`, `mail_delete_message`.
 
 ## Mode gates, still with no Mail prompt

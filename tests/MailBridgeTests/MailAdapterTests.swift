@@ -8,6 +8,8 @@ final class MailAdapterTests: XCTestCase {
             ("mail_get_message", [:]),
             ("mail_get_message", ["message_id": .string(" ")]),
             ("mail_list_messages", ["mailbox_id": .string("box"), "limit": .int(0)]),
+            ("mail_list_messages", ["mailbox_id": .string("box"), "resume_examined": .int(-1)]),
+            ("mail_list_messages", ["mailbox_id": .string("box"), "resume_examined": .int(100_000_001)]),
             ("mail_list_messages", ["mailbox_id": .string("box"), "include_body": .string("false")]),
             ("mail_create_draft", [:]),
             ("mail_create_draft", ["subject": .string("two\nlines")]),
@@ -63,6 +65,7 @@ final class MailAdapterTests: XCTestCase {
                 "limit": .int(25),
                 "scan_limited": .bool(true),
                 "examined": .int(2000),
+                "resume_examined": .int(2000),
                 "sort": .string("mailbox_order"),
                 "has_more": .null,
                 "match_count": .null
@@ -73,6 +76,7 @@ final class MailAdapterTests: XCTestCase {
         XCTAssertEqual(response["data"]?["messages"], .array(messages))
         XCTAssertEqual(response["data"]?["has_more"], .null)
         XCTAssertEqual(response["data"]?["scan_limited"], .bool(true))
+        XCTAssertEqual(response["data"]?["resume_examined"], .int(2000))
         let payload = try XCTUnwrap(parseMailJSON(runner.calls[0]))
         XCTAssertEqual(payload["include_body"], .bool(false))
         XCTAssertEqual(payload["limit"], .int(25))
@@ -520,6 +524,89 @@ final class MailAdapterTests: XCTestCase {
                 "content_truncated": .bool(truncated)
             ])
         ]))
+    }
+
+    func testResumeExaminedContinuesPastTheExamineCapWithoutMail() throws {
+        var messages = (0..<mailListExamineCap).map { index in
+            MailListCandidate(subject: "noise \(index)", sender: "a@example.com", isRead: true, id: "m-\(index)")
+        }
+        messages.append(MailListCandidate(subject: "Later Match", sender: "b@example.com", isRead: false, id: "m-later"))
+        let first = scanMailMessages(messages, query: "later match", unreadOnly: true)
+        XCTAssertEqual(first.ids, [])
+        XCTAssertEqual(first.examined, mailListExamineCap)
+        XCTAssertTrue(first.scanLimited)
+        XCTAssertNil(first.hasMore)
+        XCTAssertNil(first.matchCount)
+        XCTAssertEqual(first.resumeExamined, mailListExamineCap)
+
+        let second = scanMailMessages(messages, query: "later match", unreadOnly: true, resumeExamined: try XCTUnwrap(first.resumeExamined))
+        XCTAssertEqual(second.ids, ["m-later"])
+        XCTAssertEqual(second.examined, 1)
+        XCTAssertFalse(second.scanLimited)
+        XCTAssertEqual(second.hasMore, false)
+        XCTAssertEqual(second.matchCount, 1)
+        XCTAssertNil(second.resumeExamined)
+
+        let bySender = scanMailMessages(
+            [MailListCandidate(subject: "other", sender: "Later Match", isRead: false, id: "m-sender")],
+            query: "later match"
+        )
+        XCTAssertEqual(bySender.ids, ["m-sender"])
+        XCTAssertFalse(mailMessageMatches(subject: "Later Match", sender: "a@example.com", isRead: true, query: "later match", unreadOnly: true))
+
+        let page = (0..<150).map { MailListCandidate(subject: "all", sender: "a@example.com", isRead: false, id: "m-\($0)") }
+        let filled = scanMailMessages(page, limit: 100)
+        XCTAssertEqual(filled.ids.count, 100)
+        XCTAssertEqual(filled.examined, 101)
+        XCTAssertEqual(filled.hasMore, true)
+        XCTAssertFalse(filled.scanLimited)
+        XCTAssertNil(filled.resumeExamined)
+        let rest = scanMailMessages(page, limit: 100, offset: 100)
+        XCTAssertEqual(rest.ids, (100..<150).map { "m-\($0)" })
+        XCTAssertEqual(rest.matchCount, 150)
+        XCTAssertNil(rest.resumeExamined)
+
+        let skipped = scanMailMessages(page, resumeExamined: 3, limit: 2)
+        XCTAssertEqual(skipped.ids, ["m-3", "m-4"])
+        XCTAssertEqual(skipped.examined, 3)
+        XCTAssertEqual(skipped.hasMore, true)
+        XCTAssertNil(skipped.resumeExamined)
+        let pastEnd = scanMailMessages(page, resumeExamined: page.count)
+        XCTAssertEqual(pastEnd.ids, [])
+        XCTAssertEqual(pastEnd.examined, 0)
+        XCTAssertEqual(pastEnd.matchCount, 0)
+        XCTAssertNil(pastEnd.resumeExamined)
+
+        XCTAssertTrue(MailScript.source.contains("resume_examined"))
+
+        let capped = invokeMail(
+            operation: "mail_list_messages",
+            arguments: ["mailbox_id": .string("box")],
+            runner: FakeMailRunner(stdout: mailJSON(.object([
+                "ok": .bool(true),
+                "data": .object([
+                    "messages": .array([]),
+                    "offset": .int(0), "limit": .int(25), "scan_limited": .bool(true), "examined": .int(2000), "has_more": .null
+                ])
+            ])))
+        )
+        XCTAssertEqual(capped["error"]?["code"], .string("INVALID_RESPONSE"))
+        let extraRunner = FakeMailRunner(stdout: mailJSON(.object([
+            "ok": .bool(true),
+            "data": .object([
+                "messages": .array([]),
+                "offset": .int(0), "limit": .int(25), "scan_limited": .bool(false), "examined": .int(1),
+                "has_more": .bool(false), "resume_examined": .int(1)
+            ])
+        ])))
+        let extra = invokeMail(
+            operation: "mail_list_messages",
+            arguments: ["mailbox_id": .string("box"), "resume_examined": .int(0)],
+            runner: extraRunner
+        )
+        XCTAssertEqual(extra["error"]?["code"], .string("INVALID_RESPONSE"))
+        let payload = try XCTUnwrap(parseMailJSON(extraRunner.calls[0]))
+        XCTAssertEqual(payload["resume_examined"], .int(0))
     }
 
     private func sourceSlice(_ start: String, _ end: String) throws -> String {

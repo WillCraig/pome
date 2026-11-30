@@ -36,7 +36,7 @@ public protocol MailScriptRunning: Sendable {
 private let operations: [String: Set<String>] = [
     "mail_list_accounts": [],
     "mail_list_mailboxes": ["account_id"],
-    "mail_list_messages": ["mailbox_id", "query", "unread_only", "include_body", "limit", "offset"],
+    "mail_list_messages": ["mailbox_id", "query", "unread_only", "include_body", "limit", "offset", "resume_examined"],
     "mail_get_message": ["message_id"],
     "mail_move_message": ["message_id", "mailbox_id"],
     "mail_create_draft": ["subject", "body", "to", "cc", "bcc", "from"],
@@ -101,10 +101,11 @@ func validateMailRequest(operation: String, arguments: [String: MailValue]) thro
     if !unknown.isEmpty { throw MailInput("Unexpected arguments: \(unknown.sorted().joined(separator: ", "))") }
     var request: [String: MailValue] = ["operation": .string(operation)]
     for (key, value) in arguments {
-        if key == "limit" || key == "offset" {
+        if key == "limit" || key == "offset" || key == "resume_examined" {
             guard let number = value.int else { throw MailInput("\(key) must be an integer.") }
             if key == "limit" && !(1...100).contains(number) { throw MailInput("limit must be an integer from 1 to 100.") }
             if key == "offset" && !(0...100_000).contains(number) { throw MailInput("offset must be an integer from 0 to 100000.") }
+            if key == "resume_examined" && !(0...100_000_000).contains(number) { throw MailInput("resume_examined must be an integer from 0 to 100000000.") }
         } else if key == "unread_only" || key == "include_body" {
             guard value.bool != nil else { throw MailInput("\(key) must be a boolean.") }
         } else if addressKeys.contains(key) {
@@ -228,6 +229,13 @@ func normalizeMailResponse(operation: String, response: MailValue, request: [Str
         data[key] = .array(cleaned)
         if operation == "mail_list_messages" {
             guard data["scan_limited"]?.bool != nil, data["limit"]?.int != nil, data["offset"]?.int != nil, data["examined"]?.int != nil else {
+                return uncertain(operation, "INVALID_RESPONSE", "Mail bridge returned a malformed message page.")
+            }
+            if data["scan_limited"] == .bool(true) {
+                guard data["resume_examined"]?.int != nil else {
+                    return uncertain(operation, "INVALID_RESPONSE", "Mail bridge returned a malformed message page.")
+                }
+            } else if data["resume_examined"] != nil {
                 return uncertain(operation, "INVALID_RESPONSE", "Mail bridge returned a malformed message page.")
             }
             switch data["has_more"] {
@@ -369,6 +377,94 @@ private func argumentError(_ message: String) -> MailValue { error("INVALID_ARGU
 private struct MailInput: Error, CustomStringConvertible {
     let description: String
     init(_ description: String) { self.description = description }
+}
+
+/// One message the listing walk can see. Body text is not a field: the query matches subject or sender only.
+public struct MailListCandidate: Equatable, Sendable {
+    public var subject: String
+    public var sender: String
+    public var isRead: Bool
+    public var id: String
+
+    public init(subject: String, sender: String, isRead: Bool, id: String) {
+        self.subject = subject
+        self.sender = sender
+        self.isRead = isRead
+        self.id = id
+    }
+}
+
+/// Result of one bounded listing walk. `hasMore` and `matchCount` are nil when the walk stopped early. `resumeExamined` is set only when the examine cap stopped the walk.
+public struct MailListScan: Equatable, Sendable {
+    public var ids: [String]
+    public var examined: Int
+    public var scanLimited: Bool
+    public var hasMore: Bool?
+    public var matchCount: Int?
+    public var resumeExamined: Int?
+}
+
+/// Keep this in step with `maxMessagesExamined` in `scripts/mail.applescript`.
+public let mailListExamineCap = 2000
+
+/// Skip `resumeExamined` messages, then apply the same cap, limit, offset, and subject-or-sender query as `listMessages`. Does not talk to Mail.
+public func scanMailMessages(
+    _ messages: [MailListCandidate],
+    query: String? = nil,
+    unreadOnly: Bool = false,
+    limit: Int = 25,
+    offset: Int = 0,
+    resumeExamined: Int = 0,
+    cap: Int = mailListExamineCap
+) -> MailListScan {
+    var examined = 0
+    var matched = 0
+    var ids: [String] = []
+    var hasMore = false
+    var scanLimited = false
+    var finished = true
+    var index = max(0, resumeExamined)
+    while index < messages.count {
+        if examined >= cap {
+            scanLimited = true
+            finished = false
+            break
+        }
+        let message = messages[index]
+        index += 1
+        examined += 1
+        if mailMessageMatches(subject: message.subject, sender: message.sender, isRead: message.isRead, query: query, unreadOnly: unreadOnly) {
+            matched += 1
+            if matched > offset {
+                if ids.count < limit {
+                    ids.append(message.id)
+                } else {
+                    hasMore = true
+                    finished = false
+                    break
+                }
+            }
+        }
+    }
+    if finished {
+        return MailListScan(ids: ids, examined: examined, scanLimited: false, hasMore: hasMore, matchCount: matched, resumeExamined: nil)
+    }
+    return MailListScan(
+        ids: ids,
+        examined: examined,
+        scanLimited: scanLimited,
+        hasMore: scanLimited ? nil : hasMore,
+        matchCount: nil,
+        resumeExamined: scanLimited ? resumeExamined + examined : nil
+    )
+}
+
+func mailMessageMatches(subject: String, sender: String, isRead: Bool, query: String?, unreadOnly: Bool) -> Bool {
+    if unreadOnly && isRead { return false }
+    guard let query, !query.isEmpty else { return true }
+    if subject.localizedCaseInsensitiveContains(query) { return true }
+    if sender.localizedCaseInsensitiveContains(query) { return true }
+    return false
 }
 
 func mailJSON(_ value: MailValue) -> String {

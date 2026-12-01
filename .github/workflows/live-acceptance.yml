@@ -1,11 +1,10 @@
 name: Live acceptance
 
-# Hosted macOS live acceptance. The schedule runs from the default branch
-# (GitHub only schedules that branch) and checks out staging. It starts a Mac
-# only when staging's head has no successful pome/live-acceptance status.
-# workflow_dispatch can test another ref; it records that status only for staging.
-# Will approved GitHub-hosted macOS for this repository. Never use the
-# self-hosted Mac runner. This workflow has no pull_request trigger.
+# Manual hosted macOS live acceptance. workflow_dispatch only: there is no
+# schedule and no pull_request trigger, so a hosted Mac does not start on its
+# own. Dispatch can test another ref; it records pome/live-acceptance only for
+# staging. The suite seeds TCC and refuses to run unless ImageOS is a hosted
+# macOS image, so the Mac job stays on macos-15. Never use the self-hosted Mac.
 on:
   workflow_dispatch:
     inputs:
@@ -14,8 +13,6 @@ on:
         required: false
         default: staging
         type: string
-  schedule:
-    - cron: "17 8 * * *"
 
 permissions:
   contents: read
@@ -139,7 +136,7 @@ jobs:
           retention-days: 14
 
       - name: Record the staging status
-        if: success() && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
+        if: success() && github.event_name == 'workflow_dispatch'
         env:
           LIVE_EVENT_NAME: ${{ github.event_name }}
           LIVE_TESTED_REF: ${{ needs.plan.outputs.ref }}

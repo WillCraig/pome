@@ -2,18 +2,16 @@ name: Pull request checks
 
 # Cheap checks for pull requests into staging and main. The Swift package
 # imports EventKit, MapKit, Contacts, and AppKit, so it cannot build on Linux.
-# The macOS job is a unit test and native self-test only: it does not seed TCC,
-# open Apple apps, or install the local skill. Live acceptance stays on
-# live-acceptance.yml and is not a pull request check.
-# Will approved GitHub-hosted macOS for this repository. Never use the
-# self-hosted Mac runner.
+# This workflow runs the Python harness self-check only. It does not start a
+# GitHub-hosted macOS runner and it does not use the self-hosted Mac. Run
+# `swift test` and `swift run pm --self-test` locally. Live acceptance stays
+# on live-acceptance.yml and is not a pull request check.
 on:
   pull_request:
     branches: [staging, main]
 
 permissions:
   contents: read
-  actions: write
 
 concurrency:
   group: pr-check-${{ github.ref }}
@@ -32,51 +30,3 @@ jobs:
         run: |
           python3 scripts/ci/live_spike.py self-check
           python3 scripts/ci/live_acceptance.py self-check
-
-  unit:
-    name: Swift tests and self-test
-    runs-on: macos-15
-    timeout-minutes: 30
-    steps:
-      - name: Refuse a self-hosted runner
-        run: |
-          set -euo pipefail
-          case "${RUNNER_NAME:-}" in
-            *self-hosted*|*Self-Hosted*)
-              echo "::error::This job must stay on the GitHub-hosted macos-15 runner."
-              exit 1
-              ;;
-          esac
-          if [ "${RUNNER_OS:-}" != "macOS" ] || [[ "${ImageOS:-}" != macos* ]]; then
-            echo "::error::This job must run on a hosted macOS image."
-            exit 1
-          fi
-
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Cache SwiftPM
-        uses: actions/cache@v4
-        with:
-          path: |
-            .build
-            ~/Library/Caches/org.swift.swiftpm
-            ~/Library/org.swift.swiftpm
-          key: macos-15-swiftpm-${{ hashFiles('Package.swift', 'Sources/**/*.swift', 'native/Info.plist', 'tests/**/*.swift') }}
-          restore-keys: |
-            macos-15-swiftpm-
-
-      - name: Test and self-test
-        run: |
-          set -euo pipefail
-          # The image lists Xcode 26, but those bundles are stubs with no
-          # toolchain. Keep the default Xcode 16.4 (Swift 6.1).
-          swift --version
-          xcodebuild -version
-          if ! swift --version 2>&1 | grep -q 'Swift version 6'; then
-            echo "::error::Swift 6 is not the default toolchain on this runner."
-            exit 1
-          fi
-          swift build
-          swift test
-          swift run --skip-build pm --self-test

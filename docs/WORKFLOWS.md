@@ -26,6 +26,12 @@ The agent checks current availability across the specified calendars, creates on
 
 The agent uses a supported recurrence rule and checks the saved date/time, timezone, alarm, and recurrence. Reminder storage is separate from delivered notifications. If the requested recurrence cannot be represented, it should explain that boundary before substituting a different schedule.
 
+## Draft a meeting follow-up
+
+> Draft a follow-up for [meeting] to the people already invited. Save it as a draft. Do not send it.
+
+The agent fetches the event with `calendar_get_event` and copies attendee emails already on that payload. An email is the address in an attendee's `mailto:` `url`, and that address is what goes in `to`. It calls `mail_create_draft` in `read-write` with its own `request_id`, a subject, and a plain-text body. If any attendee has no email, it stops and does not create the draft. It does not look up a replacement address, add attendees, or edit the invited event. It does not call `mail_send_message`.
+
 ## Meeting notes and tasks
 
 > Append this meeting summary to my Notes note [title] in iCloud [folder]. Add the three action items below to Reminders [list], with the dates I gave. Keep the existing note content.

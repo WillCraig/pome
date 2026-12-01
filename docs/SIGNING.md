@@ -2,7 +2,7 @@
 
 This note is research for a later release decision. It does not notarize Pome, and it does not change `./scripts/build.sh` to sign with a Developer ID. No `notarytool` submission was made from this checkout. Where a claim comes from another project, that project is named and the claim is not treated as a measurement of this binary.
 
-The version in the tree is `0.2.0` (`CFBundleShortVersionString` in `native/Info.plist`). There is no GitHub Release attached to that version.
+The version in the tree is `0.3.0` (`CFBundleShortVersionString` in `native/Info.plist`). There is no GitHub Release attached to that version.
 
 ## What this checkout does
 

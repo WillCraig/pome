@@ -121,4 +121,6 @@ There is no tool for rules, VIP, plugins, passwords, server settings, forwarding
 
 For a meeting follow-through, fetch the event, the related note, and the reminder list, then create the requested reminders and append the requested summary. Store an event or note URL on another item only when the tool returns a usable URL. An internal ID is not a link. A reminder does not block the calendar, and a calendar block does not complete a task. Create both only when the user asked for both.
 
+To draft a meeting follow-up, fetch the event with `calendar_get_event` and copy the attendee emails already on that payload. An attendee's email is the address in a `mailto:` `url`. Pass those addresses to `mail_create_draft` in `read-write`, with one `request_id`, a subject, and a plain-text body. If any attendee has no email, stop before the draft. Do not look up a replacement, add attendees, or edit the event. Do not call `mail_send_message`.
+
 A day or week plan is a read of a bounded interval and the relevant open tasks. Create events or reminders only when the user asked, or has already authorized that ongoing scope. Check current conflicts before each save. The plan stays provisional until the write and the readback succeed.

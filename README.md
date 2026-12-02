@@ -10,7 +10,7 @@ Local tools so agents can use Calendar, Reminders, and Notes on your Mac.
 
 An agent on this Mac uses `pm call` or `pm serve`. Both reach Calendar, Reminders, Notes, Maps, Contacts, and Mail. The screenshot is a real dry run. `CALENDAR_ID` is a placeholder. It checks the schema and the mode, and it does not read or write an event.
 
-Pome 0.2.0 is a self-contained macOS command, `pm`, plus a local stdio MCP server and a paste-ready `pome` skill. It uses EventKit and AppleScript against the Apple accounts already signed in to macOS, the Contacts framework for contacts, MapKit for place lookup and directions, and AppleScript for Mail. Apple performs its normal iCloud sync. Running the installed binary does not need this repo, Python, or a second helper.
+Pome 0.3.0 is a self-contained macOS command, `pm`, plus a local stdio MCP server and a paste-ready `pome` skill. It uses EventKit and AppleScript against the Apple accounts already signed in to macOS, the Contacts framework for contacts, MapKit for place lookup and directions, and AppleScript for Mail. Apple performs its normal iCloud sync. Running the installed binary does not need this repo, Python, or a second helper.
 
 The package includes **52 structured tools**. It contains no model API calls, Apple password handling, listening network service, or subscription dependency. An agent on this Mac reaches the apps through the JSON CLI, the `pome` MCP server (`pm serve` on stdin and stdout), or the `pome` skill.
 

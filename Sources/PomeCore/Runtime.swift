@@ -12,7 +12,7 @@ public func defaultStateDirectory(
 }
 
 private let safePreflightErrors: Set<String> = [
-    "invalid_argument", "access_required", "not_found", "read_only", "unsupported", "not_built", "backend_unavailable", "macos_required",
+    "invalid_argument", "access_required", "not_found", "read_only", "scope_denied", "unsupported", "not_built", "backend_unavailable", "macos_required",
     "INVALID_ARGUMENT", "UNKNOWN_OPERATION", "NOT_FOUND", "AUTOMATION_DENIED", "APP_UNAVAILABLE", "PLATFORM_UNSUPPORTED",
     "CONFLICT", "LOCKED_NOTE", "SHARED_CONTENT", "UNSUPPORTED_CONTENT", "UNSUPPORTED_OPERATION"
 ]
@@ -54,6 +54,13 @@ public final class Runtime: @unchecked Sendable {
             }
             if tool.access == "send" && mode != "full" {
                 throw ToolError(code: "send_disabled", message: "Sending mail requires POME_MODE=full or --mode full and explicit user intent.")
+            }
+            if let denial = scopeDenial(tool: name, arguments: arguments, state: loadScopeFile(in: stateDirectory)) {
+                throw ToolError(
+                    code: "scope_denied",
+                    message: denial.message,
+                    details: ["tool": .string(name), "id": .string(denial.id)]
+                )
             }
             var args = arguments
             let dryRun = args.removeValue(forKey: "dry_run") == .bool(true)
@@ -140,6 +147,7 @@ public final class Runtime: @unchecked Sendable {
             "permission_status": permission,
             "tool_count": .int(Int64(loadCatalog().count)),
             "state_directory": .string(stateDirectory.path),
+            "scope": scopeReport(loadScopeFile(in: stateDirectory)),
             "transport": .string("stdio (initialize/2025-11-25)"),
             "icloud_sync_verified": .bool(false),
             "limitations": .array([

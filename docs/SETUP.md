@@ -25,7 +25,7 @@ Pome 0.2.0 uses the `pm` command, the `pome` MCP server name, and the `pome` ski
 
 The installer archives a recognized older bundled skill outside discovery and installs `${CODEX_HOME:-$HOME/.codex}/skills/pome`. Restart or refresh the client to load the `pome` skill and the new tool catalog.
 
-Use `POME_MODE`, `POME_STATE_DIR`, and the skill launcher's `POME_BIN`. Pome uses `~/Library/Application Support/pome` for its journal unless you override the state directory.
+Use `POME_MODE`, `POME_STATE_DIR`, and the skill launcher's `POME_BIN`. Pome uses `~/Library/Application Support/pome` for its journal unless you override the state directory. An optional `scope.json` in that directory names the containers a call may use. When the file is absent, calls are unchanged. `doctor` reports whether it is loaded and how many ids it holds, without printing those ids.
 
 The new signing identifier is `local.pome.cli`. Run `"$HOME/.local/bin/pm" doctor` after installation to check authorization. If a domain reports `not_determined`, run `request-access` explicitly for the domains you want as described below. Previous-build grants are not assumed. Installation does not request permissions or access Apple app contents; these instructions do not imply that a fresh consent sequence has been tested.
 

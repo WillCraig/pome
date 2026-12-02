@@ -12,7 +12,7 @@ An agent on this Mac uses `pm call` or `pm serve`. Both reach Calendar, Reminder
 
 Pome 0.3.0 is a self-contained macOS command, `pm`, plus a local stdio MCP server and a paste-ready `pome` skill. It uses EventKit and AppleScript against the Apple accounts already signed in to macOS, the Contacts framework for contacts, MapKit for place lookup and directions, and AppleScript for Mail. Apple performs its normal iCloud sync. Running the installed binary does not need this repo, Python, or a second helper.
 
-The package includes **52 structured tools**. It contains no model API calls, Apple password handling, listening network service, or subscription dependency. An agent on this Mac reaches the apps through the JSON CLI, the `pome` MCP server (`pm serve` on stdin and stdout), or the `pome` skill.
+The package includes **53 structured tools**. It contains no model API calls, Apple password handling, listening network service, or subscription dependency. An agent on this Mac reaches the apps through the JSON CLI, the `pome` MCP server (`pm serve` on stdin and stdout), or the `pome` skill.
 
 ```sh
 "$HOME/.local/bin/pm" doctor

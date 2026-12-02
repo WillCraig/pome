@@ -952,8 +952,8 @@ def probe_tools(pome: Pome) -> GroupResult:
         pome.log.write("tool-names.txt", "\n".join(names) + "\n")
     if result.timed_out:
         return GroupResult("tools", "fail", "timeout")
-    if count == 52:
-        return GroupResult("tools", "pass", "count=52")
+    if count == 53:
+        return GroupResult("tools", "pass", "count=53")
     return GroupResult("tools", "fail", f"count={count}")
 
 

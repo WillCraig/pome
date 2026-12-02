@@ -849,7 +849,7 @@
         "openWorldHint": false,
         "readOnlyHint": false
       },
-      "description": "Create a contact in the default Contacts account. Requires given_name, family_name, or organization. Contact notes and photos are not supported.",
+      "description": "Create a contact. Requires given_name, family_name, or organization. Omit container_id to save in the default Contacts container. Pass a container_id from contacts_list_containers to choose one; a missing id is not_found before the save. Contact notes and photos are not supported.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -867,6 +867,11 @@
               "person",
               "organization"
             ],
+            "type": "string"
+          },
+          "container_id": {
+            "description": "Exact identifier returned by a discovery or get tool.",
+            "minLength": 1,
             "type": "string"
           },
           "department": {
@@ -1184,6 +1189,22 @@
         "type": "object"
       },
       "name": "contacts_list_contacts"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      },
+      "description": "List Contacts containers. Each entry has container_id, name, and type: local, exchange, carddav, or unassigned. Pass container_id to contacts_create_contact. Does not read contact notes, photos, or group membership.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {},
+        "required": [],
+        "type": "object"
+      },
+      "name": "contacts_list_containers"
     },
     {
       "annotations": {

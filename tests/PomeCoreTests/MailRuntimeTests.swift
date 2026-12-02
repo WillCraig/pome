@@ -102,7 +102,7 @@ final class MailRuntimeTests: XCTestCase {
             return .object(["ok": .bool(true), "permissions": .object([:])])
         }
         let health = runtime.call(name: "pome_health", arguments: [:])
-        XCTAssertEqual(health["tool_count"], .int(52))
+        XCTAssertEqual(health["tool_count"], .int(53))
         XCTAssertEqual(health["mail_script_present"], .bool(true))
         XCTAssertEqual(health["mail_automation"], .string("not_tested"))
         guard case .array(let limitations) = health["limitations"] else {

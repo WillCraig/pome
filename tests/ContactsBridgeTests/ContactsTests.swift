@@ -144,6 +144,7 @@ final class ContactsTests: XCTestCase {
         XCTAssertTrue(store.updated.isEmpty)
         XCTAssertTrue(store.deleted.isEmpty)
         XCTAssertEqual(store.gets, 0)
+        XCTAssertEqual(store.containerLists, 0)
     }
 
     func testStatusAndRequestAccessDoNotReadContacts() async {
@@ -160,6 +161,42 @@ final class ContactsTests: XCTestCase {
         XCTAssertTrue(store.lists.isEmpty)
         XCTAssertEqual(store.gets, 0)
         XCTAssertEqual(store.groupLists, 0)
+    }
+
+    func testCreateUsesANamedContainerAndRefusesAMissingOneBeforeSave() {
+        let store = FixtureContactsStore(containers: [
+            ContactContainerRecord(identifier: "container-local", name: "On My Mac", type: "local"),
+            ContactContainerRecord(identifier: "container-card", name: "Card", type: "carddav")
+        ])
+        let listed = contactsResult(operation: "contacts_list_containers", arguments: [:], store: store)
+        XCTAssertEqual(listed["containers"], .array([
+            .object(["container_id": .string("container-local"), "name": .string("On My Mac"), "type": .string("local")]),
+            .object(["container_id": .string("container-card"), "name": .string("Card"), "type": .string("carddav")])
+        ]))
+
+        let omitted = contactsResult(operation: "contacts_create_contact", arguments: [
+            "given_name": .string("Ada")
+        ], store: store)
+        XCTAssertEqual(omitted["ok"], .bool(true))
+        XCTAssertEqual(store.createdContainers, [nil])
+
+        let named = contactsResult(operation: "contacts_create_contact", arguments: [
+            "given_name": .string("Bea"), "container_id": .string("container-card")
+        ], store: store)
+        XCTAssertEqual(named["ok"], .bool(true))
+        XCTAssertEqual(store.createdContainers, [nil, "container-card"])
+
+        let missing = contactsResult(operation: "contacts_create_contact", arguments: [
+            "given_name": .string("Cyd"), "container_id": .string("missing")
+        ], store: store)
+        XCTAssertEqual(missing["error"]?["code"], .string("not_found"))
+        XCTAssertEqual(store.createdContainers, [nil, "container-card"])
+        XCTAssertEqual(store.created.count, 2)
+        let blank = contactsResult(operation: "contacts_create_contact", arguments: [
+            "given_name": .string("Dee"), "container_id": .string("  ")
+        ], store: store)
+        XCTAssertEqual(blank["error"]?["code"], .string("invalid_argument"))
+        XCTAssertEqual(store.created.count, 2)
     }
 
     func testUnknownOperationNeverCallsTheStore() {
@@ -198,22 +235,26 @@ private extension JSONValue {
 private final class FixtureContactsStore: ContactsStore, @unchecked Sendable {
     var contacts: [ContactRecord]
     var groups: [ContactGroupRecord]
+    var containers: [ContactContainerRecord]
     var currentAuthorization: ContactsAuthorization = .authorized
     var grantedOnRequest: ContactsAuthorization?
     var pageHasMore: Bool?
     var ignoresLimit = false
     var lists: [ListContactsQuery] = []
     var created: [ContactRecord] = []
+    var createdContainers: [String?] = []
     var updated: [ContactRecord] = []
     var deleted: [String] = []
     var gets = 0
     var groupLists = 0
+    var containerLists = 0
     var accessRequests = 0
     private var nextID = 1
 
-    init(contacts: [ContactRecord] = [], groups: [ContactGroupRecord] = [], pageHasMore: Bool? = nil, ignoresLimit: Bool = false) {
+    init(contacts: [ContactRecord] = [], groups: [ContactGroupRecord] = [], containers: [ContactContainerRecord] = [], pageHasMore: Bool? = nil, ignoresLimit: Bool = false) {
         self.contacts = contacts
         self.groups = groups
+        self.containers = containers
         self.pageHasMore = pageHasMore
         self.ignoresLimit = ignoresLimit
     }
@@ -250,11 +291,20 @@ private final class FixtureContactsStore: ContactsStore, @unchecked Sendable {
         return groups
     }
 
-    func createContact(_ record: ContactRecord) throws -> ContactRecord {
+    func listContainers() throws -> [ContactContainerRecord] {
+        containerLists += 1
+        return containers
+    }
+
+    func createContact(_ record: ContactRecord, containerID: String?) throws -> ContactRecord {
+        if let containerID, !containers.contains(where: { $0.identifier == containerID }) {
+            throw ContactsFailure(code: "not_found", message: "No contacts container exists with this exact ID.")
+        }
         var created = record
         created.identifier = "created-\(nextID)"
         nextID += 1
         self.created.append(record)
+        createdContainers.append(containerID)
         contacts.append(created)
         return created
     }

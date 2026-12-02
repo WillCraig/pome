@@ -38,6 +38,6 @@ Use a `calendar_id` from the list, not a calendar name. Names repeat across acco
 
 Drop `dry_run` only when you want the event created. Then fetch it with `calendar_get_event` and the returned id. A local readback shows the event on this Mac. It does not show that another device received it. `pm doctor` keeps `icloud_sync_verified` false.
 
-The same binary has Reminders, Notes, Contacts, Maps, and Mail. The catalog is 52 tools: 11 Calendar, 10 Reminders, 13 Notes, 2 Maps, 6 Contacts, 8 Mail, and 2 setup tools. Sending mail and deletions need full mode. Boundaries are in [CAPABILITIES.md](CAPABILITIES.md). Schemas are in [TOOLS.md](TOOLS.md), generated from the catalog. Live Mail checks are in [MAIL-ACCEPTANCE.md](MAIL-ACCEPTANCE.md).
+The same binary has Reminders, Notes, Contacts, Maps, and Mail. The catalog is 53 tools: 11 Calendar, 10 Reminders, 13 Notes, 2 Maps, 7 Contacts, 8 Mail, and 2 setup tools. Sending mail and deletions need full mode. Boundaries are in [CAPABILITIES.md](CAPABILITIES.md). Schemas are in [TOOLS.md](TOOLS.md), generated from the catalog. Live Mail checks are in [MAIL-ACCEPTANCE.md](MAIL-ACCEPTANCE.md).
 
 Agents use the same command through [skills/pome/SKILL.md](../skills/pome/SKILL.md). Fresh-Mac steps for two local agents are [HERMES.md](HERMES.md) and [OPENCLAW.md](OPENCLAW.md).

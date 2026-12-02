@@ -4,6 +4,8 @@ Pome's version is the `CFBundleShortVersionString` in `native/Info.plist`. The r
 
 ## Unreleased
 
+- `contacts_list_containers` returns each container's id, name, and type. `contacts_create_contact` accepts an optional `container_id` and still uses the default container when it is omitted. A missing id is `not_found` before the save. The catalog is 53 tools.
+
 ## 0.3.0
 
 Matches `CFBundleShortVersionString` `0.3.0` and `CFBundleVersion` `4` in `native/Info.plist`.

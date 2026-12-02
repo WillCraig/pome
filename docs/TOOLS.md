@@ -1589,7 +1589,7 @@ List mailboxes for one account, or for every account when account_id is omitted.
 
 ## mail_list_messages
 
-List message metadata in one mailbox, in Mail's order, one bounded page. query matches the subject or sender, not the body. include_body defaults to false. Each entry includes rfc822_message_id when Mail has one. scan_limited means the walk stopped before the mailbox ended, and has_more is then null. Mail may still load the mailbox message list before that cap, so a very large mailbox can hit the timeout. Does not send or delete mail.
+List message metadata in one mailbox, in Mail's order, one bounded page. query matches the subject or sender, not the body. include_body defaults to false. Each entry includes rfc822_message_id when Mail has one. scan_limited means the walk stopped before the mailbox ended, and has_more is then null. resume_examined skips that many messages before the same 2000-message cap, and when the cap stops the walk the result includes the next resume_examined. Mail may still load the mailbox message list before that cap, so a very large mailbox can hit the timeout. Does not send or delete mail.
 
 ```json
 {
@@ -1620,6 +1620,13 @@ List message metadata in one mailbox, in Mail's order, one bounded page. query m
       "description": "Subject or sender text. At most 200 characters.",
       "maxLength": 200,
       "type": "string"
+    },
+    "resume_examined": {
+      "default": 0,
+      "description": "Messages to skip before the 2000-message cap. Defaults to 0. When scan_limited is true, pass the returned resume_examined to continue.",
+      "maximum": 100000000,
+      "minimum": 0,
+      "type": "integer"
     },
     "unread_only": {
       "description": "When true, only unread messages are returned.",

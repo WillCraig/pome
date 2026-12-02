@@ -285,13 +285,20 @@ func loadCatalog() -> [String: ToolDefinition] {
     add("mail_list_mailboxes", "List mailboxes for one account, or for every account when account_id is omitted. Ids are passed to the other Mail tools. Each mailbox reports is_trash and trash_identified from Mail's trash mailbox object, not from the mailbox name. Rules, VIP, and smart mailboxes are not listed.", [
         "account_id": idSchema
     ], backend: "mail")
-    add("mail_list_messages", "List message metadata in one mailbox, in Mail's order, one bounded page. query matches the subject or sender, not the body. include_body defaults to false. Each entry includes rfc822_message_id when Mail has one. scan_limited means the walk stopped before the mailbox ended, and has_more is then null. Mail may still load the mailbox message list before that cap, so a very large mailbox can hit the timeout. Does not send or delete mail.", [
+    add("mail_list_messages", "List message metadata in one mailbox, in Mail's order, one bounded page. query matches the subject or sender, not the body. include_body defaults to false. Each entry includes rfc822_message_id when Mail has one. scan_limited means the walk stopped before the mailbox ended, and has_more is then null. resume_examined skips that many messages before the same 2000-message cap, and when the cap stops the walk the result includes the next resume_examined. Mail may still load the mailbox message list before that cap, so a very large mailbox can hit the timeout. Does not send or delete mail.", [
         "mailbox_id": idSchema,
         "query": string("Subject or sender text. At most 200 characters.", maxLength: 200),
         "unread_only": .object(["type": .string("boolean"), "description": .string("When true, only unread messages are returned.")]),
         "include_body": .object(["type": .string("boolean"), "description": .string("When true, include plain content for the page. Reading content can mark a message read; Pome tries to restore an unread state.")]),
         "limit": integer(minimum: 1, maximum: 100, default: 25),
-        "offset": integer(minimum: 0, maximum: 100000, default: 0)
+        "offset": integer(minimum: 0, maximum: 100000, default: 0),
+        "resume_examined": .object([
+            "type": .string("integer"),
+            "minimum": .int(0),
+            "maximum": .int(100_000_000),
+            "default": .int(0),
+            "description": .string("Messages to skip before the 2000-message cap. Defaults to 0. When scan_limited is true, pass the returned resume_examined to continue.")
+        ])
     ], required: ["mailbox_id"], backend: "mail")
     add("mail_get_message", "Read one message by the id from mail_list_messages, including plain content, rfc822_message_id, bcc, and attachment names. Does not return raw source or attachment bytes. Reading content can mark the message read; Pome tries to restore an unread state and reports read_status_restored only after it sees that state. A timeout can leave the message marked read.", [
         "message_id": idSchema

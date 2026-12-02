@@ -1,6 +1,6 @@
 # Use with Grok on a Mac
 
-Grok Build and Grok Bot are different. Grok Build here can start a local process on this Mac. Grok Bot normally works on its cloud computer and can run this command only when that chat is allowed to execute on this Mac. The same binary and skill text do not make a cloud computer able to see EventKit or Notes.
+Grok Build and Grok Bot are different. Grok Build here can start a local process on this Mac. Grok Bot normally works on its cloud computer and can run this command only when that chat is allowed to execute on this Mac. The same binary and skill text do not make a cloud computer able to see EventKit, Contacts, Notes, or Mail on this Mac.
 
 Grok Build documents local stdio MCP and skill directories, including `~/.grok/skills/`. [Official MCP guide](https://docs.x.ai/build/features/mcp-servers), [official skills guide](https://docs.x.ai/build/features/skills-plugins-marketplaces)
 
@@ -40,6 +40,6 @@ This package does not create a Grok Bot connection. Pasting the skill does not g
 
 Grok's remote MCP APIs use Streaming HTTP or SSE, and its custom connectors need a reachable server URL. This package is local stdio only, so `"$HOME/.local/bin/pm"` is not a cloud connector URL. [Official remote MCP guide](https://docs.x.ai/developers/tools/remote-mcp), [official connector guide](https://docs.x.ai/grok/connectors)
 
-No broker, public endpoint, tunnel, or cloud credential is included. Do not expose an unauthenticated Apple-data endpoint or a remote shell. A cloud-only client cannot read or write Calendar, Reminders, or Notes by being told this path.
+No broker, public endpoint, tunnel, or cloud credential is included. Do not expose an unauthenticated Apple-data endpoint or a remote shell. A cloud-only client cannot read or write Calendar, Reminders, Notes, Contacts, or Mail by being told this path.
 
 MCP discovery, when a local client has it, establishes transport and schema. It does not establish Apple permissions, personal-content reads or writes, notification delivery, or iCloud propagation. Use the staged check in [DOTS.md](DOTS.md) as the model: doctor and container lists first, then one real write and readback, then another device only if you need to claim sync.

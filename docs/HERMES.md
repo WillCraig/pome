@@ -29,7 +29,7 @@ Confirm Hermes can see the skill name `pome` after it reloads skills (`hermes sk
 "$HOME/.local/bin/pm" doctor
 ```
 
-Accept the prompt if you want this binary to read and create events. Reminders is a separate domain (`--domain reminders`). The first Notes command may ask for Automation permission for the process that launched `pm`. Hermes and Terminal are different hosts; a grant for one does not cover the other.
+Accept the prompt if you want this binary to read and create events. Reminders is a separate domain (`--domain reminders`); `all` is Calendar and Reminders only. Contacts is separate again (`--domain contacts`). The first Notes or Mail command may ask for Automation permission for the process that launched `pm`. Maps needs no `request-access` domain. Hermes and Terminal are different hosts; a grant for one does not cover the other. Full steps for every app are in [SETUP.md](SETUP.md).
 
 The binary is ad-hoc signed for this Mac (`local.pome.cli`). It is not notarized. Reports from another project say macOS 26 may not present EventKit prompts for an ad-hoc binary; that was not measured for `pm`. Build on the Mac that will run it. Copying the binary elsewhere is outside this setup.
 
@@ -43,4 +43,4 @@ In a Hermes chat that can run commands on this Mac, ask it to use the `pome` ski
 
 The dry run does not write. Drop `dry_run` only when you want the event. Then read it back with `calendar_get_event`. A local readback is not iCloud delivery.
 
-The skill's limits stay in force: read-only is the default, deletes and sending mail need `full`, and invited events are not edited here. Hermes already ships Reminders (`remindctl`) and Notes (`memo`). Use `pome` when the task is Calendar, Mail, or when you want one command for Calendar plus the other apps it actually ships.
+The skill's limits stay in force: read-only is the default, deletes and sending mail need `full`, and invited events are not edited here. Hermes already ships Reminders (`remindctl`) and Notes (`memo`). Use `pome` when the task is Calendar, Contacts, Maps, or Mail, or when you want one command for Calendar plus the other apps it ships: Reminders, Notes, Contacts, Maps, and Mail.

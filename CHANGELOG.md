@@ -5,7 +5,15 @@ Pome's version is the `CFBundleShortVersionString` in `native/Info.plist`. The r
 ## Unreleased
 
 - `contacts_list_containers` returns each container's id, name, and type. `contacts_create_contact` accepts an optional `container_id` and still uses the default container when it is omitted. A missing id is `not_found` before the save. The catalog is 53 tools.
-- Added eight Mail tools: list accounts, mailboxes, and messages; read one message; file a message; save a draft; send a new message in full mode; move a message to Trash in full mode. The catalog is 52 tools. `doctor` does not read or send mail. Live Mail checks are in `docs/MAIL-ACCEPTANCE.md`.
+
+## 0.3.0
+
+Matches `CFBundleShortVersionString` `0.3.0` and `CFBundleVersion` `4` in `native/Info.plist`.
+
+The catalog on this version has 52 tools: 11 Calendar, 10 Reminders, 13 Notes, 2 Maps, 6 Contacts, 8 Mail, and the two setup tools `pome_health` and `pome_request_access`. Contacts and Mail joined the catalog since 0.2.0. The command is `pm`, the skill and MCP server are `pome`, and the ad-hoc signing identifier is `local.pome.cli`.
+
+- Added six Contacts tools: list and search contacts one page at a time, get one contact by id, list groups, and create, update, and delete contacts. Creates go to the default Contacts account. Contact notes, photos, and group-membership writes are not included.
+- Added eight Mail tools: list accounts, mailboxes, and messages; read one message; file a message; save a draft; send a new message in full mode; move a message to Trash in full mode. `doctor` does not read or send mail. Live Mail checks are in `docs/MAIL-ACCEPTANCE.md`.
 - Added an MIT license, a clean-checkout install guide, and researched notes on ad-hoc signing, Developer ID, and notarization.
 - `./scripts/build.sh --binary-only` installs the `pm` binary without the Codex skill.
 

@@ -18,7 +18,7 @@ When `doctor` reports Calendar `not_determined` and you want the system prompt:
 "$HOME/.local/bin/pm" doctor
 ```
 
-Run that on the Mac, in a terminal you can see. Accept the prompt for Calendar if you want this binary to read and create events. A denied or restricted result does not prompt again; System Settings → Privacy & Security → Calendars is the place to change it. Installing the binary is not that grant. `all` also asks for Reminders. Notes Automation is a later, separate prompt on the first real Notes command.
+Run that on the Mac, in a terminal you can see. Accept the prompt for Calendar if you want this binary to read and create events. A denied or restricted result does not prompt again; System Settings → Privacy & Security → Calendars is the place to change it. Installing the binary is not that grant. `all` is Calendar and Reminders only. Contacts is separate (`--domain contacts`). Notes Automation and Mail Automation are later, separate prompts on the first real Notes or Mail command. Maps needs no `request-access` domain and no location permission. Full steps for every app are in [SETUP.md](SETUP.md).
 
 List calendars, then preview one event. The preview needs `read-write` and does not write:
 

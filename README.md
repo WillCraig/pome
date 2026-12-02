@@ -10,7 +10,7 @@ Local tools so agents can use Calendar, Reminders, and Notes on your Mac.
 
 An agent on this Mac uses `pm call` or `pm serve`. Both reach Calendar, Reminders, Notes, Maps, Contacts, and Mail. The screenshot is a real dry run. `CALENDAR_ID` is a placeholder. It checks the schema and the mode, and it does not read or write an event.
 
-Pome 0.2.0 is a self-contained macOS command, `pm`, plus a local stdio MCP server and a paste-ready `pome` skill. It uses EventKit and AppleScript against the Apple accounts already signed in to macOS, the Contacts framework for contacts, MapKit for place lookup and directions, and AppleScript for Mail. Apple performs its normal iCloud sync. Running the installed binary does not need this repo, Python, or a second helper.
+Pome 0.3.0 is a self-contained macOS command, `pm`, plus a local stdio MCP server and a paste-ready `pome` skill. It uses EventKit and AppleScript against the Apple accounts already signed in to macOS, the Contacts framework for contacts, MapKit for place lookup and directions, and AppleScript for Mail. Apple performs its normal iCloud sync. Running the installed binary does not need this repo, Python, or a second helper.
 
 The package includes **53 structured tools**. It contains no model API calls, Apple password handling, listening network service, or subscription dependency. An agent on this Mac reaches the apps through the JSON CLI, the `pome` MCP server (`pm serve` on stdin and stdout), or the `pome` skill.
 
@@ -29,7 +29,7 @@ The package includes **53 structured tools**. It contains no model API calls, Ap
 | Reminders | Discover/manage lists; search tasks; create/edit/move/complete/reopen/delete; due dates, priority, notes, URLs, alarms, recurrence |
 | Notes | Discover accounts/folders; search notes; create/rename/append/replace/move/delete; folder management; HTML/text export; exposed attachment metadata |
 | Maps | Search places by name or address; written driving, walking, and cycling directions; transit travel time |
-| Contacts | List and search one page at a time; get by id; create, patch, and delete. Contact notes, photos, and group membership are not included |
+| Contacts | List and search one page at a time; discover groups to filter; get by id; create, patch, and delete. Contact notes, photos, and group-membership writes are not included |
 | Mail | List accounts, mailboxes, and messages; read one message; file a message; save a draft. Sending and moving a message to Trash need full mode |
 
 Apple's public APIs do not expose every native feature. Tags/subtasks, Notes checklist and sharing controls, attachment bytes, Calendar invitation editing, and some rich content workflows remain outside this structured interface. Maps lookup and directions do not start turn-by-turn navigation, save a favorite, or read this Mac's location. Mail rules, VIP, plugins, and account passwords are not tools, and a send result is not proof of remote delivery. See [the exact capability boundaries](docs/CAPABILITIES.md).
@@ -67,7 +67,7 @@ Use `--file /absolute/path/arguments.json` or `--file -` for private or lengthy 
 - [Observed validation results and remaining setup](docs/VALIDATION.md).
 - [Roadmap](docs/ROADMAP.md), checked against the code on the default branch.
 
-The default mode is `read-only`. `read-write` allows routine changes; `full` also allows deletion. Put `--mode` before the subcommand, or set `POME_MODE`. These gates work alongside the user's request, client controls, and macOS permissions. A dry run still needs a write-capable mode. A successful local write and readback establishes local persistence; another-device verification is needed to establish iCloud propagation.
+The default mode is `read-only`. `read-write` allows routine changes; `full` also allows deletion and sending mail. Put `--mode` before the subcommand, or set `POME_MODE`. These gates work alongside the user's request, client controls, and macOS permissions. A dry run still needs a write-capable mode. A successful local write and readback establishes local persistence; another-device verification is needed to establish iCloud propagation.
 
 ## First setup after the rename
 

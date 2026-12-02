@@ -1,4 +1,4 @@
-# Coordinating Calendar, Reminders, and Notes
+# Coordinating Calendar, Reminders, Notes, and Mail
 
 These apps have independent writes. There is no cross-app transaction or automatic rollback.
 
@@ -7,6 +7,14 @@ These apps have independent writes. There is no cross-app transaction or automat
 Fetch the event, any specifically related note, and the relevant reminder list. Turn the user's requested action items into reminders and save a summary in the chosen note/folder. Put the event or note URL into another item only when the backend returns a usable URL; an opaque internal ID is not automatically a universal link.
 
 Keep event commitments, tasks, and reference material distinct. A reminder due before a meeting does not occupy the calendar. A calendar block does not automatically complete a task. If the user requests both, create both and record the connection using supported URL/notes fields.
+
+## Draft a meeting follow-up
+
+Fetch the event with `calendar_get_event`. Copy attendee emails the payload already contains. Each attendee object has `name`, `url`, `is_current_user`, `status`, `role`, and `type`. The email is the address in a `mailto:` `url`. Pass that address to `mail_create_draft`, not the URL.
+
+If any attendee has no email, stop before creating a draft. Do not search Contacts or another app for a replacement, and do not drop that attendee to draft to the rest. Do not add attendees. Do not edit, move, or delete an event that has an organizer or attendees.
+
+Call `mail_create_draft` in `read-write`. Give that call its own `request_id`. Use a subject and a plain-text body. Omit `from` unless the user named a sender on an enabled Mail account. Do not call `mail_send_message`. The saved message stays unsent. This recipe does not use `full` mode.
 
 ## Planning a day or week
 

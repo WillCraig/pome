@@ -61,7 +61,7 @@ Then:
 "$HOME/.local/bin/pm" call mail_list_messages --json '{"mailbox_id":"MAILBOX_ID","limit":1,"include_body":false}'
 ```
 
-Use a `mailbox_id` from the mailbox list. The message page has one message at most, `include_body` was false so there is no `content`, and the messages are in Mail's order. If `scan_limited` is true, `has_more` is null. That is not the end of the mailbox.
+Use a `mailbox_id` from the mailbox list. The message page has one message at most, `include_body` was false so there is no `content`, and the messages are in Mail's order. If `scan_limited` is true, `has_more` is null and the result includes `resume_examined`. That is not the end of the mailbox. A later call can pass that `resume_examined` to continue.
 
 ```sh
 "$HOME/.local/bin/pm" call mail_get_message --json '{"message_id":"MESSAGE_ID"}'

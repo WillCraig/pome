@@ -2,8 +2,9 @@
 """Hosted-macOS live acceptance for every Pome tool.
 
 Reuses the TCC seed from scripts/ci/live_spike.py. The job is workflow_dispatch
-and a nightly staging check. It refuses to run unless GitHub Actions set ImageOS
-to a hosted macOS image, so it cannot be pointed at the self-hosted Mac.
+only. A schedule or a pull request does not start it. It refuses to run unless
+GitHub Actions set ImageOS to a hosted macOS image, so it cannot be pointed at
+the self-hosted Mac.
 
 Fixtures use the pome-ci-<run_id>- prefix and example.invalid. The journal is a
 temporary POME_STATE_DIR. Mail, when it can be configured, talks only to a
@@ -201,13 +202,11 @@ def decide_live(
     requested_ref: str,
     staging_present: bool,
     staging_has_suite: bool,
-    context_state: str | None,
-    pr_head: str,
+    _context_state: str | None,
+    _pr_head: str,
 ) -> Decision:
-    if event == "pull_request":
-        if not pr_head or not _safe_ref(pr_head):
-            return Decision(False, "", "pull_request_missing_head")
-        return Decision(True, pr_head, "temporary_pull_request_proof")
+    if event == "schedule":
+        return Decision(False, "staging", "schedule_disabled")
     if event == "workflow_dispatch":
         ref = requested_ref.strip() or "staging"
         if not _safe_ref(ref):
@@ -217,14 +216,6 @@ def decide_live(
         if ref == "staging" and not staging_has_suite:
             return Decision(False, "staging", "staging_has_no_live_suite")
         return Decision(True, ref, "workflow_dispatch")
-    if event == "schedule":
-        if not staging_present:
-            return Decision(False, "staging", "staging_missing")
-        if not staging_has_suite:
-            return Decision(False, "staging", "staging_has_no_live_suite")
-        if context_state == "success":
-            return Decision(False, "staging", "staging_head_already_green")
-        return Decision(True, "staging", "staging_head_not_green")
     return Decision(False, "staging", "event_not_a_live_trigger")
 
 
@@ -244,7 +235,7 @@ def latest_context_state(statuses: Any, context: str) -> str | None:
 
 
 def should_record_status(event: str, tested_ref: str) -> bool:
-    return event in {"schedule", "workflow_dispatch"} and tested_ref == "staging"
+    return event == "workflow_dispatch" and tested_ref == "staging"
 
 
 def mail_mutation_allowed(fixture_ready: bool, other_accounts: int) -> str:
@@ -478,7 +469,6 @@ def command_decide() -> int:
     staging_present = False
     staging_sha = ""
     suite = False
-    context_state = None
     code, commit = github_request("GET", f"/repos/{repo}/commits/staging")
     if code == 200 and isinstance(commit, dict) and isinstance(commit.get("sha"), str):
         staging_present = True
@@ -487,16 +477,13 @@ def command_decide() -> int:
             "GET", f"/repos/{repo}/contents/scripts/ci/live_acceptance.py?ref={staging_sha}"
         )
         suite = contents == 200
-        status_code, status_payload = github_request("GET", f"/repos/{repo}/commits/{staging_sha}/status")
-        if status_code == 200 and isinstance(status_payload, dict):
-            context_state = latest_context_state(status_payload.get("statuses"), STATUS_CONTEXT)
     decision = decide_live(
         event,
         os.environ.get("LIVE_REQUESTED_REF", ""),
         staging_present,
         suite,
-        context_state,
-        os.environ.get("LIVE_PR_HEAD_SHA", ""),
+        None,
+        "",
     )
     write_github_output(
         {
@@ -2214,6 +2201,31 @@ def command_probe() -> int:
         spike.append_summary(render_report(results))
 
 
+def assert_hosted_mac_gate(root: Path) -> None:
+    directory = root / ".github" / "workflows"
+    if (directory / "live-spike.yml").exists():
+        raise spike.SpikeError("the live spike workflow must stay deleted")
+    hosted_runner = spike.re.compile(r"macos-\d+|macos-latest")
+    for path in sorted(directory.glob("*.yml")):
+        text = path.read_text(encoding="utf-8")
+        labels = [line.split(":", 1)[1].strip() for line in text.splitlines() if line.strip().startswith("runs-on:")]
+        hosted = [label for label in labels if hosted_runner.search(label)]
+        if path.name == "live-acceptance.yml":
+            if spike.re.search(r"(?m)^\s*schedule\s*:", text):
+                raise spike.SpikeError("live acceptance still has a schedule")
+            if spike.re.search(r"(?m)^\s*pull_request\s*:", text):
+                raise spike.SpikeError("live acceptance still has a pull_request trigger")
+            if "workflow_dispatch:" not in text:
+                raise spike.SpikeError("live acceptance is not manual")
+            if hosted != ["macos-15"]:
+                raise spike.SpikeError(f"live acceptance hosted runners were {hosted}")
+            if any("self-hosted" in label for label in labels):
+                raise spike.SpikeError("live acceptance points at the self-hosted Mac")
+            continue
+        if hosted:
+            raise spike.SpikeError(f"{path.name} uses a GitHub-hosted macOS runner: {hosted}")
+
+
 def self_check() -> int:
     if spike.self_check() != 0:
         return 1
@@ -2222,36 +2234,32 @@ def self_check() -> int:
         raise spike.SpikeError(f"tool group counts changed: {counts}")
     if len(tool_names()) != 53 or len(set(tool_names())) != 53:
         raise spike.SpikeError("expected 53 unique tools")
-    green = decide_live("schedule", "", True, True, "success", "")
-    if green.should_run or green.reason != "staging_head_already_green":
-        raise spike.SpikeError("a green staging head would run again")
-    changed = decide_live("schedule", "", True, True, None, "")
-    if not changed.should_run or changed.ref != "staging":
-        raise spike.SpikeError("a staging head without a green status did not run")
-    failed = decide_live("schedule", "", True, True, "failure", "")
-    if not failed.should_run:
-        raise spike.SpikeError("a failed staging head would be skipped")
-    absent = decide_live("schedule", "", True, False, None, "")
-    if absent.should_run or absent.reason != "staging_has_no_live_suite":
-        raise spike.SpikeError("staging without the suite would start a Mac")
-    missing = decide_live("schedule", "", False, False, None, "")
-    if missing.should_run or missing.reason != "staging_missing":
-        raise spike.SpikeError("a missing staging branch would start a Mac")
+    for state in ("success", None, "failure"):
+        scheduled = decide_live("schedule", "", True, True, state, "")
+        if scheduled.should_run or scheduled.reason != "schedule_disabled":
+            raise spike.SpikeError("a schedule would start a hosted Mac")
+    if decide_live("schedule", "", False, False, None, "").should_run:
+        raise spike.SpikeError("a schedule with no staging branch would start a hosted Mac")
     manual = decide_live("workflow_dispatch", "", True, True, "success", "")
     if not manual.should_run or manual.reason != "workflow_dispatch":
         raise spike.SpikeError("dispatch would not run on an already green staging head")
     manual_missing = decide_live("workflow_dispatch", "staging", True, False, None, "")
     if manual_missing.should_run:
         raise spike.SpikeError("dispatch would run staging before the suite exists there")
-    proof = decide_live("pull_request", "", False, False, None, "a" * 40)
-    if not proof.should_run or proof.ref != "a" * 40:
-        raise spike.SpikeError("the temporary pull request proof path did not select the head")
+    proof = decide_live("pull_request", "", True, True, None, "a" * 40)
+    if proof.should_run or proof.reason != "event_not_a_live_trigger":
+        raise spike.SpikeError("a pull request would start a hosted Mac")
     if decide_live("push", "", True, True, None, "").should_run:
         raise spike.SpikeError("push would start the live job")
     if decide_live("workflow_dispatch", "../main", True, True, None, "").should_run:
         raise spike.SpikeError("a parent-directory ref was accepted")
-    if not should_record_status("schedule", "staging") or should_record_status("pull_request", "staging"):
-        raise spike.SpikeError("status recording was not limited to staging schedule and dispatch")
+    if (
+        not should_record_status("workflow_dispatch", "staging")
+        or should_record_status("schedule", "staging")
+        or should_record_status("pull_request", "staging")
+    ):
+        raise spike.SpikeError("status recording was not limited to a manual staging dispatch")
+    assert_hosted_mac_gate(Path(__file__).resolve().parents[2])
     if latest_context_state([{"context": "other", "state": "success"}, {"context": STATUS_CONTEXT, "state": "failure"}], STATUS_CONTEXT) != "failure":
         raise spike.SpikeError("status context was not read")
     if mail_mutation_allowed(False, 0) != "skip" or mail_mutation_allowed(True, 1) != "skip_other_accounts" or mail_mutation_allowed(True, 0) != "run":

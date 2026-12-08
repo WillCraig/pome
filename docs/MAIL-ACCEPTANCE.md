@@ -14,7 +14,7 @@ export POME_STATE_DIR="$(mktemp -d /tmp/pome-mail.XXXXXX)"
 "$HOME/.local/bin/pm" doctor
 ```
 
-3. `doctor` must exit 0 and must not show a Mail or Notes prompt. It must not print a subject or a message body. In the JSON, `mail_automation` is `not_tested`, `mail_script_present` is true, `notes_automation` is `not_tested`, `icloud_sync_verified` is false, and `tool_count` is 52.
+3. `doctor` must exit 0 and must not show a Mail or Notes prompt. It must not print a subject or a message body. In the JSON, `mail_automation` is `not_tested`, `mail_script_present` is true, `notes_automation` is `not_tested`, `icloud_sync_verified` is false, and `tool_count` is 53.
 4. `"$HOME/.local/bin/pm" tools` lists these eight names and no other `mail_*` tool: `mail_list_accounts`, `mail_list_mailboxes`, `mail_list_messages`, `mail_get_message`, `mail_move_message`, `mail_create_draft`, `mail_send_message`, `mail_delete_message`.
 
 ## Mode gates, still with no Mail prompt
@@ -61,7 +61,7 @@ Then:
 "$HOME/.local/bin/pm" call mail_list_messages --json '{"mailbox_id":"MAILBOX_ID","limit":1,"include_body":false}'
 ```
 
-Use a `mailbox_id` from the mailbox list. The message page has one message at most, `include_body` was false so there is no `content`, and the messages are in Mail's order. If `scan_limited` is true, `has_more` is null. That is not the end of the mailbox.
+Use a `mailbox_id` from the mailbox list. The message page has one message at most, `include_body` was false so there is no `content`, and the messages are in Mail's order. If `scan_limited` is true, `has_more` is null and the result includes `resume_examined`. That is not the end of the mailbox. A later call can pass that `resume_examined` to continue.
 
 ```sh
 "$HOME/.local/bin/pm" call mail_get_message --json '{"message_id":"MESSAGE_ID"}'

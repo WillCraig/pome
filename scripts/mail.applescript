@@ -142,8 +142,10 @@ on listMessages(requestData)
     set includeBody to my optionalBoolean(requestData, "include_body", false)
     set limitValue to my optionalInteger(requestData, "limit", 25)
     set offsetValue to my optionalInteger(requestData, "offset", 0)
+    set resumeValue to my optionalInteger(requestData, "resume_examined", 0)
     if limitValue < 1 or limitValue > 100 then my failWith("INVALID_ARGUMENT", "limit must be an integer from 1 to 100.")
     if offsetValue < 0 or offsetValue > 100000 then my failWith("INVALID_ARGUMENT", "offset must be an integer from 0 to 100000.")
+    if resumeValue < 0 or resumeValue > 100000000 then my failWith("INVALID_ARGUMENT", "resume_examined must be an integer from 0 to 100000000.")
     if queryText is not missing value and (length of queryText) > 200 then my failWith("INVALID_ARGUMENT", "query must be at most 200 characters.")
     tell application "Mail" to set messageRefs to messages of mailboxRef
     set outputData to NSMutableArray's array()
@@ -152,27 +154,34 @@ on listMessages(requestData)
     set hasMore to false
     set scanLimited to false
     set finished to true
+    set skipped to 0
+    -- Skip resume_examined messages, then apply maxMessagesExamined. Keep this
+    -- walk aligned with scanMailMessages in MailAdapter.swift.
     repeat with messageRef in messageRefs
-        if examined is greater than or equal to maxMessagesExamined then
-            set scanLimited to true
-            set finished to false
-            exit repeat
-        end if
-        set examined to examined + 1
-        tell application "Mail"
-            set subjectText to subject of messageRef
-            set senderText to sender of messageRef
-            set isRead to read status of messageRef
-        end tell
-        if my messageMatches(subjectText, senderText, isRead, queryText, unreadOnly) then
-            set matched to matched + 1
-            if matched > offsetValue then
-                if (outputData's |count|()) as integer < limitValue then
-                    outputData's addObject:(my messageSummary(messageRef, accountName, pathNames, mailboxID, includeBody))
-                else
-                    set hasMore to true
-                    set finished to false
-                    exit repeat
+        if skipped < resumeValue then
+            set skipped to skipped + 1
+        else
+            if examined is greater than or equal to maxMessagesExamined then
+                set scanLimited to true
+                set finished to false
+                exit repeat
+            end if
+            set examined to examined + 1
+            tell application "Mail"
+                set subjectText to subject of messageRef
+                set senderText to sender of messageRef
+                set isRead to read status of messageRef
+            end tell
+            if my messageMatches(subjectText, senderText, isRead, queryText, unreadOnly) then
+                set matched to matched + 1
+                if matched > offsetValue then
+                    if (outputData's |count|()) as integer < limitValue then
+                        outputData's addObject:(my messageSummary(messageRef, accountName, pathNames, mailboxID, includeBody))
+                    else
+                        set hasMore to true
+                        set finished to false
+                        exit repeat
+                    end if
                 end if
             end if
         end if
@@ -184,6 +193,7 @@ on listMessages(requestData)
     resultData's setObject:limitValue forKey:"limit"
     resultData's setObject:scanLimited forKey:"scan_limited"
     resultData's setObject:examined forKey:"examined"
+    if scanLimited then resultData's setObject:(resumeValue + examined) forKey:"resume_examined"
     resultData's setObject:"mailbox_order" forKey:"sort"
     if finished then
         resultData's setObject:matched forKey:"match_count"

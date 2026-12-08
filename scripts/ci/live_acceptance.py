@@ -78,6 +78,7 @@ TOOLS: dict[str, list[str]] = {
     ],
     "contacts": [
         "contacts_list_groups",
+        "contacts_list_containers",
         "contacts_list_contacts",
         "contacts_get_contact",
         "contacts_create_contact",
@@ -1241,6 +1242,26 @@ def run_contacts(pome: spike.Pome, ledger: RunLedger) -> list[ToolResult]:
         ToolResult(group, "contacts_list_groups", "fail" if detail or not isinstance(group_rows, list) else "pass", detail or f"count={len(group_rows) if isinstance(group_rows, list) else -1}")
     )
 
+    containers, containers_result = pome.call("contacts_list_containers", {}, None, EVENT_TIMEOUT, "contacts-containers")
+    detail = failure_detail(containers, containers_result)
+    container_rows = containers.get("containers") if isinstance(containers, dict) else None
+    containers_ok = (
+        isinstance(container_rows, list)
+        and len(container_rows) > 0
+        and all(
+            isinstance(item, dict)
+            and isinstance(item.get("container_id"), str)
+            and item.get("container_id")
+            and isinstance(item.get("name"), str)
+            and isinstance(item.get("type"), str)
+            and item.get("type")
+            for item in container_rows
+        )
+    )
+    results.append(
+        ToolResult(group, "contacts_list_containers", "fail" if detail or not containers_ok else "pass", detail or f"count={len(container_rows) if isinstance(container_rows, list) else -1}")
+    )
+
     if gate_error:
         results.append(ToolResult(group, "contacts_create_contact", "fail", "mode_gate_" + gate_error))
         skip_rest(results, group, ["contacts_list_contacts", "contacts_get_contact", "contacts_update_contact", "contacts_delete_contact"], "not_reached")
@@ -1439,14 +1460,14 @@ def run_setup(pome: spike.Pome, health: Any, doctor_result: spike.CommandResult)
         problems.append("icloud_sync_verified")
     elif not spike.state_matches(health, pome.state_dir):
         problems.append("state_directory")
-    elif health.get("tool_count") != 52:
+    elif health.get("tool_count") != 53:
         problems.append(f"tool_count={health.get('tool_count')}")
     elif health.get("mail_automation") != "not_tested" or health.get("notes_automation") != "not_tested":
         problems.append("automation_was_tested_by_doctor")
     elif health.get("mail_script_present") is not True or health.get("notes_script_present") is not True:
         problems.append("script_missing")
     direct, direct_result = pome.call("pome_health", {}, None, SETUP_TIMEOUT, "pome-health")
-    if direct_result.timed_out or not spike.payload_ok(direct) or direct.get("tool_count") != 52:
+    if direct_result.timed_out or not spike.payload_ok(direct) or direct.get("tool_count") != 53:
         problems.append("direct_call")
     health_row = ToolResult("setup", "pome_health", "fail" if problems else "pass", ",".join(problems) or spike.permission_detail(health))
 
@@ -2136,7 +2157,7 @@ def command_probe() -> int:
             extra = sorted(set(names) - set(expected))
             results.append(ToolResult("runner", "catalog", "fail", f"missing={','.join(missing)} extra={','.join(extra)}"))
         else:
-            results.append(ToolResult("runner", "catalog", "pass", "count=52"))
+            results.append(ToolResult("runner", "catalog", "pass", "count=53"))
         results.extend(run_setup(pome, health, health_result))
         results.extend(run_calendar(pome, ledger))
         results.extend(run_reminders(pome, ledger))
@@ -2209,10 +2230,10 @@ def self_check() -> int:
     if spike.self_check() != 0:
         return 1
     counts = {group: len(names) for group, names in TOOLS.items()}
-    if counts != {"calendar": 11, "reminders": 10, "notes": 13, "contacts": 6, "maps": 2, "setup": 2, "mail": 8}:
+    if counts != {"calendar": 11, "reminders": 10, "notes": 13, "contacts": 7, "maps": 2, "setup": 2, "mail": 8}:
         raise spike.SpikeError(f"tool group counts changed: {counts}")
-    if len(tool_names()) != 52 or len(set(tool_names())) != 52:
-        raise spike.SpikeError("expected 52 unique tools")
+    if len(tool_names()) != 53 or len(set(tool_names())) != 53:
+        raise spike.SpikeError("expected 53 unique tools")
     for state in ("success", None, "failure"):
         scheduled = decide_live("schedule", "", True, True, state, "")
         if scheduled.should_run or scheduled.reason != "schedule_disabled":

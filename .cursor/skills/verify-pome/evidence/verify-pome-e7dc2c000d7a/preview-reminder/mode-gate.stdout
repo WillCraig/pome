@@ -1,7 +1,0 @@
-{
-  "error": {
-    "code": "read_only",
-    "message": "Routine changes require POME_MODE=read-write or --mode read-write."
-  },
-  "ok": false
-}

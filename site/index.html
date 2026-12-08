@@ -18,7 +18,7 @@
     })();
   </script>
   <title>Pome: local tools for Calendar, Reminders, and Notes</title>
-  <meta name="description" content="Pome 0.2.0 is a macOS command, a local MCP server, and an agent skill. It gives agents 52 structured tools for Apple Calendar, Reminders, Notes, Contacts, Maps, and Mail on the Mac you already use.">
+  <meta name="description" content="Pome 0.3.0 is a macOS command, a local MCP server, and an agent skill. It gives agents 53 structured tools for Apple Calendar, Reminders, Notes, Contacts, Maps, and Mail on the Mac you already use.">
   <meta name="theme-color" content="#f6f0e6" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#16110f" media="(prefers-color-scheme: dark)">
   <link rel="canonical" href="https://willcraig.github.io/pome/">
@@ -46,12 +46,12 @@
       "@context": "https://schema.org",
       "@type": "SoftwareApplication",
       "name": "Pome",
-      "softwareVersion": "0.2.0",
+      "softwareVersion": "0.3.0",
       "applicationCategory": "DeveloperApplication",
       "operatingSystem": "macOS 14 or later",
       "description": "Local tools so agents can use Calendar, Reminders, and Notes on your Mac.",
       "featureList": [
-        "52 structured tools",
+        "53 structured tools",
         "pm JSON command",
         "local stdio MCP server named pome",
         "pome agent skill",
@@ -85,10 +85,10 @@
       <section class="hero" aria-labelledby="pome-title">
         <img class="watermark" src="brand/mark.svg" alt="" width="480" height="576">
         <div class="hero-copy">
-          <p class="eyebrow">Version 0.2.0 · macOS 14+</p>
+          <p class="eyebrow">Version 0.3.0 · macOS 14+</p>
           <h1 id="pome-title">Pome</h1>
           <p class="tagline">Local tools so agents can use Calendar, Reminders, and Notes on your Mac.</p>
-          <p class="lede">One command, <code>pm</code>, talks to the Apple apps already signed in on this Mac. It exposes 52 structured tools, a local stdio MCP server named <code>pome</code>, and a <code>pome</code> skill. No model API, no Apple ID password, and no listening network port.</p>
+          <p class="lede">One command, <code>pm</code>, talks to the Apple apps already signed in on this Mac. It exposes 53 structured tools, a local stdio MCP server named <code>pome</code>, and a <code>pome</code> skill. No model API, no Apple ID password, and no listening network port.</p>
           <div class="actions">
             <a class="button" href="#install">Install on this Mac</a>
             <a class="button button-quiet" href="https://github.com/WillCraig/pome">Source repository</a>
@@ -106,9 +106,9 @@
               <pre class="demo" id="demo"><code><span class="cmd">$ pm doctor</span>
 <span class="note">selected fields from the health object</span>
 <span class="key">ok</span>                     <span class="bool">true</span>
-<span class="key">version</span>                <span class="str">0.2.0</span>
+<span class="key">version</span>                <span class="str">0.3.0</span>
 <span class="key">mode</span>                   <span class="str">read-only</span>
-<span class="key">tool_count</span>             <span class="bool">52</span>
+<span class="key">tool_count</span>             <span class="bool">53</span>
 <span class="key">mail_automation</span>       <span class="str">not_tested</span>
 <span class="key">platform</span>               <span class="str">Darwin</span>
 <span class="key">icloud_sync_verified</span>   <span class="bool">false</span>
@@ -152,8 +152,8 @@
           <span>The default mode browses. Ordinary changes need read-write. Deletes and sending mail need full.</span>
         </li>
         <li>
-          <strong>52 tools</strong>
-          <span>11 Calendar, 10 Reminders, 13 Notes, 2 Maps, 6 Contacts, 8 Mail, and 2 setup tools. Schemas come from <code>pm tools</code>.</span>
+          <strong>53 tools</strong>
+          <span>11 Calendar, 10 Reminders, 13 Notes, 2 Maps, 7 Contacts, 8 Mail, and 2 setup tools. Schemas come from <code>pm tools</code>.</span>
         </li>
         <li>
           <strong>Local is local</strong>
@@ -164,7 +164,7 @@
       <section class="section reveal" id="apps" aria-labelledby="apps-title">
         <p class="kicker">Shipped</p>
         <h2 id="apps-title">Six Apple apps, one catalog</h2>
-        <p class="section-lead">Pome 0.2.0 uses the accounts already signed in to macOS. It does not sign in, subscribe calendars, or administer iCloud sharing. Apple performs its normal sync.</p>
+        <p class="section-lead">Pome 0.3.0 uses the accounts already signed in to macOS. It does not sign in, subscribe calendars, or administer iCloud sharing. Apple performs its normal sync.</p>
         <div class="cards">
           <article class="card">
             <p class="kicker">11 tools · EventKit</p>
@@ -217,15 +217,16 @@
             <p class="boundary"><strong>Boundary.</strong> No turn-by-turn navigation session. No saved favorites or guides. Pome does not read this Mac's location or significant-location history.</p>
           </article>
           <article class="card">
-            <p class="kicker">6 tools · Contacts framework</p>
+            <p class="kicker">7 tools · Contacts framework</p>
             <h3>Contacts</h3>
             <p class="mechanism">The Contacts app on this Mac. Pages are capped at 100 contacts per call.</p>
             <ul>
               <li>List and search contacts in one bounded page. Page with <code>limit</code> and <code>offset</code>.</li>
               <li>Read one contact by exact ID. Discover group IDs for filtering.</li>
+              <li>List containers, then create in the default container or in the one named by <code>container_id</code>.</li>
               <li>Create, patch, and delete contacts. Deletes need <code>full</code> mode.</li>
             </ul>
-            <p class="boundary"><strong>Boundary.</strong> Contact notes and photos are not read or written. Groups are a filter only: no group-membership writes. New contacts go to the default Contacts account.</p>
+            <p class="boundary"><strong>Boundary.</strong> Contact notes and photos are not read or written. Groups are a filter only: no group-membership writes. A missing container id does not save the contact.</p>
           </article>
           <article class="card">
             <p class="kicker">8 tools · AppleScript</p>
@@ -378,7 +379,7 @@
           </li>
           <li>
             <span class="state">Shipped</span>
-            <p>Mode gates, the retry journal, Calendar, Reminders, and Contacts permission setup, and the generated 52-tool reference. Sending mail and moving a message to Trash need <code>full</code>.</p>
+            <p>Mode gates, the retry journal, Calendar, Reminders, and Contacts permission setup, and the generated 53-tool reference. Sending mail and moving a message to Trash need <code>full</code>.</p>
           </li>
           <li>
             <span class="state state-next">Next</span>
@@ -395,7 +396,7 @@
         <img src="brand/mark.svg" alt="" width="34" height="41">
         <div>
           <strong>Pome</strong>
-          <p class="footer-meta">Version 0.2.0 · <code>local.pome.cli</code></p>
+          <p class="footer-meta">Version 0.3.0 · <code>local.pome.cli</code></p>
         </div>
       </div>
       <p class="footer-meta">Local tools so agents can use Calendar, Reminders, and Notes on your Mac.<br>

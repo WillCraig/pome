@@ -8,8 +8,10 @@ The Pome Swift package exposes Apple Calendar, Reminders, Notes, Contacts, Maps,
 - `Sources/AppleBridge/`: EventKit operations and native self-tests.
 - `Sources/NotesBridge/`: Notes validation and embedded AppleScript; keep `NotesScript.swift` synchronized with `scripts/notes.applescript`.
 - `Sources/MailBridge/`: Mail validation and embedded AppleScript; keep `MailScript.swift` synchronized with `scripts/mail.applescript`. Tests must not send mail.
+- `Sources/ContactsBridge/`: Contacts framework operations.
+- `Sources/MapsBridge/`: MapKit place lookup and directions.
 - `Sources/pm/`: executable entry point and production backend.
-- `tests/PomeCoreTests/` and `tests/NotesBridgeTests/`: XCTest suites; preserve tracked directory casing.
+- `tests/PomeCoreTests/`, `tests/NotesBridgeTests/`, `tests/MapsBridgeTests/`, `tests/ContactsBridgeTests/`, and `tests/MailBridgeTests/`: XCTest suites; preserve tracked directory casing.
 - `native/Info.plist`: embedded identity `local.pome.cli` and privacy descriptions. `skills/pome/` (launcher `scripts/pm`), `docs/`, and `examples/` contain agent instructions, documentation, and schemas.
 
 ## Build, Test, and Development Commands

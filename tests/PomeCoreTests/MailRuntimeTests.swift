@@ -46,6 +46,8 @@ final class MailRuntimeTests: XCTestCase {
         let samples: [(String, [String: JSONValue])] = [
             ("mail_list_messages", ["limit": .int(1)]),
             ("mail_list_messages", ["mailbox_id": .string("box"), "limit": .int(101)]),
+            ("mail_list_messages", ["mailbox_id": .string("box"), "resume_examined": .int(-1)]),
+            ("mail_list_messages", ["mailbox_id": .string("box"), "resume_examined": .int(100_000_001)]),
             ("mail_get_message", [:]),
             ("mail_get_message", ["message_id": .string(" ")]),
             ("mail_create_draft", [:]),
@@ -61,6 +63,13 @@ final class MailRuntimeTests: XCTestCase {
             XCTAssertEqual(runtime.call(name: name, arguments: arguments)["error"]?["code"], .string("invalid_argument"), name)
         }
         XCTAssertTrue(calls.isEmpty)
+    }
+
+    func testResumeExaminedReachesTheMailBackend() throws {
+        let runtime = try makeRuntime(mode: "read-only") { _, _, _ in .object(["ok": .bool(true)]) }
+        let arguments: [String: JSONValue] = ["mailbox_id": .string("box"), "resume_examined": .int(2000)]
+        XCTAssertEqual(runtime.call(name: "mail_list_messages", arguments: arguments)["ok"], .bool(true))
+        XCTAssertEqual(calls.first?.2["resume_examined"], .int(2000))
     }
 
     func testMailDryRunAndRequestIDReplayDoNotRepeatTheDraft() throws {
@@ -93,7 +102,7 @@ final class MailRuntimeTests: XCTestCase {
             return .object(["ok": .bool(true), "permissions": .object([:])])
         }
         let health = runtime.call(name: "pome_health", arguments: [:])
-        XCTAssertEqual(health["tool_count"], .int(52))
+        XCTAssertEqual(health["tool_count"], .int(53))
         XCTAssertEqual(health["mail_script_present"], .bool(true))
         XCTAssertEqual(health["mail_automation"], .string("not_tested"))
         guard case .array(let limitations) = health["limitations"] else {

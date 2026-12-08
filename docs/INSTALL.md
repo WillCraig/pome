@@ -1,8 +1,8 @@
 # Install from a clean checkout
 
-Pome builds on the Mac that will run it. The installed command is `"$HOME/.local/bin/pm"`. After installation it does not need this repository, Python, or a second helper. Building does not read Calendar, Reminders, Notes, Contacts, or Mail, and it does not raise a permission prompt.
+Pome builds on the Mac that will run it. The installed command is `"$HOME/.local/bin/pm"`. After installation it does not need this repository, Python, or a second helper. Building does not read app contents in Calendar, Reminders, Notes, Contacts, Maps, or Mail, and it does not raise a permission prompt.
 
-This path is for the Mac where you run the commands below. Copying the finished binary to a different Mac is outside this setup. Signing choices for that kind of distribution are in [SIGNING.md](SIGNING.md). Making the GitHub repository public is a separate owner step; these files do not do it.
+This path is for the Mac where you run the commands below. Copying the finished binary to a different Mac is outside this setup. Signing choices for that kind of distribution are in [SIGNING.md](SIGNING.md).
 
 ## What you need
 
@@ -54,7 +54,7 @@ The destination must be an absolute path ending in `/pome`. See [SETUP.md](SETUP
 
 ## After the binary is installed
 
-`doctor` reports setup and permission status. It does not prompt and does not read app contents. A successful build does not grant Calendar, Reminders, or Notes Automation.
+`doctor` reports setup and permission status. It does not prompt and does not read app contents. A successful build does not grant Calendar, Reminders, Contacts, Notes Automation, or Mail Automation access. Maps needs no location permission.
 
 When you are ready for a prompt, on this Mac:
 
@@ -63,12 +63,12 @@ When you are ready for a prompt, on this Mac:
 "$HOME/.local/bin/pm" doctor
 ```
 
-`--domain` is `calendar`, `reminders`, or `all`. `all` is Calendar and Reminders. Notes uses Automation permission on the first real Notes command, not `request-access`. Installation does not click those prompts.
+`--domain` is `calendar`, `reminders`, `contacts`, or `all`. `all` is Calendar and Reminders only; request Contacts separately with `--domain contacts`. Notes and Mail use Automation permission on the first real Notes or Mail command, not `request-access`. Maps does not use `request-access`. Installation does not click those prompts. Full steps are in [SETUP.md](SETUP.md).
 
-Replacing `"$HOME/.local/bin/pm"` can change the identity macOS uses for Calendar and Reminders permission. Run `doctor` again after a rebuild. Grants for an older binary are not assumed.
+Replacing `"$HOME/.local/bin/pm"` can change the identity macOS uses for Calendar, Reminders, and Contacts permission. Run `doctor` again after a rebuild. Grants for an older binary are not assumed.
 
 ## What a clean checkout does not include
 
 - A Developer ID signature, a hardened runtime, or a notarization ticket. [SIGNING.md](SIGNING.md) is the note for those options.
 - A GitHub Release binary. Build from source on the Mac that will run `pm`.
-- Permission to read your calendars. `request-access` is a separate, explicit step.
+- Permission to read your calendars, reminders, or contacts, or to script Notes or Mail. `request-access` and the first Notes or Mail command are separate, explicit steps; see [SETUP.md](SETUP.md).

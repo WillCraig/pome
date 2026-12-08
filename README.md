@@ -13,6 +13,20 @@ Local tools so agents can use Calendar, Reminders, and Notes on your Mac. The sa
 | Status | In development, version 0.3.0. No GitHub Release and no notarized download; it is built on the Mac that runs it |
 | Tools | 53 structured tools: 11 Calendar, 10 Reminders, 13 Notes, 7 Contacts, 2 Maps, 8 Mail, 2 setup |
 
+## Try it with Grok
+
+Build once, register Pome as a local MCP server that starts read-only, and ask Grok Build to use it:
+
+```sh
+./scripts/build.sh
+grok mcp add pome -- "$HOME/.local/bin/pm" --mode read-only serve
+grok mcp doctor pome --json
+```
+
+> Use pome. Read today's events in my selected calendars and my open reminders due today or overdue. Give me a short plan and flag conflicts. Do not change anything.
+
+Nothing changes unless you start the server with `--mode read-write` or `--mode full`. [docs/GROK.md](docs/GROK.md) covers Grok Build, Grok Bot, and cloud-only clients, including what each can and cannot reach.
+
 It uses EventKit for Calendar and Reminders, AppleScript for Notes and Mail, the Contacts framework, and MapKit for places and directions, against the accounts already signed in to macOS. It ships as one command, `pm`, a local stdio MCP server named `pome`, and a `pome` skill, and it makes no model API calls, stores no Apple password, and opens no listening network port. Apple performs its normal iCloud sync.
 
 ## Features
@@ -208,6 +222,7 @@ The hosted macOS live suite in `.github/workflows/live-acceptance.yml` is manual
 
 - [Privacy and data handling](docs/PRIVACY.md) — what leaves the Mac, permission layers, and the retry journal on disk.
 - [Capability boundaries](docs/CAPABILITIES.md) — the exact list of what is not exposed.
+- [Security policy](SECURITY.md) — how to report a vulnerability privately.
 - [Setup, permissions, and MCP clients](docs/SETUP.md) — every prompt, and how to register a client.
 - [Signing and notarization](docs/SIGNING.md) — why the binary is ad-hoc signed today.
 - [Workflow examples](docs/WORKFLOWS.md) and [skill instructions](skills/pome/SKILL.md) — prompts an agent can carry out.

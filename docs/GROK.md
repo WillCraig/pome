@@ -1,5 +1,28 @@
 # Use with Grok on a Mac
 
+Pome gives Grok local, structured access to Calendar, Reminders, Notes, Contacts, Maps, and Mail on a Mac. It is one binary, `pm`, that works against the Apple accounts already signed in to macOS. Grok Build starts it as a local MCP server, and a skill tells Grok Build or Grok Bot how to use it.
+
+## The short path
+
+```sh
+./scripts/build.sh
+grok mcp add pome -- "$HOME/.local/bin/pm" --mode read-only serve
+grok mcp doctor pome --json
+```
+
+Then ask Grok something that stays read-only, for example a daily review from [WORKFLOWS.md](WORKFLOWS.md):
+
+> Read today's events in my selected calendars and my open reminders due today or overdue. Use my timezone. Give me a short plan and flag conflicts. Do not change anything.
+
+## Why it is safe to hand to an agent
+
+- The server starts in `read-only` mode. `read-write` and `full` are an explicit choice you make when you register it.
+- An optional `scope.json` limits which calendars, reminder lists, note folders, and mailboxes a call may touch.
+- Every mutation has a `dry_run`, and a retry journal keeps an identical retry from writing twice.
+- No model API calls, no Apple password, no listening network port. See [PRIVACY.md](PRIVACY.md).
+
+The rest of this page is the detail: Grok Build versus Grok Bot, what each can reach, and what a cloud-only client cannot.
+
 Grok Build and Grok Bot are different. Grok Build here can start a local process on this Mac. Grok Bot normally works on its cloud computer and can run this command only when that chat is allowed to execute on this Mac. The same binary and skill text do not make a cloud computer able to see EventKit, Contacts, Notes, or Mail on this Mac.
 
 Grok Build documents local stdio MCP and skill directories, including `~/.grok/skills/`. [Official MCP guide](https://docs.x.ai/build/features/mcp-servers), [official skills guide](https://docs.x.ai/build/features/skills-plugins-marketplaces)

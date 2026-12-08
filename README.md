@@ -10,7 +10,7 @@ Local tools so agents can use Calendar, Reminders, and Notes on your Mac. The sa
 | --- | --- |
 | Platform | macOS 14 or newer; one ad-hoc-signed binary, no GUI, no Python |
 | Install | Build from a checkout with `./scripts/build.sh` (installs `"$HOME/.local/bin/pm"`) |
-| Status | In development, version 0.3.0. No GitHub Release and no notarized download; it is built on the Mac that runs it |
+| Status | In development. The version is derived from git on every build (see `VERSION` and `AGENTS.md`). No GitHub Release and no notarized download; it is built on the Mac that runs it |
 | Tools | 53 structured tools: 11 Calendar, 10 Reminders, 13 Notes, 7 Contacts, 2 Maps, 8 Mail, 2 setup |
 
 ## Try it with Grok

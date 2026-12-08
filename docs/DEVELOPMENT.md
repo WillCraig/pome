@@ -1,6 +1,6 @@
 # Development and validation
 
-The SwiftPM package is `Pome`; its executable product is `pm` and current release is 0.3.0. The MCP server and agent skill use the name `pome`.
+The SwiftPM package is `Pome`; its executable product is `pm` and its version is computed from git at build time (see `VERSION` and `AGENTS.md`). The MCP server and agent skill use the name `pome`.
 
 ## Layout
 

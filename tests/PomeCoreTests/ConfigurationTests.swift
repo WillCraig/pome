@@ -53,7 +53,7 @@ final class ConfigurationTests: XCTestCase {
         let runtime = try Runtime(mode: nil, stateDirectory: nil, backend: ConfigurationBackend(), environment: [:], homeDirectory: directory)
         let health = runtime.call(name: "pome_health", arguments: [:])
         XCTAssertEqual(health["mode"], .string("read-only"))
-        XCTAssertEqual(health["version"], .string("0.3.0"))
+        XCTAssertEqual(health["version"], .string(pomeVersion))
         XCTAssertEqual(health["state_directory"], .string(directory.appendingPathComponent("Library/Application Support/pome").path))
         XCTAssertFalse(FileManager.default.fileExists(atPath: directory.path))
     }

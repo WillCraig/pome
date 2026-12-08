@@ -21,6 +21,10 @@ struct PomeMain {
 struct PomeCLI {
     func run() -> Int32 {
         var arguments = Array(CommandLine.arguments.dropFirst())
+        if arguments == ["--version"] {
+            FileHandle.standardOutput.write(Data("pm \(pomeVersion)\n".utf8))
+            return 0
+        }
         var mode: String?
         if arguments.first == "--mode" {
             guard arguments.count >= 2 else { return usage() }
@@ -175,6 +179,7 @@ struct PomeCLI {
     private func usage() -> Int32 {
         let message = """
         usage: pm [--mode read-only|read-write|full] <command>
+        usage: pm --version
 
           doctor
           tools

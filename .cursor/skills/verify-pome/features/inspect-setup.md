@@ -29,7 +29,7 @@ Preconditions:
 ## Gotchas
 
 - `pm doctor` does not request permission and does not list events, reminders, or notes. A green doctor does not mean a later Notes or Calendar command will succeed.
-- `version_matches_checkout=no` means this binary is not the `0.3.0` string in this checkout. Still require `worth_driving=yes`, and only call tools whose names appear in `tools.names.txt`.
+- `version_matches_checkout=no` means this binary does not report the git-derived version for this checkout. Still require `worth_driving=yes`, and only call tools whose names appear in `tools.names.txt`.
 - `./scripts/build.sh` replaces `$HOME/.local/bin/pm`. Skip it when an authorized binary is already installed.
 - MCP `tools/list` before initialize returns a JSON-RPC error telling the client to initialize. That is not a catalog.
 - The server reads one JSON object per line and exits at stdin EOF. Leave it running only for the length of that pipe.

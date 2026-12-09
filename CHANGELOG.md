@@ -1,6 +1,6 @@
 # Changelog
 
-Pome's version is the `CFBundleShortVersionString` in `native/Info.plist`. The running binary reports the same string from `pm doctor`. This file records that version. It is not a GitHub Release, and nothing here was notarized.
+Pome's version is computed from git history at build time (`VERSION` plus `scripts/version.ts`) and stamped into the running binary, `pm doctor`, the MCP server info, and `CFBundleShortVersionString` in `native/Info.plist`. This file records version-relevant changes; PATCH is never typed here. It is not a GitHub Release, and nothing here was notarized.
 
 ## Unreleased
 

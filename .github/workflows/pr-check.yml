@@ -2,10 +2,11 @@ name: Pull request checks
 
 # Cheap checks for pull requests into staging and main. The Swift package
 # imports EventKit, MapKit, Contacts, and AppKit, so it cannot build on Linux.
-# This workflow runs the Python harness self-check only. It does not start a
-# GitHub-hosted macOS runner and it does not use the self-hosted Mac. Run
-# `swift test` and `swift run pm --self-test` locally. Live acceptance stays
-# on live-acceptance.yml and is not a pull request check.
+# This workflow runs the Python harness self-check and the git-derived
+# version check only. It does not start a GitHub-hosted macOS runner and it
+# does not use the self-hosted Mac. Run `swift test` and
+# `swift run pm --self-test` locally. Live acceptance stays on
+# live-acceptance.yml and is not a pull request check.
 on:
   pull_request:
     branches: [staging, main]
@@ -25,8 +26,33 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
 
       - name: Check the harness
         run: |
           python3 scripts/ci/live_spike.py self-check
           python3 scripts/ci/live_acceptance.py self-check
+
+      # The version check needs full history: a shallow clone gives the
+      # wrong first-parent count. Ubuntu cannot build Swift, so the
+      # built-product agreement is proven locally and on the hosted
+      # macOS live build, not here.
+      - name: Generate version
+        run: bun scripts/version.ts --write-swift --write-plist
+
+      - name: Version tests
+        run: bun test scripts/version.test.ts
+
+      - name: Check version
+        env:
+          GITHUB_EVENT_NAME: ${{ github.event_name }}
+          PR_LABELS: ${{ toJson(github.event.pull_request.labels.*.name) }}
+          PR_BODY: ${{ github.event.pull_request.body || '' }}
+          BASE_REF: ${{ github.event.pull_request.base.ref && format('origin/{0}', github.event.pull_request.base.ref) || 'origin/main' }}
+        run: bun scripts/version.ts --check

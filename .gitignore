@@ -10,3 +10,5 @@ live-spike-logs/
 
 # Local verify-pome runs record this Mac user name and app ids; keep them out of the repo
 .cursor/skills/verify-pome/evidence/
+
+build/

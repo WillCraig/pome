@@ -23,6 +23,21 @@ if ! command -v swift >/dev/null 2>&1; then
   print -u2 'Swift 6 command-line tools are required. Install them with: xcode-select --install'
   exit 1
 fi
+# Stamp the git-derived version into the generated Swift file and the
+# embedded Info.plist. A fresh clone still compiles without this step:
+# both tracked files hold obviously fake fallbacks that no release
+# reports. Shallow clones and source zips have no usable history, so
+# stamping is skipped (with a warning) instead of shipping a version
+# computed from a wrong count. CI always uses full history.
+if [[ -d .git ]] && command -v bun >/dev/null 2>&1; then
+  if [[ "$(git rev-parse --is-shallow-repository 2>/dev/null)" == "true" ]]; then
+    print -u2 'Warning: shallow clone; skipping the version stamp. This build reports the 0.0.0-unstamped placeholder.'
+  else
+    bun scripts/version.ts --write-swift --write-plist >/dev/null
+  fi
+elif [[ -d .git ]]; then
+  print -u2 'Warning: bun is not on PATH; skipping the version stamp. This build reports the 0.0.0-unstamped placeholder.'
+fi
 swift build -c release
 task_bin_path="$(swift build -c release --show-bin-path)"
 binary="$task_bin_path/pm"

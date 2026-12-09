@@ -1,6 +1,6 @@
 import Foundation
 
-public let pomeVersion = "0.3.0"
+public let pomeVersion = PomeGeneratedVersion.version
 
 public struct ToolError: Error, Sendable, Equatable {
     public let code: String

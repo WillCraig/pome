@@ -1,0 +1,8 @@
+# MAJOR.MINOR line, baseline commit, and starting PATCH.
+# See AGENTS.md "Versioning (hard rule)". PATCH is computed from git,
+# never typed here. This file changes only on a deliberate MINOR or
+# MAJOR bump. With no release tag, the baseline is the root commit
+# with starting PATCH 1, so the root commit is 0.3.1.
+MAJOR_MINOR=0.3
+BASELINE=4a6eab6f60b7554397ee3ed24c2cdfdec66cf8dc
+STARTING_PATCH=1

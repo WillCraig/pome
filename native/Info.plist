@@ -5,8 +5,9 @@
     <key>CFBundleIdentifier</key><string>local.pome.cli</string>
     <key>CFBundleName</key><string>Pome</string>
     <key>CFBundleExecutable</key><string>pm</string>
-    <key>CFBundleVersion</key><string>4</string>
-    <key>CFBundleShortVersionString</key><string>0.3.0</string>
+    <!-- Stamped by scripts/version.ts --write-plist; do not edit by hand. Fake fallbacks so a fresh clone still links. -->
+    <key>CFBundleVersion</key><string>0</string>
+    <key>CFBundleShortVersionString</key><string>0.0.0</string>
     <key>LSMinimumSystemVersion</key><string>14.0</string>
     <key>NSCalendarsFullAccessUsageDescription</key>
     <string>Let Pome read and manage the calendars you authorize on this Mac.</string>

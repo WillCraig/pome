@@ -7,7 +7,7 @@ description: Drive the Pome pm CLI (and its stdio MCP server) on this Mac the wa
 
 Pome is a macOS command, `pm`, plus a local stdio MCP server. A user types `pm` in a terminal. This skill builds or selects that binary, runs one verification at a time, and stores proof the cleanup step does not delete.
 
-The checkout version string is `0.3.0` (`Sources/PomeCore/ToolError.swift`). The default-branch catalog covers Calendar, Reminders, Notes, Contacts, Maps, and Mail. `maps_search_places` and `maps_directions` are driven only when `pm tools` lists them. This harness does not drive Mail and does not send or delete mail.
+The checkout version is derived from git at build time (`VERSION` in the checkout root, computed by `scripts/version.ts`; `pm doctor` reports the stamped value). The default-branch catalog covers Calendar, Reminders, Notes, Contacts, Maps, and Mail. `maps_search_places` and `maps_directions` are driven only when `pm tools` lists them. This harness does not drive Mail and does not send or delete mail.
 
 ## Launch
 
@@ -68,7 +68,7 @@ The helper runs `pm doctor` and `pm tools` with `POME_MODE` unset and `POME_STAT
 - `codesign` reports `Identifier=local.pome.cli`
 - `permission_status.ok` is true
 
-`version_matches_checkout=yes` only when `version` is `0.3.0`. A preinstalled binary may report another version. Record it. Drive a feature only when its tool name is in `doctor/tools.names.txt`. Mail tools may be listed. This harness does not drive them.
+`version_matches_checkout=yes` only when `version` equals the git-derived version for this checkout (`bun scripts/version.ts`). A preinstalled binary may report another version. Record it. Drive a feature only when its tool name is in `doctor/tools.names.txt`. Mail tools may be listed. This harness does not drive them.
 
 `reminders_worth_driving=yes` requires `worth_driving=yes` and Reminders `full_access`. `calendar_worth_driving=yes` requires Calendar `full_access`. Without that grant, the matching feature is unreachable. Leave the status in the summary. Do not invent a stand-in that skips EventKit.
 

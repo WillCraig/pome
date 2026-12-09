@@ -356,7 +356,7 @@ final class ProtocolTests: XCTestCase {
         let initialized = initialize(server)
         XCTAssertEqual(initialized["result"]?["protocolVersion"], .string("2025-11-25"))
         XCTAssertEqual(initialized["result"]?["serverInfo"]?["name"], .string("pome"))
-        XCTAssertEqual(initialized["result"]?["serverInfo"]?["version"], .string("0.3.0"))
+        XCTAssertEqual(initialized["result"]?["serverInfo"]?["version"], .string(pomeVersion))
         let tools = server.handle(request("tools/list"))?["result"]?["tools"]?.array ?? []
         XCTAssertEqual(tools.count, publicTools().count)
         XCTAssertTrue(tools.contains { $0["name"] == .string("pome_health") })

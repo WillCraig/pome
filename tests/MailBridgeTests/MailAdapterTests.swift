@@ -566,7 +566,7 @@ final class MailAdapterTests: XCTestCase {
         XCTAssertEqual(rest.matchCount, 150)
         XCTAssertNil(rest.resumeExamined)
 
-        let skipped = scanMailMessages(page, resumeExamined: 3, limit: 2)
+        let skipped = scanMailMessages(page, limit: 2, resumeExamined: 3)
         XCTAssertEqual(skipped.ids, ["m-3", "m-4"])
         XCTAssertEqual(skipped.examined, 3)
         XCTAssertEqual(skipped.hasMore, true)

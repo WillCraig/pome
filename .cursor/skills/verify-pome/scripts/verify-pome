@@ -271,9 +271,13 @@ cmd_doctor() {
   drive doctor doctor evidence "" doctor
   drive doctor tools evidence "" tools
   /usr/bin/codesign -d --verbose=2 "$BIN" > "$EVIDENCE_DIR/doctor/codesign.txt" 2>&1 || true
-  python3 - "$EVIDENCE_DIR/doctor" "$STATE" "$BIN" <<'PY'
+  # The expected version for this checkout is derived from git, never
+  # hand-typed: it matches what a build from this checkout reports.
+  local checkout_version
+  checkout_version="$(cd "$root" && bun scripts/version.ts 2>/dev/null || echo unknown)"
+  python3 - "$EVIDENCE_DIR/doctor" "$STATE" "$BIN" "$checkout_version" <<'PY'
 import json, pathlib, sys
-directory, state, binary = sys.argv[1:]
+directory, state, binary, checkout_version = sys.argv[1:]
 root = pathlib.Path(directory)
 stdout = json.loads(root.joinpath("doctor.stdout").read_text())
 tools = json.loads(root.joinpath("tools.stdout").read_text())
@@ -305,7 +309,6 @@ checks = {
 }
 worth = all(checks.values())
 version = str(stdout.get("version"))
-checkout_version = "0.2.0"
 lines = [
     f"worth_driving={'yes' if worth else 'no'}",
     f"version={version}",
